@@ -28,7 +28,7 @@ const eslintConfig = defineConfig([
       },
       'better-tailwindcss': {
         // Tailwind CSS 진입점 설정
-        entryPoint: './src/app/globals.css', // Next.js 프로젝트 구조에 맞게 수정 (기존: ./src/styles/index.css)
+        entryPoint: './src/styles/globals.css', // Next.js 프로젝트 구조에 맞게 수정 (기존: ./src/styles/index.css)
       },
     },
     rules: {
