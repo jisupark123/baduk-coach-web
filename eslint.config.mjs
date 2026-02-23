@@ -145,7 +145,7 @@ const eslintConfig = defineConfig([
       // =================================================================
       // Import 규칙
       // =================================================================
-      'import/no-cycle': 'error', // 순환 참조(Circular Dependency) 금지
+      // 'import/no-cycle': 'error', // 순환 참조(Circular Dependency) 금지 (시간이 너무 오래 걸리기 때문에 off)
       'no-restricted-imports': [
         'error',
         {
