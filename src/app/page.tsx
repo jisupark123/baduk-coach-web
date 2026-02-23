@@ -1,50 +1,45 @@
-import Image from 'next/image';
+import { ArrowRight } from 'lucide-react';
+import Link from 'next/link';
+
+import { Button } from '@/shared/components/ui/button';
 
 export default function Home() {
   return (
-    <div className='flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black'>
-      <main className='flex min-h-screen w-full max-w-3xl flex-col items-center justify-between bg-white px-16 py-32 sm:items-start dark:bg-black'>
-        <Image className='dark:invert' src='/next.svg' alt='Next.js logo' width={100} height={20} priority />
-        <div className='flex flex-col items-center gap-6 text-center sm:items-start sm:text-left'>
-          <h1 className='max-w-xs text-3xl leading-10 font-semibold tracking-tight text-black dark:text-zinc-50'>
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className='max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400'>
-            Looking for a starting point or more instructions? Head over to{' '}
-            <a
-              href='https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app'
-              className='font-medium text-zinc-950 dark:text-zinc-50'
-            >
-              Templates
-            </a>{' '}
-            or the{' '}
-            <a
-              href='https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app'
-              className='font-medium text-zinc-950 dark:text-zinc-50'
-            >
-              Learning
-            </a>{' '}
-            center.
-          </p>
+    <div className='flex min-h-screen flex-col items-center justify-center bg-background bg-[radial-gradient(ellipse_at_top,var(--tw-gradient-stops))] from-primary/20 via-background to-background text-foreground'>
+      <main className='mx-auto mt-[-10vh] flex w-full max-w-4xl flex-col items-center px-4 text-center'>
+        <div className='mb-8 inline-flex items-center rounded-full border border-border bg-muted/50 px-3 py-1 text-sm text-muted-foreground backdrop-blur-md'>
+          <span className='flex items-center gap-2'>
+            <span className='relative flex h-2 w-2'>
+              <span className='absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75' />
+              <span className='relative inline-flex h-2 w-2 rounded-full bg-primary' />
+            </span>
+            새로운 바둑 복기 시스템 베타 오픈
+          </span>
         </div>
-        <div className='flex flex-col gap-4 text-base font-medium sm:flex-row'>
-          <a
-            className='flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] md:w-[158px] dark:hover:bg-[#ccc]'
-            href='https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app'
-            target='_blank'
-            rel='noopener noreferrer'
+
+        <h1 className='mb-8 bg-linear-to-br from-foreground to-muted-foreground bg-clip-text text-5xl font-bold tracking-tight text-transparent sm:text-7xl'>
+          바둑 실력 향상의 <br className='hidden sm:block' /> 새로운 패러다임
+        </h1>
+
+        <p className='mb-12 max-w-2xl leading-normal text-muted-foreground sm:text-xl sm:leading-8'>
+          실시간 커서 동기화와 참고도 공유 기능을 통해 생생하게 바둑을 복기하세요. 음성과 채팅으로 실시간 소통하며 더
+          깊이 있는 바둑의 세계를 경험할 수 있습니다.
+        </p>
+
+        <div className='flex flex-col gap-4 sm:flex-row'>
+          <Button asChild size='lg' className='h-12 border-0 px-8 text-base shadow-none transition-all hover:shadow-lg'>
+            <Link href='/review'>
+              복기 도구 시작하기 <ArrowRight className='ml-2 h-4 w-4' />
+            </Link>
+          </Button>
+          <Button
+            asChild
+            variant='outline'
+            size='lg'
+            className='h-12 border-border bg-background/50 px-8 text-base backdrop-blur-md transition-colors hover:bg-accent hover:text-accent-foreground'
           >
-            <Image className='dark:invert' src='/vercel.svg' alt='Vercel logomark' width={16} height={16} />
-            Deploy Now
-          </a>
-          <a
-            className='flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/8 px-5 transition-colors hover:border-transparent hover:bg-black/4 md:w-[158px] dark:border-white/[.145] dark:hover:bg-[#1a1a1a]'
-            href='https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app'
-            target='_blank'
-            rel='noopener noreferrer'
-          >
-            Documentation
-          </a>
+            <Link href='/about'>자세히 알아보기</Link>
+          </Button>
         </div>
       </main>
     </div>

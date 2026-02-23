@@ -194,7 +194,7 @@ const eslintConfig = defineConfig([
       'better-tailwindcss/no-unknown-classes': [
         'error',
         {
-          ignore: ['figma-scope'], // 사용자 정의 클래스 허용
+          ignore: ['dark'], // 사용자 정의 클래스 허용
         },
       ],
 

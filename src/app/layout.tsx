@@ -24,7 +24,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang='en'>
+    // TODO: 추후 next-themes를 사용하여 다크모드/라이트모드 전환 기능 추가
+    <html lang='ko' className='dark'>
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>{children}</body>
     </html>
   );
