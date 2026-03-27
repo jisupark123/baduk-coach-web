@@ -2,7 +2,7 @@
 
 import { Separator as SeparatorPrimitive } from 'radix-ui';
 
-import { cn } from '@/shared/utils';
+import { cn } from '@/shared/utils/css';
 
 function Separator({
   className,

@@ -1,4 +1,4 @@
-import { cn } from '@/shared/utils';
+import { cn } from '@/shared/utils/css';
 
 function Input({ className, type, ...props }: React.ComponentProps<'input'>) {
   return (

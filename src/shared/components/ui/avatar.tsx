@@ -2,7 +2,7 @@
 
 import { Avatar as AvatarPrimitive } from 'radix-ui';
 
-import { cn } from '@/shared/utils';
+import { cn } from '@/shared/utils/css';
 
 function Avatar({
   className,
