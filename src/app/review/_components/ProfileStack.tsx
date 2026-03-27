@@ -3,7 +3,7 @@
 import { useDocument } from '@yorkie-js/react';
 import { User } from 'lucide-react';
 
-import type { Presence } from '@/features/presence/presence.type';
+import type { Presence } from '@/features/review/presence.type';
 import { Avatar, AvatarFallback } from '@/shared/components/ui/avatar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
 

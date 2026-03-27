@@ -6,8 +6,8 @@ import { DocumentProvider } from '@yorkie-js/react';
 
 import BoardArea from '@/app/review/_components/BoardArea';
 import { ProfileStack } from '@/app/review/_components/ProfileStack';
-import type { Presence } from '@/features/presence/presence.type';
-import { getRandomColor, getRandomName } from '@/features/presence/utils';
+import type { Presence } from '@/features/review/presence.type';
+import { getRandomColor, getRandomName } from '@/features/review/utils';
 import { Sidebar, SidebarContent, SidebarInset, SidebarProvider } from '@/shared/components/ui/sidebar';
 
 // `initialPresence` is the initial presence state for each user.
