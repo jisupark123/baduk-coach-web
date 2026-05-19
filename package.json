@@ -18,7 +18,7 @@
     "*.{js,ts,jsx,tsx}": "eslint"
   },
   "dependencies": {
-    "@dodagames/go": "^1.1.7",
+    "@dodagames/go": "^1.1.39",
     "@tanstack/react-query": "^5.90.21",
     "@yorkie-js/react": "^0.6.49",
     "class-variance-authority": "^0.7.1",

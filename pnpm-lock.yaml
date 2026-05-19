@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@dodagames/go':
-        specifier: ^1.1.7
-        version: 1.1.7
+        specifier: ^1.1.39
+        version: 1.1.39
       '@tanstack/react-query':
         specifier: ^5.90.21
         version: 5.90.21(react@19.2.3)
@@ -312,8 +312,8 @@ packages:
     resolution: {integrity: sha512-QxULHAm7cNu72w97JUNCBFODFaXpbDg+dP8b/oWFAZ2MTRppA3U00Y2L1HqaS4J6yBqxwa/Y3nMBaxVKbB/NsA==}
     engines: {node: '>=20.19.0'}
 
-  '@dodagames/go@1.1.7':
-    resolution: {integrity: sha512-KB7gn4OJAvivYod2UgoUppJ7jQFHgTK1T4AVGlTzHO/L6PqmgpO//4HT7yBsl7vNW+mudZwMmLkxYiacdTEGJw==, tarball: https://npm.pkg.github.com/download/@dodagames/go/1.1.7/6f04107c6c57f791d9fda319ffda704d90b9a453}
+  '@dodagames/go@1.1.39':
+    resolution: {integrity: sha512-Kr8zjRxePlhPMOW+kPowITHNp/26iUpVejsXDXcbnnbPW18pRSUpjdpQGCZMkwU+kUsPK2Z4ynoeChsBstcDbw==, tarball: https://npm.pkg.github.com/download/@dodagames/go/1.1.39/faa5beb1913617d1cc8f9e1c6c91e58ad4962b9b}
 
   '@dotenvx/dotenvx@1.52.0':
     resolution: {integrity: sha512-CaQcc8JvtzQhUSm9877b6V4Tb7HCotkcyud9X2YwdqtQKwgljkMRwU96fVYKnzN3V0Hj74oP7Es+vZ0mS+Aa1w==}
@@ -2991,8 +2991,8 @@ packages:
   graceful-fs@4.2.11:
     resolution: {integrity: sha512-RbJ5/jmFcNNCcDV5o9eTnBLJ/HszWV0P73bc+Ff4nS/rJj+YaS6IGyiOL0VoBYX+l1Wrl3k63h/KrH+nhJ0XvQ==}
 
-  gradient-parser@1.1.1:
-    resolution: {integrity: sha512-Hu0YfNU+38EsTmnUfLXUKFMXq9yz7htGYpF4x+dlbBhUCvIvzLt0yVLT/gJRmvLKFJdqNFrz4eKkIUjIXSr7Tw==}
+  gradient-parser@1.2.0:
+    resolution: {integrity: sha512-6ABGa9CR7WR/0pAJicBy5SJkiikbFM6kf/JjykwX7x+t+s8ORWVnlbi6FkHeFFb36yWsjUpHqSYrygd7ofEUqA==}
     engines: {node: '>=0.10.0'}
 
   graphql@16.12.0:
@@ -4966,10 +4966,10 @@ snapshots:
 
   '@csstools/css-tokenizer@4.0.0': {}
 
-  '@dodagames/go@1.1.7':
+  '@dodagames/go@1.1.39':
     dependencies:
       '@sabaki/sgf': 3.4.7
-      gradient-parser: 1.1.1
+      gradient-parser: 1.2.0
       react: 19.2.3
       react-dom: 19.2.3(react@19.2.3)
 
@@ -7665,7 +7665,7 @@ snapshots:
 
   graceful-fs@4.2.11: {}
 
-  gradient-parser@1.1.1: {}
+  gradient-parser@1.2.0: {}
 
   graphql@16.12.0: {}
 
