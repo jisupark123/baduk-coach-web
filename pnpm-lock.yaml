@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@dodagames/go':
-        specifier: ^1.1.49
-        version: 1.1.49
+        specifier: ^1.1.64
+        version: 1.1.64
       '@tanstack/react-query':
         specifier: ^5.90.21
         version: 5.90.21(react@19.2.3)
@@ -312,8 +312,8 @@ packages:
     resolution: {integrity: sha512-QxULHAm7cNu72w97JUNCBFODFaXpbDg+dP8b/oWFAZ2MTRppA3U00Y2L1HqaS4J6yBqxwa/Y3nMBaxVKbB/NsA==}
     engines: {node: '>=20.19.0'}
 
-  '@dodagames/go@1.1.49':
-    resolution: {integrity: sha512-0SdwndguGxieeAENySutmUqlYpj4slDWnVsnlUoA7+w/fxoC+KmUuwNuVGNuradu65mQCDIZd2RwyEHXX6hKJw==, tarball: https://npm.pkg.github.com/download/@dodagames/go/1.1.49/9912951a8e2b681a6c72cc3c11f894e438daabc5}
+  '@dodagames/go@1.1.64':
+    resolution: {integrity: sha512-Md1GIQ0zLoeKAQcoxzmq+S5y4QAQBn0zFWgjtuZ/zVfmTyFPGTXpZiAwaI+KxI0YcJFk36Gtg2eYPK/gevotbA==, tarball: https://npm.pkg.github.com/download/@dodagames/go/1.1.64/0c2b2a7ed6894a6f1854846915193c21cc74be58}
 
   '@dotenvx/dotenvx@1.52.0':
     resolution: {integrity: sha512-CaQcc8JvtzQhUSm9877b6V4Tb7HCotkcyud9X2YwdqtQKwgljkMRwU96fVYKnzN3V0Hj74oP7Es+vZ0mS+Aa1w==}
@@ -1729,8 +1729,8 @@ packages:
   '@rtsao/scc@1.1.0':
     resolution: {integrity: sha512-zt6OdqaDoOnJ1ZYsCYGt9YmWzDXl4vQdKTyJev62gFhRGKdx7mcT54V9KIjg+d2wi9EXsPvAPKe7i7WjfVWB8g==}
 
-  '@sabaki/sgf@3.4.7':
-    resolution: {integrity: sha512-513CQMEejYVqaIKWK+P3AL1TXv2cqdUVOI+3mJDGcDEw5fWlz8puEYn+aQrGjnxJrn5XUUX0fefndEJbam65Sw==}
+  '@sabaki/sgf@3.5.0':
+    resolution: {integrity: sha512-KAkgUFe/A7jc4xZtUBAhDeH6IqPYMHoKts6nXhYHNCvBud4DChJ9EpKLDCeWuVijb960FCXvhBfAy6OkdZZpfA==}
 
   '@sec-ant/readable-stream@0.4.1':
     resolution: {integrity: sha512-831qok9r2t8AlxLko40y2ebgSDhenenCatLVeW/uBtnHPyhHOvG0C7TvfgecV+wHzIm5KUICgzmVpWS+IMEAeg==}
@@ -4966,9 +4966,9 @@ snapshots:
 
   '@csstools/css-tokenizer@4.0.0': {}
 
-  '@dodagames/go@1.1.49':
+  '@dodagames/go@1.1.64':
     dependencies:
-      '@sabaki/sgf': 3.4.7
+      '@sabaki/sgf': 3.5.0
       gradient-parser: 1.2.0
       react: 19.2.3
       react-dom: 19.2.3(react@19.2.3)
@@ -6239,7 +6239,7 @@ snapshots:
 
   '@rtsao/scc@1.1.0': {}
 
-  '@sabaki/sgf@3.4.7':
+  '@sabaki/sgf@3.5.0':
     dependencies:
       doken: 1.0.2
     optionalDependencies:
