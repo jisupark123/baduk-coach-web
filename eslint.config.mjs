@@ -215,7 +215,7 @@ const eslintConfig = defineConfig([
 
   // 4. 무시할 파일 설정
   {
-    ignores: ['.next/**', 'out/**', 'build/**', 'next-env.d.ts', 'dist', 'node_modules'],
+    ignores: ['.next/**', 'out/**', 'build/**', 'next-env.d.ts', 'dist', 'node_modules', 'temp/**'],
   },
 ]);
 
