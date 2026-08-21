@@ -1,11 +1,16 @@
 import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 
+import { AuthStatus } from '@/features/auth/components/AuthStatus';
 import { Button } from '@/shared/components/ui/button';
 
 export default function Home() {
   return (
     <div className='flex min-h-screen flex-col items-center justify-center bg-background bg-[radial-gradient(ellipse_at_top,var(--tw-gradient-stops))] from-primary/20 via-background to-background text-foreground'>
+      <header className='absolute inset-x-0 top-0 flex items-center justify-end px-4 py-3'>
+        <AuthStatus />
+      </header>
+
       <main className='mx-auto mt-[-10vh] flex w-full max-w-4xl flex-col items-center px-4 text-center'>
         <div className='mb-8 inline-flex items-center rounded-full border border-border bg-muted/50 px-3 py-1 text-sm text-muted-foreground backdrop-blur-md'>
           <span className='flex items-center gap-2'>
