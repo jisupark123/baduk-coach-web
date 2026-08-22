@@ -305,6 +305,15 @@ export type Database = {
       approve_join_request: { Args: { p_request_id: string }; Returns: boolean };
       join_room_by_invite: { Args: { p_token: string }; Returns: Json };
       reject_join_request: { Args: { p_request_id: string }; Returns: boolean };
+      load_sgf_game: {
+        Args: {
+          p_meta: Json;
+          p_ops: Json;
+          p_request_id: string;
+          p_room_id: string;
+        };
+        Returns: Json;
+      };
       play_main_move: {
         Args: {
           p_expected_index: number;
