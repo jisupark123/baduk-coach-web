@@ -1,0 +1,92 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+
+import { BOARD_SIZES, type BoardSize } from '@/features/rooms/types';
+import { createClient } from '@/shared/lib/supabase/server';
+
+/**
+ * 방 생성 → 바로 방으로 진입.
+ * 방 · 방장 멤버 · 초대 토큰은 create_room RPC 안에서 한 트랜잭션으로 만들어진다.
+ */
+export async function createRoom(formData: FormData) {
+  const supabase = await createClient();
+
+  const title = (formData.get('title') as string | null)?.trim();
+  const rawSize = Number(formData.get('boardSize'));
+  const boardSize: BoardSize = BOARD_SIZES.includes(rawSize as BoardSize) ? (rawSize as BoardSize) : 19;
+
+  const { data: roomId, error } = await supabase.rpc('create_room', {
+    // 비우면 RPC 안에서 '새 복기실' 이 기본값으로 붙는다
+    ...(title ? { p_title: title } : {}),
+    p_board_size: boardSize,
+  });
+
+  if (error || !roomId) {
+    redirect('/rooms?error=create');
+  }
+
+  redirect(`/rooms/${roomId}`);
+}
+
+/** 방장 위임. 조건부 UPDATE 라 동시에 시도해도 하나만 성공한다. */
+export async function transferOwnership(roomId: string, newOwnerId: string) {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase.rpc('transfer_room_ownership', {
+    p_room_id: roomId,
+    p_new_owner: newOwnerId,
+  });
+
+  if (error) return { ok: false as const, error: error.message };
+
+  revalidatePath(`/rooms/${roomId}`);
+
+  return { ok: Boolean(data) as boolean };
+}
+
+/** 멤버 추방. RLS 의 "본인 퇴장 · 방장 추방" DELETE 정책이 권한을 판정한다. */
+export async function kickMember(roomId: string, userId: string) {
+  const supabase = await createClient();
+
+  const { error } = await supabase.from('room_members').delete().eq('room_id', roomId).eq('user_id', userId);
+
+  if (error) return { ok: false as const, error: error.message };
+
+  revalidatePath(`/rooms/${roomId}`);
+
+  return { ok: true as const };
+}
+
+/** 방 나가기. 방장이 나가면 방이 남으므로, 방장은 위임 후에 나가야 한다. */
+export async function leaveRoom(roomId: string) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) redirect('/login');
+
+  await supabase.from('room_members').delete().eq('room_id', roomId).eq('user_id', user.id);
+
+  redirect('/rooms');
+}
+
+/** 잠금 토글. 방장만 — RLS 가 아니라 여기서 방장 여부를 판정한다. */
+export async function setRoomLocked(roomId: string, locked: boolean) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return { ok: false as const, error: 'unauthenticated' };
+
+  const { error } = await supabase.from('rooms').update({ locked }).eq('id', roomId).eq('owner_id', user.id); // 방장이 아니면 0행 → 조용히 무시된다
+
+  if (error) return { ok: false as const, error: error.message };
+
+  revalidatePath(`/rooms/${roomId}`);
+
+  return { ok: true as const };
+}
