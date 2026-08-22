@@ -8,22 +8,60 @@ export type Database = {
   };
   public: {
     Tables: {
+      board_ops: {
+        Row: {
+          actor_id: string;
+          created_at: string;
+          kind: string;
+          payload: Json;
+          room_id: string;
+          seq: number;
+        };
+        Insert: {
+          actor_id: string;
+          created_at?: string;
+          kind: string;
+          payload: Json;
+          room_id: string;
+          seq: number;
+        };
+        Update: {
+          actor_id?: string;
+          created_at?: string;
+          kind?: string;
+          payload?: Json;
+          room_id?: string;
+          seq?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'board_ops_room_id_fkey';
+            columns: ['room_id'];
+            isOneToOne: false;
+            referencedRelation: 'rooms';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       profiles: {
         Row: {
           avatar_url: string | null;
           id: string;
+          is_guest: boolean;
           nickname: string;
           updated_at: string;
         };
         Insert: {
           avatar_url?: string | null;
           id: string;
+          is_guest?: boolean;
           nickname?: string;
           updated_at?: string;
         };
         Update: {
           avatar_url?: string | null;
           id?: string;
+          is_guest?: boolean;
           nickname?: string;
           updated_at?: string;
         };
@@ -139,6 +177,35 @@ export type Database = {
           },
         ];
       };
+      room_snapshots: {
+        Row: {
+          board: Json;
+          created_at: string;
+          room_id: string;
+          seq: number;
+        };
+        Insert: {
+          board: Json;
+          created_at?: string;
+          room_id: string;
+          seq: number;
+        };
+        Update: {
+          board?: Json;
+          created_at?: string;
+          room_id?: string;
+          seq?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'room_snapshots_room_id_fkey';
+            columns: ['room_id'];
+            isOneToOne: false;
+            referencedRelation: 'rooms';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       room_upload_requests: {
         Row: {
           created_at: string;
@@ -238,6 +305,19 @@ export type Database = {
       approve_join_request: { Args: { p_request_id: string }; Returns: boolean };
       join_room_by_invite: { Args: { p_token: string }; Returns: Json };
       reject_join_request: { Args: { p_request_id: string }; Returns: boolean };
+      play_main_move: {
+        Args: {
+          p_expected_index: number;
+          p_kind: string;
+          p_payload: Json;
+          p_room_id: string;
+        };
+        Returns: Json;
+      };
+      record_room_snapshot: {
+        Args: { p_board: Json; p_room_id: string; p_seq: number };
+        Returns: undefined;
+      };
       room_topic: { Args: { p_room_id: string }; Returns: string };
       transfer_room_ownership: {
         Args: { p_new_owner: string; p_room_id: string };
