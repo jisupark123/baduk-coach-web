@@ -3,7 +3,8 @@
 import { type ReactNode } from 'react';
 import { SoundProvider } from '@dodagames/go';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { YorkieProvider } from '@yorkie-js/react';
+
+import { Toaster } from '@/shared/components/ui/sonner';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -15,10 +16,9 @@ const queryClient = new QueryClient({
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
-    <YorkieProvider apiKey={process.env.NEXT_PUBLIC_YORKIE_API_KEY!} rpcAddr='https://api.yorkie.dev'>
-      <QueryClientProvider client={queryClient}>
-        <SoundProvider>{children}</SoundProvider>
-      </QueryClientProvider>
-    </YorkieProvider>
+    <QueryClientProvider client={queryClient}>
+      <SoundProvider>{children}</SoundProvider>
+      <Toaster position='top-center' />
+    </QueryClientProvider>
   );
 }

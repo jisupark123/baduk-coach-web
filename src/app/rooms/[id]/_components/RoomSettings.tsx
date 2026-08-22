@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react';
 import { Check, Copy, Crown, Link2, Lock, LockOpen, UserMinus } from 'lucide-react';
 
+import { MyNameField } from '@/app/rooms/[id]/_components/MyNameField';
 import { kickMember, setRoomLocked, transferOwnership } from '@/features/rooms/api/actions';
 import { MAX_ROOM_MEMBERS, type RoomMemberWithProfile } from '@/features/rooms/types';
 import { Button } from '@/shared/components/ui/button';
@@ -25,6 +26,7 @@ export function RoomSettings({ roomId, locked, members, inviteToken, meId, isOwn
     ? `${typeof window === 'undefined' ? '' : window.location.origin}/invite/${inviteToken}`
     : null;
   const isFull = members.length >= MAX_ROOM_MEMBERS;
+  const me = members.find((member) => member.userId === meId);
 
   const handleCopy = async () => {
     if (!inviteUrl) return;
@@ -45,6 +47,9 @@ export function RoomSettings({ roomId, locked, members, inviteToken, meId, isOwn
           </span>
         )}
       </div>
+
+      {/* 내 표시 이름 — 게스트는 '게스트 N' 을 자동으로 받으므로 바꿀 자리가 필요하다 */}
+      {me && <MyNameField roomId={roomId} nickname={me.nickname} color={me.color} />}
 
       {/* 초대 링크 — 방장 전용. 무기한이며 재발급하지 않는다. */}
       {isOwner && (

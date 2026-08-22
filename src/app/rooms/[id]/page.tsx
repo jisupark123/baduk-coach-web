@@ -1,11 +1,17 @@
 import { notFound, redirect } from 'next/navigation';
 
+import { BoardStage } from '@/app/rooms/[id]/_components/BoardStage';
 import { RoomSidebar } from '@/app/rooms/[id]/_components/RoomSidebar';
-import { SgfDropZone } from '@/app/rooms/[id]/_components/SgfDropZone';
+import { TruncateDialog } from '@/app/rooms/[id]/_components/TruncateDialog';
 import { UploadApprovalDialog } from '@/app/rooms/[id]/_components/UploadApprovalDialog';
+import { getRoomOps } from '@/features/rooms/api/board-queries';
 import { getPendingJoinRequests } from '@/features/rooms/api/join-actions';
 import { getRoomDetail } from '@/features/rooms/api/queries';
 import { getPendingUpload } from '@/features/rooms/api/upload-actions';
+import { BoardProvider } from '@/features/rooms/board/BoardProvider';
+import { RoomChannelProvider } from '@/features/rooms/realtime/RoomChannelProvider';
+import { RoomStateProvider } from '@/features/rooms/realtime/RoomStateProvider';
+import { SgfUploadProvider } from '@/features/rooms/upload/SgfUploadProvider';
 import { createClient } from '@/shared/lib/supabase/server';
 
 type RoomPageProps = {
@@ -29,40 +35,36 @@ export default async function RoomPage({ params }: RoomPageProps) {
 
   const { room, members, inviteToken, meId, isOwner } = detail;
 
-  // 방장에게만 승인 다이얼로그를 띄운다. 나머지는 드롭존 자리에서 "검토 중" 안내를 본다.
-  // 방장 본인이 올린 건은 드롭존 쪽 확인창을 이미 거쳤으므로 여기서 다시 묻지 않는다.
-  const [pendingUpload, joinRequests] = isOwner
-    ? await Promise.all([getPendingUpload(room.id), getPendingJoinRequests(room.id)])
-    : [null, []];
+  // 방장에게만 승인 다이얼로그를 띄운다. 방장 본인이 올린 건은 드롭 쪽 확인창을 이미 거쳤으므로 제외한다.
+  const [pendingUpload, joinRequests, ops] = await Promise.all([
+    isOwner ? getPendingUpload(room.id) : null,
+    isOwner ? getPendingJoinRequests(room.id) : [],
+    getRoomOps(room.id),
+  ]);
   const pending = pendingUpload?.requesterId === meId ? null : pendingUpload;
 
-  const hasExistingGame = Boolean(room.sgf_meta);
+  const myRole = members.find((member) => member.userId === meId)?.role ?? 'viewer';
 
   return (
-    <div className='flex h-svh overflow-hidden bg-background text-foreground'>
-      {/* 반상 영역. 기보가 아직 없으므로 Empty State (SGF 드롭존) 이 자리를 채운다 */}
-      <main className='flex flex-1 items-center justify-center p-8'>
-        <SgfDropZone
-          roomId={room.id}
-          boardSize={room.board_size}
-          canUpload={!room.locked || isOwner}
-          isOwner={isOwner}
-          hasExistingGame={hasExistingGame}
-        />
-      </main>
+    // 방 채널은 여기 한 번만 열린다 — 커서 · 참가자 Presence · 수순 동기화가 모두 이 채널을 탄다
+    <RoomChannelProvider roomId={room.id} meId={meId}>
+      <RoomStateProvider room={room} myRole={myRole}>
+        <BoardProvider boardSize={room.board_size} initialOps={ops}>
+          <SgfUploadProvider hasExistingGame={ops.length > 0 || Boolean(room.sgf_meta)}>
+            <div className='flex h-svh overflow-hidden bg-background text-foreground'>
+              {/* 반상. 판 전체가 SGF 드롭 영역이기도 하다 */}
+              <main className='flex flex-1 items-center justify-center p-8'>
+                <BoardStage members={members} />
+              </main>
 
-      {pending && <UploadApprovalDialog roomId={room.id} pending={pending} hasExistingGame={hasExistingGame} />}
+              <RoomSidebar members={members} inviteToken={inviteToken} joinRequests={joinRequests} />
+            </div>
 
-      <RoomSidebar
-        roomId={room.id}
-        title={room.title}
-        locked={room.locked}
-        members={members}
-        inviteToken={inviteToken}
-        meId={meId}
-        isOwner={isOwner}
-        joinRequests={joinRequests}
-      />
-    </div>
+            <TruncateDialog />
+            {pending && <UploadApprovalDialog roomId={room.id} pending={pending} hasExistingGame={ops.length > 0} />}
+          </SgfUploadProvider>
+        </BoardProvider>
+      </RoomStateProvider>
+    </RoomChannelProvider>
   );
 }

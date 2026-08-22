@@ -1,10 +1,23 @@
 import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 
+import { getMyProfile } from '@/features/auth/api/profile';
 import { AuthStatus } from '@/features/auth/components/AuthStatus';
+import { CreateRoomDialog } from '@/features/rooms/components/CreateRoomDialog';
+import { Alert, AlertDescription } from '@/shared/components/ui/alert';
 import { Button } from '@/shared/components/ui/button';
 
-export default function Home() {
+type HomeProps = {
+  searchParams: Promise<{ error?: string }>;
+};
+
+export default async function Home({ searchParams }: HomeProps) {
+  const { error } = await searchParams;
+  const profile = await getMyProfile();
+
+  // 게스트는 초대받은 방에만 들어간다. 방을 만들려면 로그인해야 한다 (create_room RPC 가 거부).
+  const canCreateRoom = Boolean(profile) && !profile?.is_guest;
+
   return (
     <div className='flex min-h-screen flex-col items-center justify-center bg-background bg-[radial-gradient(ellipse_at_top,var(--tw-gradient-stops))] from-primary/20 via-background to-background text-foreground'>
       <header className='absolute inset-x-0 top-0 flex items-center justify-end px-4 py-3'>
@@ -31,12 +44,30 @@ export default function Home() {
           깊이 있는 바둑의 세계를 경험할 수 있습니다.
         </p>
 
+        {error && (
+          <Alert variant='destructive' className='mb-8 max-w-sm text-left'>
+            <AlertDescription>
+              {error === 'guest'
+                ? '게스트는 복기실을 만들 수 없습니다. 로그인 후 다시 시도해 주세요.'
+                : '복기실을 만들지 못했습니다. 다시 시도해 주세요.'}
+            </AlertDescription>
+          </Alert>
+        )}
+
         <div className='flex flex-col gap-4 sm:flex-row'>
-          <Button asChild size='lg' className='h-12 border-0 px-8 text-base shadow-none transition-all hover:shadow-lg'>
-            <Link href='/review'>
-              복기 도구 시작하기 <ArrowRight className='ml-2 h-4 w-4' />
-            </Link>
-          </Button>
+          {canCreateRoom ? (
+            <CreateRoomDialog />
+          ) : (
+            <Button
+              asChild
+              size='lg'
+              className='h-12 border-0 px-8 text-base shadow-none transition-all hover:shadow-lg'
+            >
+              <Link href='/login?next=/'>
+                복기 도구 시작하기 <ArrowRight className='ml-2 h-4 w-4' />
+              </Link>
+            </Button>
+          )}
           <Button
             asChild
             variant='outline'

@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 import type { Profile } from '@/features/auth/api/profile';
 import { signOut } from '@/features/auth/api/sign-out';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
@@ -27,11 +29,22 @@ export function UserMenu({ profile }: { profile: Profile }) {
               {profile.avatar_url && <AvatarImage src={profile.avatar_url} alt={profile.nickname} />}
               <AvatarFallback>{initial}</AvatarFallback>
             </Avatar>
-            <span className='truncate text-sm font-semibold'>{profile.nickname}</span>
+            <div className='flex min-w-0 flex-col'>
+              <span className='truncate text-sm font-semibold'>{profile.nickname}</span>
+              {profile.is_guest && <span className='text-xs text-muted-foreground'>게스트</span>}
+            </div>
           </div>
+
+          {/* 게스트는 방을 만들 수 없다. 정식 계정으로 올라설 길을 여기서 열어 준다. */}
+          {profile.is_guest && (
+            <Button asChild size='sm' className='w-full'>
+              <Link href='/login'>로그인하기</Link>
+            </Button>
+          )}
+
           <form action={signOut}>
             <Button type='submit' variant='outline' size='sm' className='w-full'>
-              로그아웃
+              {profile.is_guest ? '나가기' : '로그아웃'}
             </Button>
           </form>
         </div>

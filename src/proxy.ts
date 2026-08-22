@@ -2,7 +2,7 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
 /** 로그인이 필요한 경로 (prefix 매칭) */
-const PROTECTED_PREFIXES = ['/review', '/rooms'];
+const PROTECTED_PREFIXES = ['/rooms'];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });

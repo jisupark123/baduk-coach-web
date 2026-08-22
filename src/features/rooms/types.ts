@@ -23,16 +23,6 @@ export type RoomMemberWithProfile = {
   isOwner: boolean;
 };
 
-/** 목록 화면 한 줄 */
-export type RoomListItem = {
-  id: string;
-  title: string;
-  boardSize: number;
-  memberCount: number;
-  isOwner: boolean;
-  createdAt: string;
-};
-
 /**
  * 방 채널 토픽. SQL 의 public.room_topic() 과 문자열이 **정확히** 일치해야 한다.
  * 어긋나면 트리거가 쏜 broadcast 를 클라이언트가 영영 못 받는다.

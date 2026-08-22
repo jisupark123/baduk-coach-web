@@ -47,7 +47,7 @@ export function JoinWaiting({ roomId }: { roomId: string }) {
           <p className='text-sm text-muted-foreground'>초대 링크를 다시 열면 새로 요청할 수 있습니다.</p>
         </div>
         <Button asChild variant='outline'>
-          <Link href='/rooms'>내 복기실로</Link>
+          <Link href='/'>홈으로</Link>
         </Button>
       </div>
     );
@@ -63,7 +63,7 @@ export function JoinWaiting({ roomId }: { roomId: string }) {
         <p className='text-sm text-muted-foreground'>승인되면 자동으로 복기실에 들어갑니다.</p>
       </div>
       <Button asChild variant='outline' size='sm'>
-        <Link href='/rooms'>내 복기실로</Link>
+        <Link href='/'>홈으로</Link>
       </Button>
     </div>
   );

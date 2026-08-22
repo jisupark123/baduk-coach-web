@@ -24,7 +24,8 @@ export async function createRoom(formData: FormData) {
   });
 
   if (error || !roomId) {
-    redirect('/rooms?error=create');
+    // 게스트(guest_forbidden) · 일시적 실패 모두 홈에서 안내한다
+    redirect(`/?error=${error?.message.includes('guest_forbidden') ? 'guest' : 'create'}`);
   }
 
   redirect(`/rooms/${roomId}`);
@@ -70,7 +71,7 @@ export async function leaveRoom(roomId: string) {
 
   await supabase.from('room_members').delete().eq('room_id', roomId).eq('user_id', user.id);
 
-  redirect('/rooms');
+  redirect('/');
 }
 
 /** 잠금 토글. 방장만 — RLS 가 아니라 여기서 방장 여부를 판정한다. */
@@ -83,6 +84,31 @@ export async function setRoomLocked(roomId: string, locked: boolean) {
   if (!user) return { ok: false as const, error: 'unauthenticated' };
 
   const { error } = await supabase.from('rooms').update({ locked }).eq('id', roomId).eq('owner_id', user.id); // 방장이 아니면 0행 → 조용히 무시된다
+
+  if (error) return { ok: false as const, error: error.message };
+
+  revalidatePath(`/rooms/${roomId}`);
+
+  return { ok: true as const };
+}
+
+/**
+ * 착수 토글. 방장만 — DB 의 rooms_guard_columns 트리거가 최종 관문이고
+ * 여기 owner_id 조건은 어긋난 요청을 미리 걸러 트리거 예외를 피한다.
+ */
+export async function setRoomEditMode(roomId: string, editMode: boolean) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return { ok: false as const, error: 'unauthenticated' };
+
+  const { error } = await supabase
+    .from('rooms')
+    .update({ edit_mode: editMode })
+    .eq('id', roomId)
+    .eq('owner_id', user.id);
 
   if (error) return { ok: false as const, error: error.message };
 

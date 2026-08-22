@@ -1,0 +1,94 @@
+'use client';
+
+import { useState, useTransition } from 'react';
+import { Check, Pencil, X } from 'lucide-react';
+
+import { updateNickname } from '@/features/auth/api/profile-actions';
+import { NICKNAME_MAX_LENGTH } from '@/features/auth/constants';
+import { Button } from '@/shared/components/ui/button';
+import { Input } from '@/shared/components/ui/input';
+
+type MyNameFieldProps = {
+  roomId: string;
+  nickname: string;
+  color: string;
+};
+
+/**
+ * 방 안에서 내 표시 이름 바꾸기.
+ * 게스트는 '게스트 N' 을 자동으로 받으므로 스스로 이름을 붙일 수단이 있어야 한다.
+ * 회원도 같은 자리를 쓴다 — 게스트 전용 UI 를 따로 두면 화면이 갈라진다.
+ */
+export function MyNameField({ roomId, nickname, color }: MyNameFieldProps) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(nickname);
+  const [pending, startTransition] = useTransition();
+
+  const save = () => {
+    const trimmed = draft.trim();
+
+    if (!trimmed || trimmed === nickname) {
+      setEditing(false);
+      setDraft(nickname);
+
+      return;
+    }
+
+    startTransition(async () => {
+      await updateNickname(trimmed, roomId);
+      setEditing(false);
+    });
+  };
+
+  const cancel = () => {
+    setDraft(nickname);
+    setEditing(false);
+  };
+
+  return (
+    <div className='flex flex-col gap-2'>
+      <span className='text-xs tracking-tight text-muted-foreground uppercase'>내 표시 이름</span>
+
+      {editing ? (
+        <div className='flex items-center gap-1'>
+          <Input
+            autoFocus
+            value={draft}
+            maxLength={NICKNAME_MAX_LENGTH}
+            disabled={pending}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') save();
+              if (event.key === 'Escape') cancel();
+            }}
+            className='h-8 flex-1 text-sm'
+          />
+          <Button variant='ghost' size='icon' className='size-8' title='저장' disabled={pending} onClick={save}>
+            <Check className='size-3.5 text-emerald-500' />
+          </Button>
+          <Button variant='ghost' size='icon' className='size-8' title='취소' disabled={pending} onClick={cancel}>
+            <X className='size-3.5' />
+          </Button>
+        </div>
+      ) : (
+        <div className='flex items-center gap-2'>
+          {/* 커서·아바타와 같은 색 — 반상에서 움직이는 게 나라는 걸 여기서 연결해 준다 */}
+          <span className='size-2 shrink-0 rounded-full' style={{ backgroundColor: color }} />
+          <span className='min-w-0 flex-1 truncate text-sm'>{nickname}</span>
+          <Button
+            variant='ghost'
+            size='icon'
+            className='size-7'
+            title='이름 바꾸기'
+            onClick={() => {
+              setDraft(nickname);
+              setEditing(true);
+            }}
+          >
+            <Pencil className='size-3.5' />
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
