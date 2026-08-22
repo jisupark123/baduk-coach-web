@@ -68,29 +68,12 @@ export async function getPendingUpload(roomId: string) {
 }
 
 /**
- * 업로드 요청 허용. 방장만 (RLS 의 "방장만 업로드 요청 처리" UPDATE 정책).
+ * 업로드 요청 거부. 방장만.
  *
- * TODO(M6): 여기서 sgf_content 를 파싱해 board_ops 로 펼치고
- *           rooms.sgf_meta · edit_mode(false) · view_index(0) 를 갱신한다.
- *           파싱은 @sabaki/sgf 로 하며 M4 의 board_ops 스키마가 선행이다.
+ * 허용 쪽은 서버 액션이 아니라 `load_sgf_game` RPC 다 — 승인 표시와 board_ops 적재가
+ * 반드시 한 트랜잭션이어야 하고, SGF 파싱이 클라이언트에서 일어나기 때문이다.
+ * (`@/features/rooms/upload/load-sgf` 참고)
  */
-export async function approveSgfUpload(roomId: string, requestId: string) {
-  const supabase = await createClient();
-
-  const { error } = await supabase
-    .from('room_upload_requests')
-    .update({ status: 'approved', resolved_at: new Date().toISOString() })
-    .eq('id', requestId)
-    .eq('status', 'pending');
-
-  if (error) return { ok: false as const, error: error.message };
-
-  revalidatePath(`/rooms/${roomId}`);
-
-  return { ok: true as const };
-}
-
-/** 업로드 요청 거부. 방장만. */
 export async function rejectSgfUpload(roomId: string, requestId: string) {
   const supabase = await createClient();
 

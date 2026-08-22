@@ -68,6 +68,11 @@ export function RoomChannelProvider({ roomId, meId, children }: { roomId: string
         })
         // 멤버 승인·퇴장·추방 → 서버에서 다시 읽어 참가자 목록을 갱신한다
         .on('broadcast', { event: 'members' }, () => router.refresh())
+        // 새 입장 요청 · 요청 처리 → 방장 사이드바의 대기열을 다시 읽는다
+        .on('broadcast', { event: 'join' }, () => router.refresh())
+        // 새 업로드 요청 · 승인 · 거부 → 방장 승인 다이얼로그를 띄우거나 닫는다.
+        // 이게 없으면 방장이 새로고침해야 요청이 보인다
+        .on('broadcast', { event: 'upload' }, () => router.refresh())
         .subscribe((status) => {
           if (status !== 'SUBSCRIBED') return;
 

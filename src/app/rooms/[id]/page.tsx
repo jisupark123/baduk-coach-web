@@ -1,6 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 
 import { BoardStage } from '@/app/rooms/[id]/_components/BoardStage';
+import { RoomShell } from '@/app/rooms/[id]/_components/RoomShell';
 import { RoomSidebar } from '@/app/rooms/[id]/_components/RoomSidebar';
 import { TruncateDialog } from '@/app/rooms/[id]/_components/TruncateDialog';
 import { UploadApprovalDialog } from '@/app/rooms/[id]/_components/UploadApprovalDialog';
@@ -50,18 +51,21 @@ export default async function RoomPage({ params }: RoomPageProps) {
     <RoomChannelProvider roomId={room.id} meId={meId}>
       <RoomStateProvider room={room} myRole={myRole}>
         <BoardProvider boardSize={room.board_size} initialOps={ops}>
-          <SgfUploadProvider hasExistingGame={ops.length > 0 || Boolean(room.sgf_meta)}>
-            <div className='flex h-svh overflow-hidden bg-background text-foreground'>
-              {/* 반상. 판 전체가 SGF 드롭 영역이기도 하다 */}
-              <main className='flex flex-1 items-center justify-center p-8'>
-                <BoardStage members={members} />
-              </main>
-
-              <RoomSidebar members={members} inviteToken={inviteToken} joinRequests={joinRequests} />
-            </div>
+          <SgfUploadProvider boardSize={room.board_size} hasExistingGame={ops.length > 0 || Boolean(room.sgf_meta)}>
+            <RoomShell
+              board={<BoardStage members={members} />}
+              sidebar={<RoomSidebar members={members} inviteToken={inviteToken} joinRequests={joinRequests} />}
+            />
 
             <TruncateDialog />
-            {pending && <UploadApprovalDialog roomId={room.id} pending={pending} hasExistingGame={ops.length > 0} />}
+            {pending && (
+              <UploadApprovalDialog
+                roomId={room.id}
+                boardSize={room.board_size}
+                pending={pending}
+                hasExistingGame={ops.length > 0}
+              />
+            )}
           </SgfUploadProvider>
         </BoardProvider>
       </RoomStateProvider>

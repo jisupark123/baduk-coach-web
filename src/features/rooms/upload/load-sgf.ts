@@ -1,0 +1,111 @@
+'use client';
+
+import { Stone, standardRuleGameSgfFormatter } from '@dodagames/go';
+
+import type { OpStone } from '@/features/rooms/board/op-types';
+import { getSupabase } from '@/shared/lib/supabase/client';
+
+/**
+ * 승인된 SGF 를 메인 수순으로 적재한다.
+ *
+ * 파싱은 **방장 브라우저**에서 한다 — `@dodagames/go` 는 React UI 를 함께 내보내므로
+ * 서버 액션 그래프에 들이면 렌더가 통째로 죽는다(`op-types.ts` 의 같은 이유).
+ * 펼친 op 배열만 `load_sgf_game` RPC 로 넘기고, 승인·교체·초기화는 DB 가 한 트랜잭션으로 처리한다.
+ */
+
+/** board_ops 에 그대로 들어갈 한 수. SQL 의 kind CHECK 와 값이 일치해야 한다 */
+type SgfOp =
+  | { kind: 'play'; payload: { y: number; x: number; stone: OpStone } }
+  | { kind: 'pass'; payload: { stone: OpStone } };
+
+export type SgfLoadError = 'not_found' | 'parse' | 'board_size' | 'setup_stones' | 'empty' | 'not_pending' | 'rpc';
+
+export const SGF_LOAD_ERROR_MESSAGE: Record<SgfLoadError, string> = {
+  not_found: '업로드 요청을 찾을 수 없습니다. 이미 처리된 요청일 수 있습니다.',
+  parse: 'SGF 를 읽지 못했습니다. 파일을 확인해 주세요.',
+  board_size: '이 복기실과 판 크기가 다른 기보입니다.',
+  setup_stones: '치석·초기 배치가 있는 기보는 아직 불러올 수 없습니다.',
+  empty: '수순이 없는 기보입니다.',
+  not_pending: '이미 처리된 요청입니다.',
+  rpc: '기보를 불러오지 못했습니다. 다시 시도해 주세요.',
+};
+
+type ParseResult = { ok: true; ops: SgfOp[]; meta: Record<string, unknown> } | { ok: false; error: SgfLoadError };
+
+/** SGF 원문 → op 배열. 순수 함수라 따로 테스트한다 */
+export function parseSgfGame(content: string, boardSize: number): ParseResult {
+  let game;
+
+  try {
+    game = standardRuleGameSgfFormatter.parse(content);
+  } catch {
+    return { ok: false, error: 'parse' };
+  }
+
+  // 판 크기는 방 생성 시 고정된다. 다른 크기를 얹으면 좌표가 통째로 어긋난다
+  if (game.dimension !== boardSize) return { ok: false, error: 'board_size' };
+
+  // 초기 배치(AB/AW)를 담을 op kind 가 아직 없다. 조용히 버리면 반상이 틀린 채로 굳는다
+  const setupStones = game.initialBoard.countStones(Stone.BLACK) + game.initialBoard.countStones(Stone.WHITE);
+
+  if (setupStones > 0) return { ok: false, error: 'setup_stones' };
+
+  const ops: SgfOp[] = game.moveHistory.map((move) =>
+    move.isPass
+      ? { kind: 'pass', payload: { stone: move.stone } }
+      : { kind: 'play', payload: { y: move.y, x: move.x, stone: move.stone } },
+  );
+
+  if (ops.length === 0) return { ok: false, error: 'empty' };
+
+  return {
+    ok: true,
+    ops,
+    meta: {
+      player_black: game.playerBlack ?? null,
+      player_white: game.playerWhite ?? null,
+      result: game.result ?? null,
+      komi: game.komi,
+      total_moves: ops.length,
+    },
+  };
+}
+
+type LoadResult = { ok: true; total: number } | { ok: false; error: SgfLoadError };
+
+export async function loadSgfIntoRoom({
+  roomId,
+  requestId,
+  boardSize,
+}: {
+  roomId: string;
+  requestId: string;
+  boardSize: number;
+}): Promise<LoadResult> {
+  const supabase = getSupabase();
+
+  // 원문은 페이로드로 흘리지 않는다 — id 만 받아 각자 SELECT 한다 (notify_upload_request 와 같은 규약)
+  const { data } = await supabase
+    .from('room_upload_requests')
+    .select('file_name, sgf_content')
+    .eq('id', requestId)
+    .eq('status', 'pending')
+    .maybeSingle();
+
+  if (!data) return { ok: false, error: 'not_found' };
+
+  const parsed = parseSgfGame(data.sgf_content, boardSize);
+
+  if (!parsed.ok) return parsed;
+
+  const { error } = await supabase.rpc('load_sgf_game', {
+    p_room_id: roomId,
+    p_request_id: requestId,
+    p_ops: parsed.ops,
+    p_meta: { ...parsed.meta, file_name: data.file_name },
+  });
+
+  if (error) return { ok: false, error: error.message.includes('not_pending') ? 'not_pending' : 'rpc' };
+
+  return { ok: true, total: parsed.ops.length };
+}

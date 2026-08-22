@@ -12,9 +12,10 @@ import {
 } from 'react';
 import { toast } from 'sonner';
 
-import { approveSgfUpload, submitSgfUpload } from '@/features/rooms/api/upload-actions';
+import { rejectSgfUpload, submitSgfUpload } from '@/features/rooms/api/upload-actions';
 import { useRoomState } from '@/features/rooms/realtime/RoomStateProvider';
 import { SGF_ERROR_MESSAGE, validateSgf } from '@/features/rooms/sgf';
+import { loadSgfIntoRoom, SGF_LOAD_ERROR_MESSAGE } from '@/features/rooms/upload/load-sgf';
 import { Button } from '@/shared/components/ui/button';
 import {
   Dialog,
@@ -48,7 +49,15 @@ type Phase = { kind: 'idle' } | { kind: 'confirming'; file: File; content: strin
  * 방장이 아니면 업로드는 **항상 방장 승인**을 거친다. 방장 본인은 자기에게 승인받을 이유가
  * 없으므로 대신 되돌릴 수 없는 교체를 확인창으로 한 번 묻는다.
  */
-export function SgfUploadProvider({ hasExistingGame, children }: { hasExistingGame: boolean; children: ReactNode }) {
+export function SgfUploadProvider({
+  boardSize,
+  hasExistingGame,
+  children,
+}: {
+  boardSize: number;
+  hasExistingGame: boolean;
+  children: ReactNode;
+}) {
   // 잠금 · 방장은 실시간 상태에서 읽는다. 방장이 잠그면 그 즉시 업로드 버튼이 닫혀야 한다
   const { roomId, isOwner, canPlay: canUpload } = useRoomState();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -74,9 +83,16 @@ export function SgfUploadProvider({ hasExistingGame, children }: { hasExistingGa
         }
 
         if (selfApprove) {
-          // 방장 본인 업로드 — 확인창을 이미 거쳤으므로 그대로 승인 처리한다
-          await approveSgfUpload(roomId, result.requestId);
-          toast.success(`${fileName} 을 불러왔습니다.`);
+          // 방장 본인 업로드 — 확인창을 이미 거쳤으므로 그대로 승인 · 적재한다
+          const loaded = await loadSgfIntoRoom({ roomId, requestId: result.requestId, boardSize });
+
+          if (loaded.ok) {
+            toast.success(`${fileName} 을 불러왔습니다. (${loaded.total}수)`);
+          } else {
+            // 적재하지 못한 요청을 pending 으로 남기면 다음 업로드가 막힌다
+            await rejectSgfUpload(roomId, result.requestId);
+            toast.error(SGF_LOAD_ERROR_MESSAGE[loaded.error]);
+          }
         } else {
           toast.info('방장이 새 기보 승인 여부를 검토 중입니다…');
         }
@@ -84,7 +100,7 @@ export function SgfUploadProvider({ hasExistingGame, children }: { hasExistingGa
         setPhase({ kind: 'idle' });
       });
     },
-    [roomId],
+    [roomId, boardSize],
   );
 
   const handleFile = useCallback(

@@ -175,10 +175,19 @@ export function BoardProvider({
       commitOps([...current.filter((row) => row.seq < op.seq), op]);
     });
 
+    // 새 SGF 적재 — 수순이 통째로 갈렸다. 이어붙이기로는 따라올 수 없으니 전부 다시 읽는다
+    channel.on('broadcast', { event: 'board_reset' }, ({ payload }: { payload: { actor_id: string } }) => {
+      if (!active) return;
+
+      void Promise.all([syncFromDb(), syncRoom()]);
+
+      if (payload.actor_id !== meId) toast.info('새 기보를 불러왔습니다.');
+    });
+
     return () => {
       active = false;
     };
-  }, [channel, meId, commitOps, syncFromDb]);
+  }, [channel, meId, commitOps, syncFromDb, syncRoom]);
 
   // ── 착수 ──────────────────────────────────────────────
   const commitMove = useCallback(
