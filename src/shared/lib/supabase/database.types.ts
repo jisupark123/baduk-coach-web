@@ -29,12 +29,220 @@ export type Database = {
         };
         Relationships: [];
       };
+      room_invites: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          room_id: string;
+          token: string;
+        };
+        Insert: {
+          created_at?: string;
+          created_by: string;
+          room_id: string;
+          token?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          room_id?: string;
+          token?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'room_invites_room_id_fkey';
+            columns: ['room_id'];
+            isOneToOne: false;
+            referencedRelation: 'rooms';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      room_join_requests: {
+        Row: {
+          created_at: string;
+          id: string;
+          resolved_at: string | null;
+          room_id: string;
+          status: string;
+          user_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          id?: string;
+          resolved_at?: string | null;
+          room_id: string;
+          status?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          resolved_at?: string | null;
+          room_id?: string;
+          status?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'room_join_requests_room_id_fkey';
+            columns: ['room_id'];
+            isOneToOne: false;
+            referencedRelation: 'rooms';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'room_join_requests_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      room_members: {
+        Row: {
+          color: string;
+          joined_at: string;
+          role: string;
+          room_id: string;
+          user_id: string;
+        };
+        Insert: {
+          color: string;
+          joined_at?: string;
+          role?: string;
+          room_id: string;
+          user_id: string;
+        };
+        Update: {
+          color?: string;
+          joined_at?: string;
+          role?: string;
+          room_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'room_members_room_id_fkey';
+            columns: ['room_id'];
+            isOneToOne: false;
+            referencedRelation: 'rooms';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'room_members_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      room_upload_requests: {
+        Row: {
+          created_at: string;
+          file_name: string;
+          id: string;
+          requester_id: string;
+          resolved_at: string | null;
+          room_id: string;
+          sgf_content: string;
+          status: string;
+        };
+        Insert: {
+          created_at?: string;
+          file_name: string;
+          id?: string;
+          requester_id: string;
+          resolved_at?: string | null;
+          room_id: string;
+          sgf_content: string;
+          status?: string;
+        };
+        Update: {
+          created_at?: string;
+          file_name?: string;
+          id?: string;
+          requester_id?: string;
+          resolved_at?: string | null;
+          room_id?: string;
+          sgf_content?: string;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'room_upload_requests_requester_id_fkey';
+            columns: ['requester_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'room_upload_requests_room_id_fkey';
+            columns: ['room_id'];
+            isOneToOne: false;
+            referencedRelation: 'rooms';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      rooms: {
+        Row: {
+          board_size: number;
+          created_at: string;
+          edit_mode: boolean;
+          id: string;
+          locked: boolean;
+          owner_id: string;
+          sgf_meta: Json | null;
+          title: string;
+          variation_session_id: string | null;
+          view_index: number;
+        };
+        Insert: {
+          board_size?: number;
+          created_at?: string;
+          edit_mode?: boolean;
+          id?: string;
+          locked?: boolean;
+          owner_id: string;
+          sgf_meta?: Json | null;
+          title?: string;
+          variation_session_id?: string | null;
+          view_index?: number;
+        };
+        Update: {
+          board_size?: number;
+          created_at?: string;
+          edit_mode?: boolean;
+          id?: string;
+          locked?: boolean;
+          owner_id?: string;
+          sgf_meta?: Json | null;
+          title?: string;
+          variation_session_id?: string | null;
+          view_index?: number;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
     };
     Functions: {
-      [_ in never]: never;
+      create_room: {
+        Args: { p_board_size?: number; p_title?: string };
+        Returns: string;
+      };
+      approve_join_request: { Args: { p_request_id: string }; Returns: boolean };
+      join_room_by_invite: { Args: { p_token: string }; Returns: Json };
+      reject_join_request: { Args: { p_request_id: string }; Returns: boolean };
+      room_topic: { Args: { p_room_id: string }; Returns: string };
+      transfer_room_ownership: {
+        Args: { p_new_owner: string; p_room_id: string };
+        Returns: boolean;
+      };
     };
     Enums: {
       [_ in never]: never;
