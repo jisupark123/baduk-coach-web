@@ -46,7 +46,9 @@ export async function signInAsGuest() {
 
   const { error } = await supabase.auth.signInAnonymously();
 
-  if (error) return { ok: false as const, error: error.message };
+  // 프로젝트에서 익명 로그인이 꺼져 있으면 422 `anonymous_provider_disabled` 가 온다.
+  // 코드를 그대로 넘겨 호출 쪽이 "로그인으로 참여하세요" 안내를 띄울 수 있게 한다.
+  if (error) return { ok: false as const, error: error.message, code: error.code };
 
   return { ok: true as const };
 }

@@ -31,7 +31,11 @@ export function InviteGate({ token }: { token: string }) {
     const session = await signInAsGuest();
 
     if (!session.ok) {
-      setError('게스트로 참여하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+      setError(
+        session.code === 'anonymous_provider_disabled'
+          ? '지금은 게스트로 참여할 수 없습니다. 로그인으로 참여해 주세요.'
+          : '게스트로 참여하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+      );
       setLoading(false);
 
       return;
