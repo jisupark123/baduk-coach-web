@@ -5,6 +5,7 @@ import { JoinRequests } from '@/app/rooms/[id]/_components/JoinRequests';
 import { MemberStack } from '@/app/rooms/[id]/_components/MemberStack';
 import { RoomSettings } from '@/app/rooms/[id]/_components/RoomSettings';
 import { SequenceControls } from '@/app/rooms/[id]/_components/SequenceControls';
+import { VariationTools } from '@/app/rooms/[id]/_components/VariationTools';
 import type { PendingJoinRequest } from '@/features/rooms/api/join-actions';
 import { useRoomState } from '@/features/rooms/realtime/RoomStateProvider';
 import type { RoomMemberWithProfile } from '@/features/rooms/types';
@@ -41,6 +42,8 @@ export function RoomSidebar({ members, inviteToken, joinRequests }: RoomSidebarP
       <JoinRequests roomId={roomId} requests={joinRequests} />
 
       <BoardTools />
+
+      <VariationTools members={members} />
 
       <SequenceControls />
 

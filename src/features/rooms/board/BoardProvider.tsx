@@ -252,6 +252,10 @@ export function BoardProvider({
     (index: number) => {
       if (!canPlay) return;
 
+      // 변화도가 열려 있는 동안 재생 위치는 잠긴다 — 그 값이 곧 분기 기준점이라
+      // 움직이면 분기가 딛고 선 반상이 통째로 어긋난다 (DB 의 guard_room_columns 가 최종 관문)
+      if (room.variationSessionId) return;
+
       const next = clamp(index, totalMoves);
 
       if (next === viewIndex) return;
@@ -269,7 +273,7 @@ export function BoardProvider({
           toast.error('재생 위치를 옮기지 못했습니다.');
         });
     },
-    [canPlay, totalMoves, viewIndex, patchRoom, roomId, syncRoom],
+    [canPlay, room.variationSessionId, totalMoves, viewIndex, patchRoom, roomId, syncRoom],
   );
 
   // ── 판 클릭 라우팅 ────────────────────────────────────

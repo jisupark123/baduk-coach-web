@@ -1,8 +1,8 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CanvasBoard, classicStoneStyleConfig, woodBoardStyleConfig } from '@dodagames/go';
-import { FileText, Pencil } from 'lucide-react';
+import { FileText, GitBranch, Pencil } from 'lucide-react';
 
 import { CursorOverlay } from '@/app/rooms/[id]/_components/CursorOverlay';
 import { useBoard } from '@/features/rooms/board/BoardProvider';
@@ -10,18 +10,26 @@ import { useRoomState } from '@/features/rooms/realtime/RoomStateProvider';
 import { useCursorBroadcast } from '@/features/rooms/realtime/useRoomCursors';
 import type { RoomMemberWithProfile } from '@/features/rooms/types';
 import { useSgfUpload } from '@/features/rooms/upload/SgfUploadProvider';
+import { ActorRingLayer } from '@/features/rooms/variation/ActorRingLayer';
+import { useVariation } from '@/features/rooms/variation/VariationProvider';
 import { cn } from '@/shared/utils/css';
+
+const noop = () => {};
 
 /**
  * 반상. 커서 좌표계의 기준이자 SGF 드롭 영역이다.
  *
  * 클릭 한 번의 의미가 착수 토글에 따라 달라지므로(넘기기 ↔ 착수), 토글이 켜져 있는 동안에는
  * 판 테두리로 그 상태를 드러낸다. 모르고 누르면 뒤 수순이 잘린다.
+ *
+ * 변화도 모드에서는 반상이 통째로 분기로 갈아 끼워진다 — 원본은 `BoardProvider` 에 그대로 있고
+ * 여기서 보여 줄 쪽만 고른다.
  */
 export function BoardStage({ members }: { members: RoomMemberWithProfile[] }) {
   const stageRef = useRef<HTMLDivElement>(null);
   const { handlePointerMove, handlePointerLeave } = useCursorBroadcast(stageRef);
   const { board, currentMove, visibleHistory, currentTurn, handleSelect, handleAltSelect } = useBoard();
+  const variation = useVariation();
   const { room, canPlay } = useRoomState();
   const { canUpload, handleFile } = useSgfUpload();
 
@@ -29,7 +37,24 @@ export function BoardStage({ members }: { members: RoomMemberWithProfile[] }) {
   const dragDepth = useRef(0);
   const [isDragOver, setDragOver] = useState(false);
 
-  const editing = room.editMode && canPlay;
+  const branching = variation.isActive;
+  const starter = members.find((member) => member.userId === variation.startedBy);
+
+  // 레이어 인스턴스는 useState 로 보관한다. useMemo 는 캐시라 React 가 버릴 수 있다
+  const [actorRingLayer] = useState(() => new ActorRingLayer());
+
+  // customLayers 는 참조 동등성으로 비교된다. 매 렌더 새 배열을 넘기면 detach/attach 가 반복된다
+  const customLayers = useMemo(() => (branching ? [actorRingLayer] : []), [branching, actorRingLayer]);
+
+  useEffect(() => {
+    actorRingLayer.setColors(variation.ringColors);
+  }, [actorRingLayer, variation.ringColors]);
+
+  // 참고도에서는 착수 토글과 무관하게 판 클릭이 항상 분기 착수다
+  const editing = branching ? canPlay : room.editMode && canPlay;
+
+  const shownBoard = branching ? variation.board : board;
+  const shownTurn = branching ? variation.currentTurn : currentTurn;
 
   return (
     <div
@@ -58,30 +83,42 @@ export function BoardStage({ members }: { members: RoomMemberWithProfile[] }) {
       }}
       className={cn(
         'relative aspect-square w-full max-w-2xl rounded-lg ring-offset-4 ring-offset-background transition-shadow',
-        editing && 'ring-2 ring-sky-500',
+        // 참고도는 관람자에게도 알려야 한다 — 지금 보이는 반상이 공식 기보가 아니다
+        branching ? 'ring-2 ring-red-500' : editing && 'ring-2 ring-sky-500',
       )}
     >
       <CanvasBoard
-        board={board}
-        {...(currentMove && { currentMove })}
-        showCurrentMoveMarker
-        sequenceHistory={visibleHistory}
+        board={shownBoard}
+        // 참고도에서는 마지막 수 표식을 숨긴다. 공식 기보의 마지막 수와 섞이면 어느 쪽 수인지 알 수 없다
+        {...(!branching && currentMove && { currentMove })}
+        showCurrentMoveMarker={!branching}
+        // 분기 수순만 넘겨야 돌 중앙 번호가 1부터 매겨진다
+        sequenceHistory={branching ? variation.visibleVariation : visibleHistory}
+        customLayers={customLayers}
         boardStyleConfig={woodBoardStyleConfig}
         stoneStyleConfig={classicStoneStyleConfig}
         // 착수 토글이 꺼져 있으면 클릭은 수순 넘기기다. 돌 미리보기를 띄우면 거짓말이 된다
-        hoverPreview={editing ? currentTurn : null}
+        hoverPreview={editing ? shownTurn : null}
         disabled={!canPlay}
-        onSelect={handleSelect}
-        onAltSelect={handleAltSelect}
+        onSelect={branching ? variation.play : handleSelect}
+        // 참고도에서 우클릭은 아무 동작도 하지 않는다. 되감기는 수순 컨트롤러로만 한다
+        onAltSelect={branching ? noop : handleAltSelect}
       />
 
       <CursorOverlay members={members} />
 
-      {editing && (
-        <span className='pointer-events-none absolute -top-3 left-3 flex items-center gap-1 rounded bg-sky-500 px-2 py-0.5 text-xs font-medium text-white'>
-          <Pencil className='size-3' />
-          착수 중
+      {branching ? (
+        <span className='pointer-events-none absolute -top-3 left-3 flex items-center gap-1 rounded bg-red-500 px-2 py-0.5 text-xs font-medium text-white'>
+          <GitBranch className='size-3' />
+          놓아보기 중{starter && ` · ${starter.nickname}`}
         </span>
+      ) : (
+        editing && (
+          <span className='pointer-events-none absolute -top-3 left-3 flex items-center gap-1 rounded bg-sky-500 px-2 py-0.5 text-xs font-medium text-white'>
+            <Pencil className='size-3' />
+            착수 중
+          </span>
+        )
       )}
 
       {isDragOver && (

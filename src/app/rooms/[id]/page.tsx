@@ -13,6 +13,7 @@ import { BoardProvider } from '@/features/rooms/board/BoardProvider';
 import { RoomChannelProvider } from '@/features/rooms/realtime/RoomChannelProvider';
 import { RoomStateProvider } from '@/features/rooms/realtime/RoomStateProvider';
 import { SgfUploadProvider } from '@/features/rooms/upload/SgfUploadProvider';
+import { VariationProvider } from '@/features/rooms/variation/VariationProvider';
 import { createClient } from '@/shared/lib/supabase/server';
 
 type RoomPageProps = {
@@ -51,22 +52,25 @@ export default async function RoomPage({ params }: RoomPageProps) {
     <RoomChannelProvider roomId={room.id} meId={meId}>
       <RoomStateProvider room={room} myRole={myRole}>
         <BoardProvider boardSize={room.board_size} initialOps={ops}>
-          <SgfUploadProvider boardSize={room.board_size} hasExistingGame={ops.length > 0 || Boolean(room.sgf_meta)}>
-            <RoomShell
-              board={<BoardStage members={members} />}
-              sidebar={<RoomSidebar members={members} inviteToken={inviteToken} joinRequests={joinRequests} />}
-            />
-
-            <TruncateDialog />
-            {pending && (
-              <UploadApprovalDialog
-                roomId={room.id}
-                boardSize={room.board_size}
-                pending={pending}
-                hasExistingGame={ops.length > 0}
+          {/* 변화도는 원본 수순 위에 얹히므로 BoardProvider 안이어야 한다 */}
+          <VariationProvider members={members}>
+            <SgfUploadProvider boardSize={room.board_size} hasExistingGame={ops.length > 0 || Boolean(room.sgf_meta)}>
+              <RoomShell
+                board={<BoardStage members={members} />}
+                sidebar={<RoomSidebar members={members} inviteToken={inviteToken} joinRequests={joinRequests} />}
               />
-            )}
-          </SgfUploadProvider>
+
+              <TruncateDialog />
+              {pending && (
+                <UploadApprovalDialog
+                  roomId={room.id}
+                  boardSize={room.board_size}
+                  pending={pending}
+                  hasExistingGame={ops.length > 0}
+                />
+              )}
+            </SgfUploadProvider>
+          </VariationProvider>
         </BoardProvider>
       </RoomStateProvider>
     </RoomChannelProvider>

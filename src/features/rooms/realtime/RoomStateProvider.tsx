@@ -20,6 +20,10 @@ export type LiveRoom = {
   editMode: boolean;
   viewIndex: number;
   variationSessionId: string | null;
+  /** 놓아보기를 연 사람. 배너에 이름을 띄운다 */
+  variationStartedBy: string | null;
+  /** 참고도 재생 위치. 원본 view_index 와 다른 축이다 (분기 시작점 기준) */
+  variationViewIndex: number;
 };
 
 type RoomStateValue = {
@@ -38,7 +42,17 @@ type RoomStateValue = {
 const RoomStateContext = createContext<RoomStateValue | null>(null);
 
 const toLiveRoom = (
-  row: Pick<Room, 'title' | 'locked' | 'owner_id' | 'edit_mode' | 'view_index' | 'variation_session_id'>,
+  row: Pick<
+    Room,
+    | 'title'
+    | 'locked'
+    | 'owner_id'
+    | 'edit_mode'
+    | 'view_index'
+    | 'variation_session_id'
+    | 'variation_started_by'
+    | 'variation_view_index'
+  >,
 ): LiveRoom => ({
   title: row.title,
   locked: row.locked,
@@ -46,6 +60,8 @@ const toLiveRoom = (
   editMode: row.edit_mode,
   viewIndex: row.view_index,
   variationSessionId: row.variation_session_id,
+  variationStartedBy: row.variation_started_by,
+  variationViewIndex: row.variation_view_index,
 });
 
 /** `notify_room_change()` 가 싣는 페이로드. SQL 과 키 이름이 일치해야 한다 */
@@ -56,6 +72,8 @@ type RoomBroadcast = {
   edit_mode: boolean;
   view_index: number;
   variation_session_id: string | null;
+  variation_started_by: string | null;
+  variation_view_index: number;
 };
 
 export function RoomStateProvider({
@@ -77,7 +95,9 @@ export function RoomStateProvider({
   const syncRoom = useCallback(async () => {
     const { data } = await getSupabase()
       .from('rooms')
-      .select('title, locked, owner_id, edit_mode, view_index, variation_session_id')
+      .select(
+        'title, locked, owner_id, edit_mode, view_index, variation_session_id, variation_started_by, variation_view_index',
+      )
       .eq('id', roomId)
       .maybeSingle();
 
@@ -100,6 +120,8 @@ export function RoomStateProvider({
         editMode: payload.edit_mode,
         viewIndex: payload.view_index,
         variationSessionId: payload.variation_session_id,
+        variationStartedBy: payload.variation_started_by,
+        variationViewIndex: payload.variation_view_index,
       });
     });
 
