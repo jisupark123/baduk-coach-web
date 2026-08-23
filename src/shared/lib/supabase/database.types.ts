@@ -265,6 +265,8 @@ export type Database = {
           sgf_meta: Json | null;
           title: string;
           variation_session_id: string | null;
+          variation_started_by: string | null;
+          variation_view_index: number;
           view_index: number;
         };
         Insert: {
@@ -277,6 +279,8 @@ export type Database = {
           sgf_meta?: Json | null;
           title?: string;
           variation_session_id?: string | null;
+          variation_started_by?: string | null;
+          variation_view_index?: number;
           view_index?: number;
         };
         Update: {
@@ -289,9 +293,49 @@ export type Database = {
           sgf_meta?: Json | null;
           title?: string;
           variation_session_id?: string | null;
+          variation_started_by?: string | null;
+          variation_view_index?: number;
           view_index?: number;
         };
         Relationships: [];
+      };
+      variation_ops: {
+        Row: {
+          actor_id: string;
+          created_at: string;
+          kind: string;
+          payload: Json;
+          room_id: string;
+          seq: number;
+          session_id: string;
+        };
+        Insert: {
+          actor_id: string;
+          created_at?: string;
+          kind: string;
+          payload: Json;
+          room_id: string;
+          seq: number;
+          session_id: string;
+        };
+        Update: {
+          actor_id?: string;
+          created_at?: string;
+          kind?: string;
+          payload?: Json;
+          room_id?: string;
+          seq?: number;
+          session_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'variation_ops_room_id_fkey';
+            columns: ['room_id'];
+            isOneToOne: false;
+            referencedRelation: 'rooms';
+            referencedColumns: ['id'];
+          },
+        ];
       };
     };
     Views: {
@@ -303,6 +347,8 @@ export type Database = {
         Returns: string;
       };
       approve_join_request: { Args: { p_request_id: string }; Returns: boolean };
+      enter_variation: { Args: { p_room_id: string }; Returns: string };
+      exit_variation: { Args: { p_room_id: string }; Returns: undefined };
       join_room_by_invite: { Args: { p_token: string }; Returns: Json };
       reject_join_request: { Args: { p_request_id: string }; Returns: boolean };
       load_sgf_game: {
@@ -311,6 +357,16 @@ export type Database = {
           p_ops: Json;
           p_request_id: string;
           p_room_id: string;
+        };
+        Returns: Json;
+      };
+      play_variation_move: {
+        Args: {
+          p_expected_index: number;
+          p_kind: string;
+          p_payload: Json;
+          p_room_id: string;
+          p_session_id: string;
         };
         Returns: Json;
       };
