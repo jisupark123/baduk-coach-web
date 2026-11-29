@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import type { BoardOp } from '@/features/rooms/board/op-types';
-import { replay } from '@/features/rooms/board/ops';
+import { SequenceLine } from '@/features/rooms/sequence/line';
 import { parseSgfGame } from '@/features/rooms/upload/load-sgf';
 
 const fixturesDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '__fixtures__');
@@ -71,7 +71,8 @@ describe('픽스처 라운드트립', () => {
     expect(result.ops).toHaveLength(totalMoves);
 
     const ops: BoardOp[] = result.ops.map((op, i) => ({ ...op, seq: i + 1, actorId: 'sgf' }));
-    const { history, rejected } = replay(new Board(size), ops);
+    const line = SequenceLine.main(new Board(size), ops);
+    const { history, rejected } = line;
 
     expect(rejected).toEqual([]);
     expect(history.moves).toHaveLength(ops.length);
@@ -92,7 +93,8 @@ describe('픽스처 라운드트립', () => {
     expect(result.ops).toHaveLength(8);
 
     const ops: BoardOp[] = result.ops.map((op, i) => ({ ...op, seq: i + 1, actorId: 'sgf' }));
-    const { history, rejected } = replay(new Board(19), ops);
+    const line = SequenceLine.main(new Board(19), ops);
+    const { history, rejected } = line;
 
     expect(rejected).toEqual([]);
 

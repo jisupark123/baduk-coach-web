@@ -1,8 +1,8 @@
 import { Board, Coordinate, Move, Stone } from '@dodagames/go';
 import { describe, expect, it, vi } from 'vitest';
 
+import { coordKey } from '@/features/rooms/sequence/replay';
 import { ActorRingLayer } from '@/features/rooms/variation/ActorRingLayer';
-import { coordKey } from '@/features/rooms/variation/replay';
 
 /** `render` 가 실제로 쓰는 것만 흉내 낸 DrawingContext */
 const fakeContext = () => ({

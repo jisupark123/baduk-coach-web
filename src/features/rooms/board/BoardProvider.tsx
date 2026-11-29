@@ -1,24 +1,14 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import {
-  Board,
-  Coordinate,
-  Move,
-  Ruleset,
-  SequenceHistory,
-  Stone,
-  playMove,
-  useSound,
-  type StoneColor,
-} from '@dodagames/go';
+import { Board, Coordinate, Move, SequenceHistory, Stone, useSound, type StoneColor } from '@dodagames/go';
 import { toast } from 'sonner';
 
 import { boardAltClickAction, boardClickAction } from '@/features/rooms/board/click';
-import { classifyArrival, parseBoardOp, type BoardOp } from '@/features/rooms/board/op-types';
-import { replay, turnAt } from '@/features/rooms/board/ops';
+import { parseBoardOp, type BoardOp } from '@/features/rooms/board/op-types';
 import { useRoomChannel } from '@/features/rooms/realtime/RoomChannelProvider';
 import { useRoomState } from '@/features/rooms/realtime/RoomStateProvider';
+import { SequenceLine } from '@/features/rooms/sequence/line';
 import { getSupabase } from '@/shared/lib/supabase/client';
 
 /** `play_main_move` 가 쏘는 `op` broadcast 페이로드. SQL 과 키 이름이 일치해야 한다 */
@@ -65,8 +55,6 @@ type BoardValue = {
 
 const BoardContext = createContext<BoardValue | null>(null);
 
-const clamp = (value: number, max: number) => Math.min(Math.max(value, 0), max);
-
 export function BoardProvider({
   boardSize,
   initialOps,
@@ -80,21 +68,29 @@ export function BoardProvider({
   const { roomId, room, canPlay, patchRoom, syncRoom } = useRoomState();
   const { playStone } = useSound();
 
-  const [ops, setOps] = useState<BoardOp[]>(initialOps);
+  const [ops, setOps] = useState<readonly BoardOp[]>(initialOps);
   const [pendingTruncate, setPendingTruncate] = useState<PendingTruncate | null>(null);
-
-  // 이벤트 핸들러가 최신 수순을 보려면 ref 가 필요하다.
-  // state 만 쓰면 채널 콜백이 구독 시점의 낡은 배열을 붙잡는다.
-  const opsRef = useRef(ops);
-
-  const commitOps = useCallback((next: BoardOp[]) => {
-    opsRef.current = next;
-    setOps(next);
-  }, []);
 
   const initialBoard = useMemo(() => new Board(boardSize), [boardSize]);
 
-  const { history, rejected } = useMemo(() => replay(initialBoard, ops), [initialBoard, ops]);
+  const opened = useMemo(() => SequenceLine.main(initialBoard, ops), [initialBoard, ops]);
+  const line = useMemo(() => opened.withViewIndex(room.viewIndex), [opened, room.viewIndex]);
+
+  // 이벤트 핸들러가 최신 수순을 보려면 ref 가 필요하다.
+  // state 만 쓰면 채널 콜백이 구독 시점의 낡은 인스턴스를 붙잡는다.
+  const lineRef = useRef(line);
+
+  useEffect(() => {
+    lineRef.current = line;
+  }, [line]);
+
+  /** 로컬 커밋 — ref 를 동기로 먼저 갱신해야 연속 broadcast 에서 낡은 로그를 보지 않는다 */
+  const commitLine = useCallback((next: SequenceLine) => {
+    lineRef.current = next;
+    setOps(next.ops);
+  }, []);
+
+  const { rejected } = line;
 
   // 규칙에 어긋나는 op 이 로그에 들어왔다는 뜻. 조용히 넘기면 반상이 어긋난 채로 굳는다
   useEffect(() => {
@@ -103,14 +99,9 @@ export function BoardProvider({
     console.warn('[board] 규칙 위반으로 건너뛴 수순', rejected);
   }, [rejected]);
 
-  const totalMoves = history.moves.length;
-  const viewIndex = clamp(room.viewIndex, totalMoves);
-  const board = history.boards[viewIndex] ?? initialBoard;
-  const currentMove = history.moves[viewIndex - 1] ?? null;
-  const currentTurn = turnAt(history, viewIndex);
-
+  const { history, board, currentMove, currentTurn, viewIndex, totalMoves } = line;
   // CanvasBoard 는 넘겨준 수순만큼 번호를 그린다. 앞으로 둘 수까지 보이면 안 된다
-  const visibleHistory = useMemo(() => history.slice(0, viewIndex + 1), [history, viewIndex]);
+  const visibleHistory = line.visible;
 
   /** 서버가 진실이다. 로컬 수순을 통째로 서버 것으로 교체한다 */
   const syncFromDb = useCallback(async () => {
@@ -122,15 +113,14 @@ export function BoardProvider({
 
     if (!data) return;
 
-    commitOps(data.map(parseBoardOp).filter((op): op is BoardOp => op !== null));
-  }, [roomId, commitOps]);
+    commitLine(lineRef.current.withOps(data.map(parseBoardOp).filter((op): op is BoardOp => op !== null)));
+  }, [roomId, commitLine]);
 
   // 구독 성립 · 탭 복귀 · 네트워크 복구
   useEffect(() => {
     if (resyncToken === 0) return;
 
     // setState 는 fetch 가 끝난 뒤에 일어난다 — 렌더 중 동기 갱신이 아니다
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     void syncFromDb();
   }, [resyncToken, syncFromDb]);
 
@@ -156,23 +146,20 @@ export function BoardProvider({
         return;
       }
 
-      const { current } = opsRef;
-      const lastSeq = current[current.length - 1]?.seq ?? 0;
-      const arrival = classifyArrival(op.seq, payload.truncated, lastSeq);
+      const arrival = lineRef.current.receive(op, payload.truncated);
 
-      if (arrival === 'duplicate') return;
-      if (arrival === 'resync') {
-        void syncFromDb();
+      if (arrival.kind === 'apply' || arrival.kind === 'truncate') {
+        // 절단은 남의 수순을 말없이 지운다. 지운 사람 말고 나머지에게 알린다
+        if (arrival.kind === 'truncate' && payload.actor_id !== meId) {
+          toast.warning(`${op.seq - 1}수 이후의 수순이 새 착수로 대체되었습니다.`);
+        }
+
+        commitLine(arrival.line);
 
         return;
       }
 
-      // 절단은 남의 수순을 말없이 지운다. 지운 사람 말고 나머지에게 알린다
-      if (arrival === 'truncate' && payload.actor_id !== meId) {
-        toast.warning(`${op.seq - 1}수 이후의 수순이 새 착수로 대체되었습니다.`);
-      }
-
-      commitOps([...current.filter((row) => row.seq < op.seq), op]);
+      if (arrival.kind === 'resync') void syncFromDb();
     });
 
     // 새 SGF 적재 — 수순이 통째로 갈렸다. 이어붙이기로는 따라올 수 없으니 전부 다시 읽는다
@@ -187,48 +174,40 @@ export function BoardProvider({
     return () => {
       active = false;
     };
-  }, [channel, meId, commitOps, syncFromDb, syncRoom]);
+  }, [channel, meId, commitLine, syncFromDb, syncRoom]);
 
   // ── 착수 ──────────────────────────────────────────────
   const commitMove = useCallback(
     async (coord: Coordinate) => {
-      const expectedIndex = viewIndex;
-      const stone = currentTurn;
-      const move = Move.at(coord, stone);
-
       // 1) 로컬 검증 — 착수금지 · 패 · 따냄
-      const result = playMove(Ruleset.STANDARD, history.boards.slice(0, expectedIndex + 1), move);
+      const previous = lineRef.current;
+      const result = previous.play(coord, meId);
 
-      if (!result.ok) {
+      if (!result) {
         toast.error('둘 수 없는 자리입니다.');
 
         return;
       }
 
       // 2) 낙관적 렌더 — 서버 응답을 기다리지 않고 돌부터 보인다
-      const previousOps = opsRef.current;
-
-      commitOps([
-        ...previousOps.filter((row) => row.seq <= expectedIndex),
-        { seq: expectedIndex + 1, actorId: meId, kind: 'play', payload: { y: coord.y, x: coord.x, stone } },
-      ]);
-      patchRoom({ viewIndex: expectedIndex + 1 });
+      commitLine(result.line);
+      patchRoom({ viewIndex: result.expectedIndex + 1 });
 
       // 착수음은 따낸 돌 수에 따라 달라진다
-      playStone(result.captured.length);
+      playStone(result.captured);
 
       // 3) 커밋. 절단과 INSERT 와 view_index 갱신이 한 트랜잭션이다
       const { error } = await getSupabase().rpc('play_main_move', {
         p_room_id: roomId,
-        p_expected_index: expectedIndex,
+        p_expected_index: result.expectedIndex,
         p_kind: 'play',
-        p_payload: { y: coord.y, x: coord.x, stone },
+        p_payload: result.payload,
       });
 
       if (!error) return;
 
       // 4) 실패 — 롤백하고 서버 상태로 되맞춘다
-      commitOps(previousOps);
+      commitLine(previous);
       await Promise.all([syncFromDb(), syncRoom()]);
 
       const message = error.message ?? '';
@@ -238,7 +217,7 @@ export function BoardProvider({
       else if (message.includes('forbidden')) toast.error('지금은 판을 조작할 수 없습니다.');
       else toast.error('착수에 실패했습니다.');
     },
-    [viewIndex, currentTurn, history, meId, roomId, commitOps, patchRoom, playStone, syncFromDb, syncRoom],
+    [meId, roomId, commitLine, patchRoom, playStone, syncFromDb, syncRoom],
   );
 
   // ── 재생 위치 이동 ────────────────────────────────────
@@ -250,9 +229,11 @@ export function BoardProvider({
       // 움직이면 분기가 딛고 선 반상이 통째로 어긋난다 (DB 의 guard_room_columns 가 최종 관문)
       if (room.variationSessionId) return;
 
-      const next = clamp(index, totalMoves);
+      const moved = line.moveTo(index);
 
-      if (next === viewIndex) return;
+      if (!moved) return;
+
+      const next = moved.viewIndex;
 
       patchRoom({ viewIndex: next });
 
@@ -267,7 +248,7 @@ export function BoardProvider({
           toast.error('재생 위치를 옮기지 못했습니다.');
         });
     },
-    [canPlay, room.variationSessionId, totalMoves, viewIndex, patchRoom, roomId, syncRoom],
+    [canPlay, room.variationSessionId, line, patchRoom, roomId, syncRoom],
   );
 
   // ── 판 클릭 라우팅 ────────────────────────────────────
@@ -276,7 +257,7 @@ export function BoardProvider({
       const action = boardClickAction({
         canPlay,
         editMode: room.editMode,
-        occupied: board.get(coord) !== Stone.EMPTY,
+        occupied: line.board.get(coord) !== Stone.EMPTY,
         viewIndex,
         totalMoves,
       });
@@ -290,14 +271,14 @@ export function BoardProvider({
 
       // 뒤 수순이 사라지는 조작이라 확인을 받는다
       if (action === 'play-truncate') {
-        setPendingTruncate({ coord, count: totalMoves - viewIndex });
+        setPendingTruncate({ coord, count: line.movesAhead });
 
         return;
       }
 
       void commitMove(coord);
     },
-    [canPlay, room.editMode, board, viewIndex, totalMoves, moveTo, commitMove],
+    [canPlay, room.editMode, line, viewIndex, totalMoves, moveTo, commitMove],
   );
 
   const handleAltSelect = useCallback(() => {

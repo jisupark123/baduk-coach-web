@@ -8,8 +8,8 @@ import { useBoard } from '@/features/rooms/board/BoardProvider';
 import { parseBoardOp, type BoardOp } from '@/features/rooms/board/op-types';
 import { useRoomChannel } from '@/features/rooms/realtime/RoomChannelProvider';
 import { useRoomState } from '@/features/rooms/realtime/RoomStateProvider';
+import { SequenceLine } from '@/features/rooms/sequence/line';
 import type { RoomMemberWithProfile } from '@/features/rooms/types';
-import { VariationBranch } from '@/features/rooms/variation/branch';
 import { getSupabase } from '@/shared/lib/supabase/client';
 
 /** `play_variation_move` 가 쏘는 `variation_op` broadcast 페이로드. SQL 과 키 이름이 일치해야 한다 */
@@ -65,7 +65,7 @@ const VariationContext = createContext<VariationValue | null>(null);
  * 메인 수순(`BoardProvider`)과 나눠 둔 이유는 `variation_ops` 를 따로 둔 이유와 같다 —
  * 수명과 번호 체계가 다르다. 여기는 원본 수순을 **읽기만** 하고 건드리지 않는다.
  *
- * 판정(재생·낙관적 착수·절단·OCC 토큰·broadcast 도착 판정)은 전부 `VariationBranch` 가 한다.
+ * 판정(재생·낙관적 착수·절단·OCC 토큰·broadcast 도착 판정)은 전부 `SequenceLine` 이 한다.
  * 이 Provider 는 IO(Supabase fetch/RPC, broadcast 수신, toast, 사운드, room patch)만 맡는다.
  */
 export function VariationProvider({ members, children }: { members: RoomMemberWithProfile[]; children: ReactNode }) {
@@ -90,7 +90,7 @@ export function VariationProvider({ members, children }: { members: RoomMemberWi
   const ops = opsOf(loaded, sessionId);
 
   // ── 분기 재생 ─────────────────────────────────────────
-  const opened = useMemo(() => VariationBranch.open(history, branchIndex, ops), [history, branchIndex, ops]);
+  const opened = useMemo(() => SequenceLine.branch(history, branchIndex, ops), [history, branchIndex, ops]);
   const branch = useMemo(() => opened.withViewIndex(room.variationViewIndex), [opened, room.variationViewIndex]);
 
   // 채널 콜백이 최신 분기를 봐야 한다. state 만 쓰면 구독 시점의 낡은 인스턴스를 붙잡는다
@@ -106,7 +106,7 @@ export function VariationProvider({ members, children }: { members: RoomMemberWi
 
   /** 로컬 커밋 — ref 를 동기로 먼저 갱신해야 연속 broadcast 에서 낡은 로그를 보지 않는다 */
   const commitBranch = useCallback(
-    (session: string, next: VariationBranch) => {
+    (session: string, next: SequenceLine) => {
       branchRef.current = next;
       commitOps(session, next.ops);
     },
@@ -184,7 +184,7 @@ export function VariationProvider({ members, children }: { members: RoomMemberWi
       const arrival = branchRef.current.receive(op, payload.truncated);
 
       if (arrival.kind === 'apply' || arrival.kind === 'truncate') {
-        commitBranch(sessionId, arrival.branch);
+        commitBranch(sessionId, arrival.line);
 
         return;
       }
@@ -225,7 +225,7 @@ export function VariationProvider({ members, children }: { members: RoomMemberWi
       }
 
       // 낙관적 렌더 — 서버 응답을 기다리지 않고 돌부터 보인다
-      commitBranch(sessionId, result.branch);
+      commitBranch(sessionId, result.line);
       patchRoom({ variationViewIndex: result.expectedIndex + 1 });
       playStone(result.captured);
 
@@ -323,7 +323,7 @@ export function VariationProvider({ members, children }: { members: RoomMemberWi
       isActive,
       startedBy: room.variationStartedBy,
       board: branch.board,
-      visibleVariation: branch.visibleVariation,
+      visibleVariation: branch.visible,
       currentTurn: branch.currentTurn,
       viewIndex: branch.viewIndex,
       totalMoves: branch.totalMoves,

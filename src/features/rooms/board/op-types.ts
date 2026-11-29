@@ -3,7 +3,7 @@
  *
  * **`@dodagames/go` 를 import 하지 않는다.** 그 패키지는 React UI(CanvasBoard 등)를 함께 내보내므로
  * 서버 컴포넌트 그래프에 끌려 들어가면 `createContext is not a function` 으로 렌더가 통째로 죽는다.
- * 서버에서 필요한 건 op 을 읽고 좁히는 것뿐이라, 반상 재생(`./ops`)과 이 파일을 갈라 둔다.
+ * 서버에서 필요한 건 op 을 읽고 좁히는 것뿐이라, 반상 재생(`../sequence/replay`)과 이 파일을 갈라 둔다.
  */
 
 /** 스톤 색. 라이브러리의 StoneColor 와 같은 값이다 */
