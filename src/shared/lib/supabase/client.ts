@@ -12,7 +12,7 @@ export function getSupabase() {
   client ??= createBrowserClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-    { realtime: { params: { eventsPerSecond: 40 } } }, // 커서 throttle과 맞춤
+    { realtime: { params: { eventsPerSecond: 40 } } }, // 커서 throttle(20Hz)보다 여유를 둔 상한
   );
 
   return client;
