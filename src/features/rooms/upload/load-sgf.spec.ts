@@ -1,6 +1,16 @@
+import { Board, standardRuleGameSgfFormatter } from '@dodagames/go';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
+import type { BoardOp } from '@/features/rooms/board/op-types';
+import { replay } from '@/features/rooms/board/ops';
 import { parseSgfGame } from '@/features/rooms/upload/load-sgf';
+
+const fixturesDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '__fixtures__');
+
+const readFixture = (name: string) => readFileSync(path.join(fixturesDir, name), 'utf-8');
 
 /** 최소 골격의 SGF 를 만든다 */
 const sgf = (size: number, body: string, root = '') => `(;FF[4]GM[1]SZ[size]${root}${body})`.replace('size', `${size}`);
@@ -42,5 +52,77 @@ describe('parseSgfGame', () => {
 
   it('수순이 없으면 거절한다', () => {
     expect(parseSgfGame(sgf(19, ''), 19)).toEqual({ ok: false, error: 'empty' });
+  });
+});
+
+describe('픽스처 라운드트립', () => {
+  const cases: { file: string; size: number; totalMoves: number }[] = [
+    { file: 'game-19x19.sgf', size: 19, totalMoves: 63 },
+    { file: 'game-9x9.sgf', size: 9, totalMoves: 16 },
+  ];
+
+  it.each(cases)('$file — 파싱한 ops 를 replay 하면 원본 기보와 반상이 일치한다', ({ file, size, totalMoves }) => {
+    const content = readFixture(file);
+    const result = parseSgfGame(content, size);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    expect(result.ops).toHaveLength(totalMoves);
+
+    const ops: BoardOp[] = result.ops.map((op, i) => ({ ...op, seq: i + 1, actorId: 'sgf' }));
+    const { history, rejected } = replay(new Board(size), ops);
+
+    expect(rejected).toEqual([]);
+    expect(history.moveHistory).toHaveLength(ops.length);
+
+    const original = standardRuleGameSgfFormatter.parse(content);
+
+    expect(history.lastBoard.equals(original.currentBoard)).toBe(true);
+  });
+
+  it('variations.sgf — 분기는 무시하고 메인 라인(첫 자식)만 읽는다', () => {
+    const content = readFixture('variations.sgf');
+    const result = parseSgfGame(content, 19);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    // 공통 6수 + 첫 번째 분기(메인 라인) 2수 = 8수. 두 번째 분기는 포함되지 않는다
+    expect(result.ops).toHaveLength(8);
+
+    const ops: BoardOp[] = result.ops.map((op, i) => ({ ...op, seq: i + 1, actorId: 'sgf' }));
+    const { history, rejected } = replay(new Board(19), ops);
+
+    expect(rejected).toEqual([]);
+
+    const original = standardRuleGameSgfFormatter.parse(content);
+
+    expect(history.lastBoard.equals(original.currentBoard)).toBe(true);
+  });
+
+  it('handicap.sgf — 치석(AB) 이 있으면 setup_stones 로 거절한다', () => {
+    const content = readFixture('handicap.sgf');
+
+    expect(parseSgfGame(content, 19)).toEqual({ ok: false, error: 'setup_stones' });
+  });
+
+  it('game-19x19.sgf — 대국자·덤·결과·날짜·수순 수 메타를 읽는다', () => {
+    const content = readFixture('game-19x19.sgf');
+    const result = parseSgfGame(content, 19);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    expect(result.meta).toEqual(
+      expect.objectContaining({
+        player_black: '김국수',
+        player_white: '이국수',
+        komi: 6.5,
+        result: 'B+3.5',
+        date: '2026-09-17',
+        total_moves: 63,
+      }),
+    );
   });
 });

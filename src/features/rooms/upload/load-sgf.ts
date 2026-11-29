@@ -32,6 +32,18 @@ export const SGF_LOAD_ERROR_MESSAGE: Record<SgfLoadError, string> = {
 
 type ParseResult = { ok: true; ops: SgfOp[]; meta: Record<string, unknown> } | { ok: false; error: SgfLoadError };
 
+/**
+ * 루트 노드의 `DT[...]` 를 뽑는다. `Game` 이 날짜를 노출하지 않아 원문에서 직접 읽는다.
+ * 첫 착수 노드(`;B[`/`;W[`) 이전 구간만 대상으로 삼아 착수 좌표를 잘못 집지 않게 한다.
+ */
+function extractDate(content: string): string | null {
+  const firstMoveIndex = content.search(/;[BW]\[/);
+  const rootSegment = firstMoveIndex === -1 ? content : content.slice(0, firstMoveIndex);
+  const match = rootSegment.match(/DT\[([^\]]*)\]/);
+
+  return match ? match[1]! : null;
+}
+
 /** SGF 원문 → op 배열. 순수 함수라 따로 테스트한다 */
 export function parseSgfGame(content: string, boardSize: number): ParseResult {
   let game;
@@ -66,6 +78,7 @@ export function parseSgfGame(content: string, boardSize: number): ParseResult {
       player_white: game.playerWhite ?? null,
       result: game.result ?? null,
       komi: game.komi,
+      date: extractDate(content),
       total_moves: ops.length,
     },
   };
