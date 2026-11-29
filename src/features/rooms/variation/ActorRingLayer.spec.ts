@@ -27,7 +27,7 @@ const renderWith = (layer: ActorRingLayer, board: Board, ctx: ReturnType<typeof 
 
 describe('ActorRingLayer', () => {
   it('돌이 있는 자리에만 링을 그린다', () => {
-    const board = new Board(9).setMove(new Move(3, 3, Stone.BLACK));
+    const board = new Board(9).setMove(Move.at({ y: 3, x: 3 }, Stone.BLACK));
     const layer = new ActorRingLayer();
     const ctx = fakeContext();
 

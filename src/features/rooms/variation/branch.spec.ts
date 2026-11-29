@@ -1,4 +1,4 @@
-import { Board, Coordinate, SequenceHistory, Stone } from '@dodagames/go';
+import { Board, SequenceHistory, Stone } from '@dodagames/go';
 import { describe, expect, it } from 'vitest';
 
 import type { BoardOp } from '@/features/rooms/board/op-types';
@@ -24,9 +24,9 @@ describe('VariationBranch.open · 읽기', () => {
 
     expect(branch.totalMoves).toBe(0);
     expect(branch.viewIndex).toBe(0);
-    expect(branch.board.get(3, 3)).toBe(Stone.BLACK);
-    expect(branch.board.get(15, 15)).toBe(Stone.WHITE);
-    expect(branch.board.get(3, 15)).toBe(Stone.EMPTY);
+    expect(branch.board.get({ y: 3, x: 3 })).toBe(Stone.BLACK);
+    expect(branch.board.get({ y: 15, x: 15 })).toBe(Stone.WHITE);
+    expect(branch.board.get({ y: 3, x: 15 })).toBe(Stone.EMPTY);
   });
 
   it('currentTurn 은 원본 분기점의 차례를 잇는다', () => {
@@ -51,7 +51,7 @@ describe('VariationBranch.open · 읽기', () => {
     const ops = [play(1, 9, 9, 'WHITE'), play(2, 9, 10, 'BLACK')];
     const branch = VariationBranch.open(base, 3, ops, 1);
 
-    expect(branch.visibleVariation.moveHistory).toHaveLength(1);
+    expect(branch.visibleVariation.moves).toHaveLength(1);
     expect(branch.visibleVariation).toBe(branch.visibleVariation);
   });
 
@@ -210,14 +210,14 @@ describe('VariationBranch#play', () => {
   it('마지막 수에서 두면 뒤에 이어붙고 재생 위치가 따라간다', () => {
     const base = SequenceHistory.fromInitialBoard(new Board(9));
     const branch = VariationBranch.open(base, 0, [], 0);
-    const result = branch.play(new Coordinate(3, 3), 'alice')!;
+    const result = branch.play({ y: 3, x: 3 }, 'alice')!;
 
     expect(result).not.toBeNull();
     expect(result.expectedIndex).toBe(0);
     expect(result.payload).toEqual({ y: 3, x: 3, stone: Stone.BLACK });
     expect(result.branch.ops.at(-1)).toEqual({ seq: 1, actorId: 'alice', kind: 'play', payload: result.payload });
     expect(result.branch.viewIndex).toBe(1);
-    expect(result.branch.board.get(3, 3)).toBe(Stone.BLACK);
+    expect(result.branch.board.get({ y: 3, x: 3 })).toBe(Stone.BLACK);
     expect(result.branch.actors.get(coordKey(3, 3))).toBe('alice');
   });
 
@@ -225,7 +225,7 @@ describe('VariationBranch#play', () => {
     const base = SequenceHistory.fromInitialBoard(new Board(9));
     const ops = [play(1, 0, 0, 'BLACK'), play(2, 1, 1, 'WHITE'), play(3, 2, 2, 'BLACK')];
     const branch = VariationBranch.open(base, 0, ops, 1);
-    const result = branch.play(new Coordinate(5, 5), 'bob')!;
+    const result = branch.play({ y: 5, x: 5 }, 'bob')!;
 
     expect(result).not.toBeNull();
     expect(result.branch.ops.map((op) => op.seq)).toEqual([1, 2]);
@@ -236,7 +236,7 @@ describe('VariationBranch#play', () => {
     const base = SequenceHistory.fromInitialBoard(new Board(9));
     const branch = VariationBranch.open(base, 0, [play(1, 3, 3, 'BLACK')], 1);
 
-    expect(branch.play(new Coordinate(3, 3), 'bob')).toBeNull();
+    expect(branch.play({ y: 3, x: 3 }, 'bob')).toBeNull();
     expect(branch.totalMoves).toBe(1);
     expect(branch.viewIndex).toBe(1);
   });
@@ -256,23 +256,23 @@ describe('VariationBranch#play', () => {
     // 분기 1수: 흑이 (1,2) 에 두어 백 (1,1) 을 따낸다
     const branch = VariationBranch.open(base, 7, [play(1, 1, 2, 'BLACK')], 1);
 
-    expect(branch.board.get(1, 1)).toBe(Stone.EMPTY);
+    expect(branch.board.get({ y: 1, x: 1 })).toBe(Stone.EMPTY);
     // 백이 곧바로 (1,1) 을 되따내려 하면 패 위반이다
-    expect(branch.play(new Coordinate(1, 1), 'white-user')).toBeNull();
+    expect(branch.play({ y: 1, x: 1 }, 'white-user')).toBeNull();
     // 다른 자리는 문제없이 둘 수 있다
-    expect(branch.play(new Coordinate(8, 8), 'white-user')).not.toBeNull();
+    expect(branch.play({ y: 8, x: 8 }, 'white-user')).not.toBeNull();
   });
 
   it('captured 는 따낸 돌 수다', () => {
     const base = SequenceHistory.fromInitialBoard(new Board(9));
 
-    const noCapture = VariationBranch.open(base, 0, [], 0).play(new Coordinate(4, 4), 'alice')!;
+    const noCapture = VariationBranch.open(base, 0, [], 0).play({ y: 4, x: 4 }, 'alice')!;
 
     expect(noCapture.captured).toBe(0);
 
     // 흑 (0,1) · 백 (0,0) 으로 만든 뒤 흑이 (1,0) 을 두면 백 한 점을 따낸다
     const withCapture = VariationBranch.open(base, 0, [play(1, 0, 1, 'BLACK'), play(2, 0, 0, 'WHITE')], 2).play(
-      new Coordinate(1, 0),
+      { y: 1, x: 0 },
       'alice',
     )!;
 
@@ -283,7 +283,7 @@ describe('VariationBranch#play', () => {
     const base = SequenceHistory.fromInitialBoard(new Board(9));
     const branch = VariationBranch.open(base, 0, [], 0);
 
-    branch.play(new Coordinate(4, 4), 'alice');
+    branch.play({ y: 4, x: 4 }, 'alice');
 
     // 서버 실패를 가정 — branch(이전 인스턴스)를 그대로 쓰면 착수 전과 같다
     expect(branch.ops).toHaveLength(0);
@@ -294,13 +294,13 @@ describe('VariationBranch#play', () => {
     const base = SequenceHistory.fromInitialBoard(new Board(9));
     const branch = VariationBranch.open(base, 0, [], 0);
 
-    const aliceResult = branch.play(new Coordinate(4, 4), 'alice')!;
-    const bobResult = branch.play(new Coordinate(4, 5), 'bob')!;
+    const aliceResult = branch.play({ y: 4, x: 4 }, 'alice')!;
+    const bobResult = branch.play({ y: 4, x: 5 }, 'bob')!;
 
     expect(aliceResult.expectedIndex).toBe(bobResult.expectedIndex);
 
     // 서버가 alice 의 결과를 진실로 채택했다고 가정 — bob 은 그 분기를 받아 다시 둔다
-    const bobRetry = aliceResult.branch.play(new Coordinate(4, 5), 'bob')!;
+    const bobRetry = aliceResult.branch.play({ y: 4, x: 5 }, 'bob')!;
 
     expect(bobRetry.expectedIndex).toBe(aliceResult.expectedIndex + 1);
   });

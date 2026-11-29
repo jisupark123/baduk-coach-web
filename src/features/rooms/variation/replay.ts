@@ -1,4 +1,4 @@
-import { Board, Move, SequenceHistory, standardRuleProcessor, type StoneColor } from '@dodagames/go';
+import { Board, Move, Ruleset, SequenceHistory, playMove, type StoneColor } from '@dodagames/go';
 
 import type { BoardOp } from '@/features/rooms/board/op-types';
 import { turnAt } from '@/features/rooms/board/ops';
@@ -25,7 +25,7 @@ export type VariationReplay = {
    */
   priorLength: number;
   /**
-   * 분기 착수 한 수마다의 착수자. `variation.moveHistory` 와 같은 순서·길이다.
+   * 분기 착수 한 수마다의 착수자. `variation.moves` 와 같은 순서·길이다.
    *
    * 좌표별 맵이 아니라 수순별 배열인 이유는 재생 위치 때문이다 — 뒤로 돌아가면
    * 그 뒤의 링도 함께 사라져야 하는데, 좌표 맵으로는 어디까지가 "지금까지"인지 알 수 없다.
@@ -45,7 +45,7 @@ export type VariationReplay = {
  * 규칙 위반 op 은 메인 수순(`replay`)과 같은 이유로 건너뛰고 계속 진행한다.
  */
 export function replayVariation(base: SequenceHistory, branchIndex: number, ops: readonly BoardOp[]): VariationReplay {
-  const priorBoards = base.boardHistory.slice(0, branchIndex + 1);
+  const priorBoards = base.boards.slice(0, branchIndex + 1);
   const branchBoard = priorBoards[priorBoards.length - 1] ?? base.initialBoard;
 
   const boardHistory: Board[] = [...priorBoards];
@@ -65,22 +65,22 @@ export function replayVariation(base: SequenceHistory, branchIndex: number, ops:
       continue;
     }
 
-    const move = new Move(op.payload.y, op.payload.x, op.payload.stone);
-    const next = standardRuleProcessor.validateMoveAndUpdate(board, move, boardHistory);
+    const move = Move.at({ y: op.payload.y, x: op.payload.x }, op.payload.stone);
+    const result = playMove(Ruleset.STANDARD, boardHistory, move);
 
-    if (!next) {
+    if (!result.ok) {
       rejected.push(op.seq);
       continue;
     }
 
-    boardHistory.push(next);
-    variationBoards.push(next);
+    boardHistory.push(result.board);
+    variationBoards.push(result.board);
     variationMoves.push(move);
     moveActors.push(op.actorId);
   }
 
   return {
-    variation: SequenceHistory.fromHistory(variationBoards, variationMoves),
+    variation: SequenceHistory.of(variationBoards, variationMoves),
     branchTurn: turnAt(base, branchIndex),
     boardHistory,
     priorLength: priorBoards.length,
@@ -100,16 +100,16 @@ export function actorsUpTo(
   moveActors: readonly string[],
   upTo: number,
 ): Map<string, string> {
-  const moves = variation.moveHistory;
+  const { moves } = variation;
   const actors = new Map<string, string>();
 
   for (let index = 0; index < Math.min(upTo, moves.length); index += 1) {
     const move = moves[index]!;
     const actorId = moveActors[index];
 
-    if (move.isPass || !actorId) continue;
+    if (Move.isPass(move) || !actorId) continue;
 
-    actors.set(coordKey(move.coordinate.y, move.coordinate.x), actorId);
+    actors.set(coordKey(move.y, move.x), actorId);
   }
 
   return actors;

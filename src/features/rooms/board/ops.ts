@@ -1,10 +1,11 @@
 import {
   Board,
   Move,
+  Ruleset,
   SequenceHistory,
   Stone,
   oppositeStoneColor,
-  standardRuleProcessor,
+  playMove,
   type StoneColor,
 } from '@dodagames/go';
 
@@ -42,19 +43,19 @@ export function replay(initialBoard: Board, ops: readonly BoardOp[]): ReplayResu
       continue;
     }
 
-    const move = new Move(op.payload.y, op.payload.x, op.payload.stone);
-    const next = standardRuleProcessor.validateMoveAndUpdate(board, move, boardHistory);
+    const move = Move.at({ y: op.payload.y, x: op.payload.x }, op.payload.stone);
+    const result = playMove(Ruleset.STANDARD, boardHistory, move);
 
-    if (!next) {
+    if (!result.ok) {
       rejected.push(op.seq);
       continue;
     }
 
-    boardHistory.push(next);
+    boardHistory.push(result.board);
     moveHistory.push(move);
   }
 
-  return { history: SequenceHistory.fromHistory(boardHistory, moveHistory), rejected };
+  return { history: SequenceHistory.of(boardHistory, moveHistory), rejected };
 }
 
 /**
@@ -62,7 +63,7 @@ export function replay(initialBoard: Board, ops: readonly BoardOp[]): ReplayResu
  * 초기 반상이 빈 판이 아닐 수도 있으므로(치석 · SGF) 직전 착수에서 뒤집어 구한다.
  */
 export function turnAt(history: SequenceHistory, boardIndex: number): StoneColor {
-  const previous = history.moveHistory[boardIndex - 1];
+  const previous = history.moves[boardIndex - 1];
 
   return previous ? oppositeStoneColor(previous.stone) : Stone.BLACK;
 }

@@ -1,4 +1,4 @@
-import { Board, Stone } from '@dodagames/go';
+import { Board, Move, Stone } from '@dodagames/go';
 import { describe, expect, it } from 'vitest';
 
 import { classifyArrival, parseBoardOp, type BoardOp } from '@/features/rooms/board/op-types';
@@ -16,18 +16,18 @@ describe('replay', () => {
     const { history, rejected } = replay(new Board(9), [play(1, 3, 3, 'BLACK'), play(2, 5, 5, 'WHITE')]);
 
     expect(rejected).toEqual([]);
-    expect(history.moveHistory).toHaveLength(2);
-    expect(history.boardHistory).toHaveLength(3);
-    expect(history.lastBoard.get(3, 3)).toBe(Stone.BLACK);
-    expect(history.lastBoard.get(5, 5)).toBe(Stone.WHITE);
+    expect(history.moves).toHaveLength(2);
+    expect(history.boards).toHaveLength(3);
+    expect(history.lastBoard.get({ y: 3, x: 3 })).toBe(Stone.BLACK);
+    expect(history.lastBoard.get({ y: 5, x: 5 })).toBe(Stone.WHITE);
   });
 
   it('따냄을 반영한다', () => {
     // 흑이 (0,0) 백 한 점을 (0,1) · (1,0) 으로 감싸 따낸다
     const { history } = replay(new Board(9), [play(1, 0, 1, 'BLACK'), play(2, 0, 0, 'WHITE'), play(3, 1, 0, 'BLACK')]);
 
-    expect(history.lastBoard.get(0, 0)).toBe(Stone.EMPTY);
-    expect(history.lastBoard.get(0, 1)).toBe(Stone.BLACK);
+    expect(history.lastBoard.get({ y: 0, x: 0 })).toBe(Stone.EMPTY);
+    expect(history.lastBoard.get({ y: 0, x: 1 })).toBe(Stone.BLACK);
   });
 
   it('패 되따냄은 규칙 위반이라 버리고 계속 진행한다', () => {
@@ -46,7 +46,7 @@ describe('replay', () => {
     const seeded = replay(new Board(9), [...ops.slice(0, 6), play(7, 1, 1, 'WHITE'), play(8, 1, 2, 'BLACK')]);
 
     expect(seeded.rejected).toEqual([]);
-    expect(seeded.history.lastBoard.get(1, 1)).toBe(Stone.EMPTY);
+    expect(seeded.history.lastBoard.get({ y: 1, x: 1 })).toBe(Stone.EMPTY);
 
     // 백이 곧바로 되따내려 하면(패) 거부된다
     const withKo = replay(new Board(9), [
@@ -75,7 +75,7 @@ describe('replay', () => {
     const { rejected, history } = replay(new Board(9), [play(1, 3, 3, 'BLACK'), play(2, 3, 3, 'WHITE')]);
 
     expect(rejected).toEqual([2]);
-    expect(history.moveHistory).toHaveLength(1);
+    expect(history.moves).toHaveLength(1);
   });
 
   it('패스는 반상을 그대로 두고 수순에만 남는다', () => {
@@ -84,9 +84,9 @@ describe('replay', () => {
       { seq: 2, actorId: 'u1', kind: 'pass', payload: { stone: 'WHITE' } },
     ]);
 
-    expect(history.moveHistory).toHaveLength(2);
-    expect(history.moveHistory[1]?.isPass).toBe(true);
-    expect(history.boardHistory[1]?.equals(history.boardHistory[2])).toBe(true);
+    expect(history.moves).toHaveLength(2);
+    expect(history.moves[1] && Move.isPass(history.moves[1])).toBe(true);
+    expect(history.boards[1]?.equals(history.boards[2])).toBe(true);
   });
 });
 

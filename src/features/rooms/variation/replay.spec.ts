@@ -24,19 +24,19 @@ describe('replayVariation', () => {
 
     const board = result.variation.lastBoard;
 
-    expect(board.get(3, 3)).toBe(Stone.BLACK);
-    expect(board.get(15, 15)).toBe(Stone.WHITE);
-    expect(board.get(3, 15)).toBe(Stone.EMPTY);
-    expect(board.get(9, 9)).toBe(Stone.BLACK);
+    expect(board.get({ y: 3, x: 3 })).toBe(Stone.BLACK);
+    expect(board.get({ y: 15, x: 15 })).toBe(Stone.WHITE);
+    expect(board.get({ y: 3, x: 15 })).toBe(Stone.EMPTY);
+    expect(board.get({ y: 9, x: 9 })).toBe(Stone.BLACK);
   });
 
   it('분기 수순만 반환한다 — 번호가 1부터 매겨지도록', () => {
     const base = baseHistory();
     const result = replayVariation(base, 3, [play(1, 9, 9, 'WHITE'), play(2, 9, 10, 'BLACK')]);
 
-    expect(result.variation.moveHistory).toHaveLength(2);
-    expect(result.variation.moveHistory[0]?.coordinate?.y).toBe(9);
-    expect(result.variation.boardHistory).toHaveLength(3);
+    expect(result.variation.moves).toHaveLength(2);
+    expect(result.variation.moves[0]?.y).toBe(9);
+    expect(result.variation.boards).toHaveLength(3);
   });
 
   it('분기 시작 차례는 원본 분기점의 차례를 잇는다', () => {
@@ -63,8 +63,8 @@ describe('replayVariation', () => {
     const result = replayVariation(base, 3, [play(1, 3, 3, 'WHITE'), play(2, 9, 9, 'WHITE')]);
 
     expect(result.rejected).toEqual([1]);
-    expect(result.variation.moveHistory).toHaveLength(1);
-    expect(result.variation.lastBoard.get(9, 9)).toBe(Stone.WHITE);
+    expect(result.variation.moves).toHaveLength(1);
+    expect(result.variation.lastBoard.get({ y: 9, x: 9 })).toBe(Stone.WHITE);
   });
 
   it('반영된 분기 착수의 착수자를 수순 순서대로 모은다', () => {
@@ -93,11 +93,11 @@ describe('replayVariation', () => {
       play(8, 0, 0, 'WHITE', 'carol'), // 흑 (0,1) 을 따내며 착수 성립
     ]);
 
-    const actors = actorsUpTo(result.variation, result.moveActors, result.variation.moveHistory.length);
+    const actors = actorsUpTo(result.variation, result.moveActors, result.variation.moves.length);
 
     expect(result.rejected).toEqual([]);
-    expect(result.variation.lastBoard.get(0, 0)).toBe(Stone.WHITE);
-    expect(result.variation.lastBoard.get(0, 1)).toBe(Stone.EMPTY);
+    expect(result.variation.lastBoard.get({ y: 0, x: 0 })).toBe(Stone.WHITE);
+    expect(result.variation.lastBoard.get({ y: 0, x: 1 })).toBe(Stone.EMPTY);
     expect(actors.get(coordKey(0, 0))).toBe('carol');
   });
 
@@ -105,7 +105,7 @@ describe('replayVariation', () => {
     const base = baseHistory();
     const result = replayVariation(base, 99, []);
 
-    expect(result.variation.lastBoard.get(3, 15)).toBe(Stone.BLACK);
+    expect(result.variation.lastBoard.get({ y: 3, x: 15 })).toBe(Stone.BLACK);
   });
 });
 

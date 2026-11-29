@@ -2,9 +2,10 @@ import {
   Board,
   Coordinate,
   Move,
+  Ruleset,
   SequenceHistory,
   oppositeStoneColor,
-  standardRuleProcessor,
+  playMove,
   type StoneColor,
 } from '@dodagames/go';
 
@@ -95,7 +96,7 @@ export class VariationBranch {
   }
 
   get totalMoves(): number {
-    return this.variation.moveHistory.length;
+    return this.variation.moves.length;
   }
 
   /** 규칙 위반이라 버린 op 의 seq. 비어 있는 게 정상이다 */
@@ -115,7 +116,7 @@ export class VariationBranch {
 
   /** 현재 재생 위치의 반상 */
   get board(): Board {
-    return this.variation.boardHistory[this.viewIndex] ?? this.variation.initialBoard;
+    return this.variation.boards[this.viewIndex] ?? this.variation.initialBoard;
   }
 
   /** 현재 위치까지 잘라낸 분기 수순 — CanvasBoard 에 넘기면 돌 번호가 1부터 매겨진다 */
@@ -127,7 +128,7 @@ export class VariationBranch {
 
   /** 현재 재생 위치에서 둘 차례. 되감으면 그 시점의 차례로 돌아간다 */
   get currentTurn(): StoneColor {
-    const previous = this.variation.moveHistory[this.viewIndex - 1];
+    const previous = this.variation.moves[this.viewIndex - 1];
 
     return previous ? oppositeStoneColor(previous.stone) : this.replayed.branchTurn;
   }
@@ -181,29 +182,27 @@ export class VariationBranch {
   play(coord: Coordinate, actorId: string): BranchPlay | null {
     const expectedIndex = this.viewIndex;
     const stone = this.currentTurn;
-    const { board } = this;
     const { boardHistory, priorLength } = this.replayed;
 
-    const nextBoard = standardRuleProcessor.validateMoveAndUpdate(
-      board,
-      new Move(coord, stone),
+    const result = playMove(
+      Ruleset.STANDARD,
       boardHistory.slice(0, priorLength + expectedIndex),
+      Move.at(coord, stone),
     );
 
-    if (!nextBoard) return null;
+    if (!result.ok) return null;
 
     const payload: PlayPayload = { y: coord.y, x: coord.x, stone };
     const ops = [
       ...this.ops.filter((row) => row.seq <= expectedIndex),
       { seq: expectedIndex + 1, actorId, kind: 'play' as const, payload },
     ];
-    const opponent = oppositeStoneColor(stone);
 
     return {
       branch: new VariationBranch(this.base, this.branchIndex, ops, expectedIndex + 1, null),
       expectedIndex,
       payload,
-      captured: board.countStones(opponent) - nextBoard.countStones(opponent),
+      captured: result.captured.length,
     };
   }
 }

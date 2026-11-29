@@ -74,7 +74,7 @@ describe('픽스처 라운드트립', () => {
     const { history, rejected } = replay(new Board(size), ops);
 
     expect(rejected).toEqual([]);
-    expect(history.moveHistory).toHaveLength(ops.length);
+    expect(history.moves).toHaveLength(ops.length);
 
     const original = standardRuleGameSgfFormatter.parse(content);
 
@@ -124,5 +124,14 @@ describe('픽스처 라운드트립', () => {
         total_moves: 63,
       }),
     );
+  });
+
+  it('루트 속성 값의 이스케이프(\\] · \\\\)를 풀고, 다른 속성 이름 끝에 붙은 식별자는 무시한다', () => {
+    const result = parseSgfGame(sgf(19, ';B[pd];W[dp]', 'APB[x]PB[a\\]b]PW[c\\\\d]'), 19);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    expect(result.meta).toEqual(expect.objectContaining({ player_black: 'a]b', player_white: 'c\\d' }));
   });
 });

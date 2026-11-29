@@ -5,10 +5,10 @@ import {
   Board,
   Coordinate,
   Move,
+  Ruleset,
   SequenceHistory,
   Stone,
-  oppositeStoneColor,
-  standardRuleProcessor,
+  playMove,
   useSound,
   type StoneColor,
 } from '@dodagames/go';
@@ -103,10 +103,10 @@ export function BoardProvider({
     console.warn('[board] 규칙 위반으로 건너뛴 수순', rejected);
   }, [rejected]);
 
-  const totalMoves = history.moveHistory.length;
+  const totalMoves = history.moves.length;
   const viewIndex = clamp(room.viewIndex, totalMoves);
-  const board = history.boardHistory[viewIndex] ?? initialBoard;
-  const currentMove = history.moveHistory[viewIndex - 1] ?? null;
+  const board = history.boards[viewIndex] ?? initialBoard;
+  const currentMove = history.moves[viewIndex - 1] ?? null;
   const currentTurn = turnAt(history, viewIndex);
 
   // CanvasBoard 는 넘겨준 수순만큼 번호를 그린다. 앞으로 둘 수까지 보이면 안 된다
@@ -194,16 +194,12 @@ export function BoardProvider({
     async (coord: Coordinate) => {
       const expectedIndex = viewIndex;
       const stone = currentTurn;
-      const move = new Move(coord, stone);
+      const move = Move.at(coord, stone);
 
       // 1) 로컬 검증 — 착수금지 · 패 · 따냄
-      const nextBoard = standardRuleProcessor.validateMoveAndUpdate(
-        board,
-        move,
-        history.boardHistory.slice(0, expectedIndex + 1),
-      );
+      const result = playMove(Ruleset.STANDARD, history.boards.slice(0, expectedIndex + 1), move);
 
-      if (!nextBoard) {
+      if (!result.ok) {
         toast.error('둘 수 없는 자리입니다.');
 
         return;
@@ -219,9 +215,7 @@ export function BoardProvider({
       patchRoom({ viewIndex: expectedIndex + 1 });
 
       // 착수음은 따낸 돌 수에 따라 달라진다
-      const opponent = oppositeStoneColor(stone);
-
-      playStone(board.countStones(opponent) - nextBoard.countStones(opponent));
+      playStone(result.captured.length);
 
       // 3) 커밋. 절단과 INSERT 와 view_index 갱신이 한 트랜잭션이다
       const { error } = await getSupabase().rpc('play_main_move', {
@@ -244,7 +238,7 @@ export function BoardProvider({
       else if (message.includes('forbidden')) toast.error('지금은 판을 조작할 수 없습니다.');
       else toast.error('착수에 실패했습니다.');
     },
-    [viewIndex, currentTurn, board, history, meId, roomId, commitOps, patchRoom, playStone, syncFromDb, syncRoom],
+    [viewIndex, currentTurn, history, meId, roomId, commitOps, patchRoom, playStone, syncFromDb, syncRoom],
   );
 
   // ── 재생 위치 이동 ────────────────────────────────────
@@ -282,7 +276,7 @@ export function BoardProvider({
       const action = boardClickAction({
         canPlay,
         editMode: room.editMode,
-        occupied: board.get(coord.y, coord.x) !== Stone.EMPTY,
+        occupied: board.get(coord) !== Stone.EMPTY,
         viewIndex,
         totalMoves,
       });

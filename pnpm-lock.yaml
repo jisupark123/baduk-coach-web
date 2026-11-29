@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@dodagames/go':
-        specifier: ^1.1.64
-        version: 1.1.64
+        specifier: ^1.2.2
+        version: 1.2.2
       '@supabase/ssr':
         specifier: ^0.12.4
         version: 0.12.4(@supabase/supabase-js@2.112.3)
@@ -307,8 +307,8 @@ packages:
     resolution: {integrity: sha512-QxULHAm7cNu72w97JUNCBFODFaXpbDg+dP8b/oWFAZ2MTRppA3U00Y2L1HqaS4J6yBqxwa/Y3nMBaxVKbB/NsA==}
     engines: {node: '>=20.19.0'}
 
-  '@dodagames/go@1.1.64':
-    resolution: {integrity: sha512-Md1GIQ0zLoeKAQcoxzmq+S5y4QAQBn0zFWgjtuZ/zVfmTyFPGTXpZiAwaI+KxI0YcJFk36Gtg2eYPK/gevotbA==, tarball: https://npm.pkg.github.com/download/@dodagames/go/1.1.64/0c2b2a7ed6894a6f1854846915193c21cc74be58}
+  '@dodagames/go@1.2.2':
+    resolution: {integrity: sha512-ApTcU0pN4OfXZQ/vkuy1DD77nnCKWdPn0greMTI35sAyw9fnqleHjd+QVEXgKGtd6W/CUFSGFd5rPmQtT3ucAQ==, tarball: https://npm.pkg.github.com/download/@dodagames/go/1.2.2/db00355ccac579e0c171b1a5dc293b35ee29131f}
 
   '@dotenvx/dotenvx@1.52.0':
     resolution: {integrity: sha512-CaQcc8JvtzQhUSm9877b6V4Tb7HCotkcyud9X2YwdqtQKwgljkMRwU96fVYKnzN3V0Hj74oP7Es+vZ0mS+Aa1w==}
@@ -5047,7 +5047,7 @@ snapshots:
 
   '@csstools/css-tokenizer@4.0.0': {}
 
-  '@dodagames/go@1.1.64':
+  '@dodagames/go@1.2.2':
     dependencies:
       '@sabaki/sgf': 3.5.0
       gradient-parser: 1.2.0

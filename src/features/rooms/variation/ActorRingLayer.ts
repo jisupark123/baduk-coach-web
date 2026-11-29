@@ -1,4 +1,4 @@
-import { Coordinate, Stone, type BoardRenderLayer, type RenderContext } from '@dodagames/go';
+import { Stone, type BoardRenderLayer, type RenderContext } from '@dodagames/go';
 
 /** 링 두께 — 돌 지름 대비 비율 */
 const WIDTH_RATIO = 0.08;
@@ -45,9 +45,9 @@ export class ActorRingLayer implements BoardRenderLayer {
       if (y === undefined || x === undefined) continue;
 
       // 따내진 자리는 그냥 건너뛴다 — 유령 링을 지우는 별도 정리 로직이 필요 없다
-      if (board.get(y, x) === Stone.EMPTY) continue;
+      if (board.get({ y, x }) === Stone.EMPTY) continue;
 
-      const { x: cx, y: cy } = metrics.toCanvasCoordinate(new Coordinate(y, x));
+      const { x: cx, y: cy } = metrics.toCanvasCoordinate({ y, x });
 
       ctx.beginPath();
       ctx.strokeStyle = color;

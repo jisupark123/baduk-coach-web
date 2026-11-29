@@ -1,6 +1,6 @@
 'use client';
 
-import { Stone, standardRuleGameSgfFormatter } from '@dodagames/go';
+import { Move, Stone, standardRuleGameSgfFormatter } from '@dodagames/go';
 
 import type { OpStone } from '@/features/rooms/board/op-types';
 import { getSupabase } from '@/shared/lib/supabase/client';
@@ -33,15 +33,17 @@ export const SGF_LOAD_ERROR_MESSAGE: Record<SgfLoadError, string> = {
 type ParseResult = { ok: true; ops: SgfOp[]; meta: Record<string, unknown> } | { ok: false; error: SgfLoadError };
 
 /**
- * 루트 노드의 `DT[...]` 를 뽑는다. `Game` 이 날짜를 노출하지 않아 원문에서 직접 읽는다.
- * 첫 착수 노드(`;B[`/`;W[`) 이전 구간만 대상으로 삼아 착수 좌표를 잘못 집지 않게 한다.
+ * 루트 노드의 SGF 속성(`DT`·`PB`·`PW`·`RE` 등) 값을 뽑는다. `Game` 이 대국자·결과·날짜를 노출하지 않아 원문에서 직접 읽는다.
+ * 첫 착수 노드(`;B[`/`;W[`) 이전 구간만 대상으로 삼아 착수 좌표를 잘못 집지 않게 하고,
+ * 식별자 앞에 다른 대문자가 붙은 속성(`APB[` 등)에는 매치하지 않는다.
+ * 값 안의 이스케이프(`\]`, `\\`)는 풀어서 돌려준다. 값이 없으면 `null`.
  */
-function extractDate(content: string): string | null {
+function extractRootProperty(content: string, ident: string): string | null {
   const firstMoveIndex = content.search(/;[BW]\[/);
   const rootSegment = firstMoveIndex === -1 ? content : content.slice(0, firstMoveIndex);
-  const match = rootSegment.match(/DT\[([^\]]*)\]/);
+  const match = rootSegment.match(new RegExp(`(?<![A-Z])${ident}\\[((?:\\\\.|[^\\]\\\\])*)\\]`));
 
-  return match ? match[1]! : null;
+  return match ? match[1]!.replace(/\\(.)/g, '$1') : null;
 }
 
 /** SGF 원문 → op 배열. 순수 함수라 따로 테스트한다 */
@@ -62,8 +64,8 @@ export function parseSgfGame(content: string, boardSize: number): ParseResult {
 
   if (setupStones > 0) return { ok: false, error: 'setup_stones' };
 
-  const ops: SgfOp[] = game.moveHistory.map((move) =>
-    move.isPass
+  const ops: SgfOp[] = game.history.moves.map((move) =>
+    Move.isPass(move)
       ? { kind: 'pass', payload: { stone: move.stone } }
       : { kind: 'play', payload: { y: move.y, x: move.x, stone: move.stone } },
   );
@@ -74,11 +76,11 @@ export function parseSgfGame(content: string, boardSize: number): ParseResult {
     ok: true,
     ops,
     meta: {
-      player_black: game.playerBlack ?? null,
-      player_white: game.playerWhite ?? null,
-      result: game.result ?? null,
+      player_black: extractRootProperty(content, 'PB'),
+      player_white: extractRootProperty(content, 'PW'),
+      result: extractRootProperty(content, 'RE'),
       komi: game.komi,
-      date: extractDate(content),
+      date: extractRootProperty(content, 'DT'),
       total_moves: ops.length,
     },
   };
