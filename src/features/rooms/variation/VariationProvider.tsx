@@ -1,24 +1,15 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import {
-  Board,
-  Coordinate,
-  Move,
-  SequenceHistory,
-  oppositeStoneColor,
-  standardRuleProcessor,
-  useSound,
-  type StoneColor,
-} from '@dodagames/go';
+import { useSound, type Board, type Coordinate, type SequenceHistory, type StoneColor } from '@dodagames/go';
 import { toast } from 'sonner';
 
 import { useBoard } from '@/features/rooms/board/BoardProvider';
-import { classifyArrival, parseBoardOp, type BoardOp } from '@/features/rooms/board/op-types';
+import { parseBoardOp, type BoardOp } from '@/features/rooms/board/op-types';
 import { useRoomChannel } from '@/features/rooms/realtime/RoomChannelProvider';
 import { useRoomState } from '@/features/rooms/realtime/RoomStateProvider';
 import type { RoomMemberWithProfile } from '@/features/rooms/types';
-import { actorsUpTo, replayVariation } from '@/features/rooms/variation/replay';
+import { VariationBranch } from '@/features/rooms/variation/branch';
 import { getSupabase } from '@/shared/lib/supabase/client';
 
 /** `play_variation_move` 가 쏘는 `variation_op` broadcast 페이로드. SQL 과 키 이름이 일치해야 한다 */
@@ -35,9 +26,7 @@ type VariationOpBroadcast = {
 const EMPTY_OPS: BoardOp[] = [];
 
 /** 분기 op 은 세션 꼬리표와 한 덩어리로 든다. 따로 두면 "새 세션 + 이전 세션 op" 인 한 프레임이 생긴다 */
-type LoadedOps = { session: string | null; ops: BoardOp[] };
-
-const clamp = (value: number, max: number) => Math.min(Math.max(value, 0), max);
+type LoadedOps = { session: string | null; ops: readonly BoardOp[] };
 
 type VariationValue = {
   /** 방이 참고도 모드인가 */
@@ -75,6 +64,9 @@ const VariationContext = createContext<VariationValue | null>(null);
  *
  * 메인 수순(`BoardProvider`)과 나눠 둔 이유는 `variation_ops` 를 따로 둔 이유와 같다 —
  * 수명과 번호 체계가 다르다. 여기는 원본 수순을 **읽기만** 하고 건드리지 않는다.
+ *
+ * 판정(재생·낙관적 착수·절단·OCC 토큰·broadcast 도착 판정)은 전부 `VariationBranch` 가 한다.
+ * 이 Provider 는 IO(Supabase fetch/RPC, broadcast 수신, toast, 사운드, room patch)만 맡는다.
  */
 export function VariationProvider({ members, children }: { members: RoomMemberWithProfile[]; children: ReactNode }) {
   const { channel, meId, resyncToken } = useRoomChannel();
@@ -88,16 +80,6 @@ export function VariationProvider({ members, children }: { members: RoomMemberWi
   const sessionId = room.variationSessionId;
   const isActive = sessionId !== null;
 
-  // 채널 콜백이 최신 분기를 봐야 한다. state 만 쓰면 구독 시점의 낡은 배열을 붙잡는다
-  const loadedRef = useRef(loaded);
-
-  const commitOps = useCallback((session: string, next: BoardOp[]) => {
-    const value: LoadedOps = { session, ops: next };
-
-    loadedRef.current = value;
-    setLoaded(value);
-  }, []);
-
   /** 지금 세션의 op 만 꺼낸다. 세션이 닫혔거나 아직 못 읽었으면 분기는 없는 것과 같다 */
   const opsOf = useCallback(
     (source: LoadedOps, session: string | null) =>
@@ -106,6 +88,36 @@ export function VariationProvider({ members, children }: { members: RoomMemberWi
   );
 
   const ops = opsOf(loaded, sessionId);
+
+  // ── 분기 재생 ─────────────────────────────────────────
+  const opened = useMemo(() => VariationBranch.open(history, branchIndex, ops), [history, branchIndex, ops]);
+  const branch = useMemo(() => opened.withViewIndex(room.variationViewIndex), [opened, room.variationViewIndex]);
+
+  // 채널 콜백이 최신 분기를 봐야 한다. state 만 쓰면 구독 시점의 낡은 인스턴스를 붙잡는다
+  const branchRef = useRef(branch);
+
+  useEffect(() => {
+    branchRef.current = branch;
+  }, [branch]);
+
+  const commitOps = useCallback((session: string, next: readonly BoardOp[]) => {
+    setLoaded({ session, ops: next });
+  }, []);
+
+  /** 로컬 커밋 — ref 를 동기로 먼저 갱신해야 연속 broadcast 에서 낡은 로그를 보지 않는다 */
+  const commitBranch = useCallback(
+    (session: string, next: VariationBranch) => {
+      branchRef.current = next;
+      commitOps(session, next.ops);
+    },
+    [commitOps],
+  );
+
+  useEffect(() => {
+    if (branch.rejected.length === 0) return;
+
+    console.warn('[variation] 규칙 위반으로 건너뛴 분기 수순', branch.rejected);
+  }, [branch]);
 
   /** 서버가 진실이다. 열려 있는 세션의 분기를 통째로 다시 읽는다 */
   const fetchOps = useCallback(
@@ -169,111 +181,67 @@ export function VariationProvider({ members, children }: { members: RoomMemberWi
         return;
       }
 
-      const current = opsOf(loadedRef.current, sessionId);
-      const lastSeq = current[current.length - 1]?.seq ?? 0;
-      // 절단이 seq 를 되돌리기도 한다. 메인 수순과 똑같은 규칙으로 판정한다
-      const arrival = classifyArrival(op.seq, payload.truncated, lastSeq);
+      const arrival = branchRef.current.receive(op, payload.truncated);
 
-      if (arrival === 'duplicate') return;
-
-      if (arrival === 'resync') {
-        resync();
+      if (arrival.kind === 'apply' || arrival.kind === 'truncate') {
+        commitBranch(sessionId, arrival.branch);
 
         return;
       }
 
-      commitOps(sessionId, [...current.filter((row) => row.seq < op.seq), op]);
+      if (arrival.kind === 'resync') resync();
     });
 
     return () => {
       active = false;
     };
-  }, [channel, sessionId, opsOf, fetchOps, commitOps, syncRoom]);
-
-  // ── 분기 재생 ─────────────────────────────────────────
-  const replayed = useMemo(() => replayVariation(history, branchIndex, ops), [history, branchIndex, ops]);
-
-  useEffect(() => {
-    if (replayed.rejected.length === 0) return;
-
-    console.warn('[variation] 규칙 위반으로 건너뛴 분기 수순', replayed.rejected);
-  }, [replayed]);
-
-  const totalMoves = replayed.variation.moveHistory.length;
-  const viewIndex = clamp(room.variationViewIndex, totalMoves);
-  const board = replayed.variation.boardHistory[viewIndex] ?? replayed.variation.initialBoard;
-
-  // 넘겨준 수순만큼 번호가 그려진다. 앞으로 둘 수까지 보이면 안 된다
-  const visibleVariation = useMemo(() => replayed.variation.slice(0, viewIndex + 1), [replayed.variation, viewIndex]);
-
-  // 되감으면 그 뒤의 링도 함께 사라져야 한다
-  const currentTurn = useMemo(() => {
-    const previous = replayed.variation.moveHistory[viewIndex - 1];
-
-    return previous ? oppositeStoneColor(previous.stone) : replayed.branchTurn;
-  }, [replayed, viewIndex]);
+  }, [channel, sessionId, fetchOps, commitOps, commitBranch, syncRoom]);
 
   const ringColors = useMemo(() => {
     const colorOf = new Map(members.map((member) => [member.userId, member.color]));
     const next = new Map<string, string>();
 
-    for (const [key, actorId] of actorsUpTo(replayed.variation, replayed.moveActors, viewIndex)) {
+    for (const [key, actorId] of branch.actors) {
       const color = colorOf.get(actorId);
 
       if (color) next.set(key, color);
     }
 
     return next;
-  }, [replayed, viewIndex, members]);
+  }, [branch, members]);
 
   // ── 분기 착수 ─────────────────────────────────────────
   const play = useCallback(
     async (coord: Coordinate) => {
       if (!sessionId || !canPlay) return;
 
-      const expectedIndex = viewIndex;
-      const stone = currentTurn;
+      const previous = branchRef.current;
+      const result = previous.play(coord, meId);
 
-      // 1) 로컬 검증 — 착수금지 · 패 · 따냄. 패는 원본 구간까지 봐야 하므로 분기 앞을 이어 붙인다
-      const nextBoard = standardRuleProcessor.validateMoveAndUpdate(
-        board,
-        new Move(coord, stone),
-        replayed.boardHistory.slice(0, replayed.priorLength + expectedIndex),
-      );
-
-      if (!nextBoard) {
+      if (!result) {
         toast.error('둘 수 없는 자리입니다.');
 
         return;
       }
 
-      // 2) 낙관적 렌더 — 서버 응답을 기다리지 않고 돌부터 보인다
-      const previousOps = opsOf(loadedRef.current, sessionId);
-      const payload = { y: coord.y, x: coord.x, stone };
+      // 낙관적 렌더 — 서버 응답을 기다리지 않고 돌부터 보인다
+      commitBranch(sessionId, result.branch);
+      patchRoom({ variationViewIndex: result.expectedIndex + 1 });
+      playStone(result.captured);
 
-      commitOps(sessionId, [
-        ...previousOps.filter((row) => row.seq <= expectedIndex),
-        { seq: expectedIndex + 1, actorId: meId, kind: 'play', payload },
-      ]);
-      patchRoom({ variationViewIndex: expectedIndex + 1 });
-
-      const opponent = oppositeStoneColor(stone);
-
-      playStone(board.countStones(opponent) - nextBoard.countStones(opponent));
-
-      // 3) 커밋. 절단과 INSERT 와 분기 위치 갱신이 한 트랜잭션이다
+      // 커밋. 절단과 INSERT 와 분기 위치 갱신이 한 트랜잭션이다
       const { error } = await getSupabase().rpc('play_variation_move', {
         p_room_id: roomId,
         p_session_id: sessionId,
-        p_expected_index: expectedIndex,
+        p_expected_index: result.expectedIndex,
         p_kind: 'play',
-        p_payload: payload,
+        p_payload: result.payload,
       });
 
       if (!error) return;
 
-      // 4) 실패 — 롤백하고 서버 상태로 되맞춘다
-      commitOps(sessionId, previousOps);
+      // 실패 — 롤백하고 서버 상태로 되맞춘다
+      commitBranch(sessionId, previous);
 
       const [next] = await Promise.all([fetchOps(sessionId), syncRoom()]);
 
@@ -286,22 +254,7 @@ export function VariationProvider({ members, children }: { members: RoomMemberWi
       else if (message.includes('forbidden')) toast.error('지금은 판을 조작할 수 없습니다.');
       else toast.error('참고도에 두지 못했습니다.');
     },
-    [
-      sessionId,
-      canPlay,
-      viewIndex,
-      currentTurn,
-      board,
-      replayed,
-      meId,
-      roomId,
-      opsOf,
-      commitOps,
-      patchRoom,
-      playStone,
-      fetchOps,
-      syncRoom,
-    ],
+    [sessionId, canPlay, meId, roomId, commitBranch, commitOps, patchRoom, playStone, fetchOps, syncRoom],
   );
 
   // ── 분기 수순 이동 ────────────────────────────────────
@@ -309,15 +262,15 @@ export function VariationProvider({ members, children }: { members: RoomMemberWi
     (index: number) => {
       if (!sessionId || !canPlay) return;
 
-      const next = clamp(index, totalMoves);
+      const next = branch.moveTo(index);
 
-      if (next === viewIndex) return;
+      if (!next) return;
 
-      patchRoom({ variationViewIndex: next });
+      patchRoom({ variationViewIndex: next.viewIndex });
 
       void getSupabase()
         .from('rooms')
-        .update({ variation_view_index: next })
+        .update({ variation_view_index: next.viewIndex })
         .eq('id', roomId)
         .then(({ error }) => {
           if (!error) return;
@@ -326,7 +279,7 @@ export function VariationProvider({ members, children }: { members: RoomMemberWi
           toast.error('참고도 수순을 옮기지 못했습니다.');
         });
     },
-    [sessionId, canPlay, totalMoves, viewIndex, patchRoom, roomId, syncRoom],
+    [sessionId, canPlay, branch, patchRoom, roomId, syncRoom],
   );
 
   // ── 진입 · 이탈 ───────────────────────────────────────
@@ -369,11 +322,11 @@ export function VariationProvider({ members, children }: { members: RoomMemberWi
     () => ({
       isActive,
       startedBy: room.variationStartedBy,
-      board,
-      visibleVariation,
-      currentTurn,
-      viewIndex,
-      totalMoves,
+      board: branch.board,
+      visibleVariation: branch.visibleVariation,
+      currentTurn: branch.currentTurn,
+      viewIndex: branch.viewIndex,
+      totalMoves: branch.totalMoves,
       ringColors,
       play: (coord) => void play(coord),
       moveTo,
@@ -381,21 +334,7 @@ export function VariationProvider({ members, children }: { members: RoomMemberWi
       exit: () => void exit(),
       isPending,
     }),
-    [
-      isActive,
-      room.variationStartedBy,
-      board,
-      visibleVariation,
-      currentTurn,
-      viewIndex,
-      totalMoves,
-      ringColors,
-      play,
-      moveTo,
-      enter,
-      exit,
-      isPending,
-    ],
+    [isActive, room.variationStartedBy, branch, ringColors, play, moveTo, enter, exit, isPending],
   );
 
   return <VariationContext.Provider value={value}>{children}</VariationContext.Provider>;
