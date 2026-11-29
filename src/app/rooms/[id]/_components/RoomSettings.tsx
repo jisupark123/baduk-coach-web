@@ -2,8 +2,10 @@
 
 import { useState, useTransition } from 'react';
 import { Check, Copy, Crown, Link2, Lock, LockOpen, UserMinus } from 'lucide-react';
+import { toast } from 'sonner';
 
 import { MyNameField } from '@/app/rooms/[id]/_components/MyNameField';
+import { RoomExit } from '@/app/rooms/[id]/_components/RoomExit';
 import { kickMember, setRoomLocked, transferOwnership } from '@/features/rooms/api/actions';
 import { MAX_ROOM_MEMBERS, type RoomMemberWithProfile } from '@/features/rooms/types';
 import { Button } from '@/shared/components/ui/button';
@@ -15,6 +17,17 @@ type RoomSettingsProps = {
   inviteToken: string | null;
   meId: string;
   isOwner: boolean;
+};
+
+/** 서버 액션을 돌리고, 실패(결과 not ok · 예외)하면 토스트로 알린다 */
+const runAction = async (action: () => Promise<{ ok: boolean }>, failMessage: string) => {
+  try {
+    const result = await action();
+
+    if (!result.ok) toast.error(failMessage);
+  } catch {
+    toast.error(failMessage);
+  }
 };
 
 export function RoomSettings({ roomId, locked, members, inviteToken, meId, isOwner }: RoomSettingsProps) {
@@ -82,7 +95,9 @@ export function RoomSettings({ roomId, locked, members, inviteToken, meId, isOwn
           size='sm'
           className='w-full gap-1.5'
           disabled={pending}
-          onClick={() => startTransition(() => setRoomLocked(roomId, !locked).then(() => undefined))}
+          onClick={() =>
+            startTransition(() => runAction(() => setRoomLocked(roomId, !locked), '제어권 잠금을 바꾸지 못했습니다.'))
+          }
         >
           {locked ? <Lock className='size-3.5 text-amber-500' /> : <LockOpen className='size-3.5' />}
           {locked ? '제어권 잠금 해제' : '제어권 잠금'}
@@ -109,7 +124,9 @@ export function RoomSettings({ roomId, locked, members, inviteToken, meId, isOwn
                     title='방장 위임'
                     disabled={pending}
                     onClick={() =>
-                      startTransition(() => transferOwnership(roomId, member.userId).then(() => undefined))
+                      startTransition(() =>
+                        runAction(() => transferOwnership(roomId, member.userId), '방장을 넘기지 못했습니다.'),
+                      )
                     }
                   >
                     <Crown className='size-3.5' />
@@ -120,7 +137,11 @@ export function RoomSettings({ roomId, locked, members, inviteToken, meId, isOwn
                     className='size-7 text-rose-400'
                     title='추방'
                     disabled={pending}
-                    onClick={() => startTransition(() => kickMember(roomId, member.userId).then(() => undefined))}
+                    onClick={() =>
+                      startTransition(() =>
+                        runAction(() => kickMember(roomId, member.userId), '참가자를 내보내지 못했습니다.'),
+                      )
+                    }
                   >
                     <UserMinus className='size-3.5' />
                   </Button>
@@ -129,6 +150,8 @@ export function RoomSettings({ roomId, locked, members, inviteToken, meId, isOwn
             ))}
         </div>
       )}
+
+      <RoomExit roomId={roomId} members={members} meId={meId} isOwner={isOwner} />
     </div>
   );
 }

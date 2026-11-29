@@ -60,8 +60,12 @@ export async function kickMember(roomId: string, userId: string) {
   return { ok: true as const };
 }
 
-/** 방 나가기. 방장이 나가면 방이 남으므로, 방장은 위임 후에 나가야 한다. */
-export async function leaveRoom(roomId: string) {
+/**
+ * 방 나가기. leave_room RPC 가 한 트랜잭션으로 처리한다.
+ * 방장이 나가면 `newOwnerId`(없거나 부적격이면 가장 먼저 들어온 멤버)에게 방장이 넘어가고,
+ * 혼자 남은 방이면 방이 삭제된다. 성공하면 홈으로 이동한다.
+ */
+export async function leaveRoom(roomId: string, newOwnerId?: string) {
   const supabase = await createClient();
   const {
     data: { user },
@@ -69,7 +73,29 @@ export async function leaveRoom(roomId: string) {
 
   if (!user) redirect('/login');
 
-  await supabase.from('room_members').delete().eq('room_id', roomId).eq('user_id', user.id);
+  const { error } = await supabase.rpc('leave_room', {
+    p_room_id: roomId,
+    ...(newOwnerId ? { p_new_owner: newOwnerId } : {}),
+  });
+
+  if (error) return { ok: false as const, error: error.message };
+
+  redirect('/');
+}
+
+/** 방 삭제. 방장만 — 0행이면 방장이 아니거나 이미 없는 방이다. 기보 · 멤버는 FK cascade 로 함께 지워진다. */
+export async function deleteRoom(roomId: string) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) redirect('/login');
+
+  const { data, error } = await supabase.from('rooms').delete().eq('id', roomId).eq('owner_id', user.id).select('id');
+
+  if (error) return { ok: false as const, error: error.message };
+  if (data.length === 0) return { ok: false as const, error: 'forbidden' };
 
   redirect('/');
 }

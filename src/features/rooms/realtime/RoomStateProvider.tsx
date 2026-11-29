@@ -1,9 +1,10 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { canPlay as canPlayBoard } from '@/features/rooms/permissions';
 import { useRoomChannel } from '@/features/rooms/realtime/RoomChannelProvider';
+import { useSafeRefresh } from '@/features/rooms/realtime/useSafeRefresh';
 import type { Room } from '@/features/rooms/types';
 import { getSupabase } from '@/shared/lib/supabase/client';
 
@@ -33,8 +34,15 @@ type RoomStateValue = {
   isOwner: boolean;
   /** 내 역할 · 잠금까지 반영한 판 조작 권한 */
   canPlay: boolean;
+  /** 브라우저가 오프라인인가. 오프라인에서는 판을 조작할 수 없다 */
+  isOffline: boolean;
   /** 낙관적 갱신. 서버 응답을 기다리지 않고 화면부터 움직일 때 쓴다 */
   patchRoom: (patch: Partial<LiveRoom>) => void;
+  /**
+   * 내가 방을 나가는 중임을 알린다. 나가는 중에 방이 사라진 것으로 감지돼도 새로고침하지 않는다 —
+   * 서버 액션의 redirect('/') 와 경합해 홈이 아니라 not-found 로 떨어진다
+   */
+  setExiting: (exiting: boolean) => void;
   /** rooms 를 다시 읽어 로컬 상태를 서버에 맞춘다 */
   syncRoom: () => Promise<void>;
 };
@@ -85,15 +93,20 @@ export function RoomStateProvider({
   myRole: string;
   children: ReactNode;
 }) {
-  const { channel, meId, resyncToken } = useRoomChannel();
+  const { channel, meId, resyncToken, connection } = useRoomChannel();
+  const safeRefresh = useSafeRefresh();
   const [room, setRoom] = useState<LiveRoom>(() => toLiveRoom(initialRoom));
 
   const roomId = initialRoom.id;
+  const exitingRef = useRef(false);
+  const setExiting = useCallback((exiting: boolean) => {
+    exitingRef.current = exiting;
+  }, []);
 
   const patchRoom = useCallback((patch: Partial<LiveRoom>) => setRoom((prev) => ({ ...prev, ...patch })), []);
 
   const syncRoom = useCallback(async () => {
-    const { data } = await getSupabase()
+    const { data, error } = await getSupabase()
       .from('rooms')
       .select(
         'title, locked, owner_id, edit_mode, view_index, variation_session_id, variation_started_by, variation_view_index',
@@ -101,14 +114,36 @@ export function RoomStateProvider({
       .eq('id', roomId)
       .maybeSingle();
 
-    if (data) setRoom(toLiveRoom(data));
+    // 네트워크 오류는 다음 재동기화 신호에 맡긴다
+    if (error) return;
+
+    // 에러 없이 행이 없다 = 방이 삭제됐거나 추방돼 RLS 가 방을 감췄다. not-found 화면으로 보내야 한다.
+    // router.refresh() 는 쓰지 않는다 — loading.tsx 의 Suspense 안에서 던져진 notFound() 는 refresh(전환)
+    // 로는 화면에 반영되지 않고 낡은 방 화면이 그대로 남는다. 새 문서로 다시 받으면 not-found 가 그려진다
+    if (!data) {
+      if (navigator.onLine && !exitingRef.current) window.location.reload();
+
+      return;
+    }
+
+    setRoom(toLiveRoom(data));
   }, [roomId]);
+
+  // 방장이 바뀌면 서버 props 로 내려온 것들(초대 링크 · 입장 요청 · 왕관)이 낡는다. 서버에서 다시 읽는다
+  useEffect(() => {
+    if (room.ownerId !== initialRoom.owner_id) safeRefresh();
+  }, [room.ownerId, initialRoom.owner_id, safeRefresh]);
 
   useEffect(() => {
     if (!channel) return;
 
     // supabase-js 에는 개별 바인딩 해제 API 가 없다. 언마운트 후에는 핸들러를 무력화한다
     let active = true;
+
+    // 멤버 변경 — 내가 추방됐거나 방이 사라졌는지 확인한다 (그 경우 syncRoom 이 not-found 로 보낸다)
+    channel.on('broadcast', { event: 'members' }, () => {
+      if (active) void syncRoom();
+    });
 
     channel.on('broadcast', { event: 'room' }, ({ payload }: { payload: RoomBroadcast }) => {
       if (!active) return;
@@ -128,7 +163,7 @@ export function RoomStateProvider({
     return () => {
       active = false;
     };
-  }, [channel]);
+  }, [channel, syncRoom]);
 
   // 구독 성립 · 탭 복귀 · 네트워크 복구 — 놓친 방 상태를 회수한다
   useEffect(() => {
@@ -141,17 +176,20 @@ export function RoomStateProvider({
 
   const value = useMemo<RoomStateValue>(() => {
     const isOwner = room.ownerId === meId;
+    const isOffline = connection === 'offline';
 
     return {
       room,
       roomId,
       meId,
       isOwner,
-      canPlay: canPlayBoard({ locked: room.locked, isOwner, role: myRole }),
+      canPlay: canPlayBoard({ locked: room.locked, isOwner, role: myRole }) && !isOffline,
+      isOffline,
       patchRoom,
+      setExiting,
       syncRoom,
     };
-  }, [room, roomId, meId, myRole, patchRoom, syncRoom]);
+  }, [room, roomId, meId, myRole, connection, patchRoom, setExiting, syncRoom]);
 
   return <RoomStateContext.Provider value={value}>{children}</RoomStateContext.Provider>;
 }

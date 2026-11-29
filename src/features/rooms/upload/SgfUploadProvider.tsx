@@ -59,7 +59,7 @@ export function SgfUploadProvider({
   children: ReactNode;
 }) {
   // 잠금 · 방장은 실시간 상태에서 읽는다. 방장이 잠그면 그 즉시 업로드 버튼이 닫혀야 한다
-  const { roomId, isOwner, canPlay: canUpload } = useRoomState();
+  const { roomId, isOwner, isOffline, canPlay: canUpload } = useRoomState();
   const inputRef = useRef<HTMLInputElement>(null);
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
   const [, startTransition] = useTransition();
@@ -106,7 +106,9 @@ export function SgfUploadProvider({
   const handleFile = useCallback(
     (file: File) => {
       if (!canUpload) {
-        toast.error('방장이 제어권을 잠갔습니다. 지금은 올릴 수 없습니다.');
+        toast.error(
+          isOffline ? '오프라인 상태에서는 올릴 수 없습니다.' : '방장이 제어권을 잠갔습니다. 지금은 올릴 수 없습니다.',
+        );
 
         return;
       }
@@ -129,7 +131,7 @@ export function SgfUploadProvider({
         submit(file.name, content, false);
       });
     },
-    [canUpload, isOwner, submit],
+    [canUpload, isOffline, isOwner, submit],
   );
 
   const value = useMemo<SgfUploadValue>(

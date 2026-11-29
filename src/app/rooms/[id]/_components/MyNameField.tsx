@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { Check, Pencil, X } from 'lucide-react';
+import { toast } from 'sonner';
 
 import { updateNickname } from '@/features/auth/api/profile-actions';
 import { NICKNAME_MAX_LENGTH } from '@/features/auth/constants';
@@ -35,7 +36,21 @@ export function MyNameField({ roomId, nickname, color }: MyNameFieldProps) {
     }
 
     startTransition(async () => {
-      await updateNickname(trimmed, roomId);
+      try {
+        const result = await updateNickname(trimmed, roomId);
+
+        if (!result.ok) {
+          // 입력을 남겨 두고 편집 상태를 유지한다 — 다시 시도할 수 있어야 한다
+          toast.error('이름을 바꾸지 못했습니다.');
+
+          return;
+        }
+      } catch {
+        toast.error('이름을 바꾸지 못했습니다.');
+
+        return;
+      }
+
       setEditing(false);
     });
   };

@@ -38,6 +38,17 @@ type UploadApprovalDialogProps = {
 export function UploadApprovalDialog({ roomId, boardSize, pending, hasExistingGame }: UploadApprovalDialogProps) {
   const [busy, startTransition] = useTransition();
 
+  const reject = () =>
+    startTransition(async () => {
+      try {
+        const result = await rejectSgfUpload(roomId, pending.id);
+
+        if (!result.ok) toast.error('요청을 거부하지 못했습니다.');
+      } catch {
+        toast.error('요청을 거부하지 못했습니다.');
+      }
+    });
+
   // 허용 = 승인 표시 + board_ops 적재. 둘이 갈라지면 "허용했는데 판이 그대로"가 된다
   const approve = () =>
     startTransition(async () => {
@@ -77,11 +88,7 @@ export function UploadApprovalDialog({ roomId, boardSize, pending, hasExistingGa
         </p>
 
         <DialogFooter>
-          <Button
-            variant='outline'
-            disabled={busy}
-            onClick={() => startTransition(() => rejectSgfUpload(roomId, pending.id).then(() => undefined))}
-          >
+          <Button variant='outline' disabled={busy} onClick={reject}>
             거부
           </Button>
           <Button disabled={busy} className='bg-sky-500 text-white hover:bg-sky-600' onClick={approve}>

@@ -1,6 +1,9 @@
 import { notFound, redirect } from 'next/navigation';
 
+import { BoardHint } from '@/app/rooms/[id]/_components/BoardHint';
 import { BoardStage } from '@/app/rooms/[id]/_components/BoardStage';
+import { ConnectionBanner } from '@/app/rooms/[id]/_components/ConnectionBanner';
+import { OwnerPresence } from '@/app/rooms/[id]/_components/OwnerPresence';
 import { RoomShell } from '@/app/rooms/[id]/_components/RoomShell';
 import { RoomSidebar } from '@/app/rooms/[id]/_components/RoomSidebar';
 import { TruncateDialog } from '@/app/rooms/[id]/_components/TruncateDialog';
@@ -57,9 +60,12 @@ export default async function RoomPage({ params }: RoomPageProps) {
             <SgfUploadProvider boardSize={room.board_size} hasExistingGame={ops.length > 0 || Boolean(room.sgf_meta)}>
               <RoomShell
                 board={<BoardStage members={members} />}
+                hint={<BoardHint />}
                 sidebar={<RoomSidebar members={members} inviteToken={inviteToken} joinRequests={joinRequests} />}
               />
 
+              <ConnectionBanner />
+              <OwnerPresence members={members} />
               <TruncateDialog />
               {pending && (
                 <UploadApprovalDialog

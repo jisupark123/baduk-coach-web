@@ -12,6 +12,7 @@ import type { RoomMemberWithProfile } from '@/features/rooms/types';
 import { useSgfUpload } from '@/features/rooms/upload/SgfUploadProvider';
 import { ActorRingLayer } from '@/features/rooms/variation/ActorRingLayer';
 import { useVariation } from '@/features/rooms/variation/VariationProvider';
+import { useCanHover } from '@/shared/hooks/use-can-hover';
 import { cn } from '@/shared/utils/css';
 
 const noop = () => {};
@@ -32,6 +33,7 @@ export function BoardStage({ members }: { members: RoomMemberWithProfile[] }) {
   const variation = useVariation();
   const { room, canPlay } = useRoomState();
   const { canUpload, handleFile } = useSgfUpload();
+  const canHover = useCanHover();
 
   // dragenter/dragleave 가 자식 요소마다 발생하므로 깊이를 세어야 깜빡이지 않는다
   const dragDepth = useRef(0);
@@ -59,6 +61,8 @@ export function BoardStage({ members }: { members: RoomMemberWithProfile[] }) {
   return (
     <div
       ref={stageRef}
+      // 낮은 화면에서 판이 잘리지 않게 폭을 뷰포트 높이로도 제한한다 (max-w-2xl 과 같은 42rem 이 상한)
+      style={{ maxWidth: 'min(42rem, calc(100svh - 6rem))' }}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
       onDragEnter={(event) => {
@@ -82,7 +86,7 @@ export function BoardStage({ members }: { members: RoomMemberWithProfile[] }) {
         if (file) handleFile(file);
       }}
       className={cn(
-        'relative aspect-square w-full max-w-2xl rounded-lg ring-offset-4 ring-offset-background transition-shadow',
+        'relative aspect-square w-full touch-manipulation rounded-lg ring-offset-4 ring-offset-background transition-shadow',
         // 참고도는 관람자에게도 알려야 한다 — 지금 보이는 반상이 공식 기보가 아니다
         branching ? 'ring-2 ring-red-500' : editing && 'ring-2 ring-sky-500',
       )}
@@ -97,8 +101,9 @@ export function BoardStage({ members }: { members: RoomMemberWithProfile[] }) {
         customLayers={customLayers}
         boardStyleConfig={woodBoardStyleConfig}
         stoneStyleConfig={classicStoneStyleConfig}
-        // 착수 토글이 꺼져 있으면 클릭은 수순 넘기기다. 돌 미리보기를 띄우면 거짓말이 된다
-        hoverPreview={editing ? shownTurn : null}
+        // 착수 토글이 꺼져 있으면 클릭은 수순 넘기기다. 돌 미리보기를 띄우면 거짓말이 된다.
+        // 터치 기기는 탭 뒤 에뮬레이션된 mousemove 때문에 유령 돌이 남으므로 미리보기를 끈다
+        hoverPreview={editing && canHover ? shownTurn : null}
         disabled={!canPlay}
         onSelect={branching ? variation.play : handleSelect}
         // 참고도에서 우클릭은 아무 동작도 하지 않는다. 되감기는 수순 컨트롤러로만 한다

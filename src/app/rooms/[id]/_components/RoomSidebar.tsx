@@ -27,9 +27,9 @@ export function RoomSidebar({ members, inviteToken, joinRequests }: RoomSidebarP
   const { roomId, room, meId, isOwner } = useRoomState();
 
   return (
-    <aside className='flex w-80 shrink-0 flex-col overflow-y-auto border-l border-border bg-card'>
-      {/* 참가자 아바타 줄. 오른쪽 여백은 위에 떠 있는 사이드바 토글 버튼 자리다 */}
-      <div className='flex h-16 shrink-0 items-center border-b border-border pr-14 pl-4'>
+    <aside className='flex min-h-0 w-full flex-1 flex-col overflow-y-auto'>
+      {/* 참가자 아바타 줄. 오른쪽 여백은 위에 떠 있는 사이드바 토글 버튼 자리다 (모바일 세로에서는 토글이 없다) */}
+      <div className='flex h-16 shrink-0 items-center border-b border-border pl-4 md:pr-14 landscape:pr-14'>
         <MemberStack members={members} meId={meId} />
       </div>
 
@@ -45,7 +45,10 @@ export function RoomSidebar({ members, inviteToken, joinRequests }: RoomSidebarP
 
       <VariationTools members={members} />
 
-      <SequenceControls />
+      {/* 모바일 세로는 반상 바로 아래에서 수순을 넘길 수 있게 맨 위로 올린다 */}
+      <div className='order-first md:order-none landscape:order-none'>
+        <SequenceControls />
+      </div>
 
       <RoomSettings
         roomId={roomId}
