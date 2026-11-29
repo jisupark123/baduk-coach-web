@@ -46,7 +46,7 @@ create index room_members_user_idx on public.room_members (user_id);
 -- room_invites : 초대 링크. 무기한 · 방장이 재발급으로 무효화
 -- ─────────────────────────────────────────────
 create table public.room_invites (
-  token      text primary key default encode(gen_random_bytes(16), 'hex'),
+  token      text primary key default encode(extensions.gen_random_bytes(16), 'hex'),
   room_id    uuid not null references public.rooms(id) on delete cascade,
   created_by uuid not null references auth.users(id) on delete cascade,
   revoked    boolean not null default false,
