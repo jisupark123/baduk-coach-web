@@ -1,16 +1,16 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
+import { withAuthTimeout } from '@/shared/lib/supabase/auth-timeout';
+
 /** 로그인이 필요한 경로 (prefix 매칭) */
 const PROTECTED_PREFIXES = ['/rooms'];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
 
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-    {
+  const supabase = withAuthTimeout(
+    createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
       cookies: {
         getAll: () => request.cookies.getAll(),
         setAll: (list) => {
@@ -19,7 +19,7 @@ export async function proxy(request: NextRequest) {
           list.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
         },
       },
-    },
+    }),
   );
 
   // 토큰 갱신. 호출 자체가 목적이다
