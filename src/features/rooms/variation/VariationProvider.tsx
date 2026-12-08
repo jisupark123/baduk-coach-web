@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 
 import { useBoard } from '@/features/rooms/board/BoardProvider';
 import { parseBoardOp, type BoardOp } from '@/features/rooms/board/op-types';
+import { isModeConflict } from '@/features/rooms/mode';
 import { useRoomChannel } from '@/features/rooms/realtime/RoomChannelProvider';
 import { useRoomState } from '@/features/rooms/realtime/RoomStateProvider';
 import { SequenceLine } from '@/features/rooms/sequence/line';
@@ -51,7 +52,8 @@ type VariationValue = {
   play: (coord: Coordinate) => void;
   /** 분기 수순 이동. 방 전원의 화면이 같이 움직인다 */
   moveTo: (index: number) => void;
-  enter: () => void;
+  /** 놓아보기 진입. `firstMove` 를 주면 분기가 열리자마자 그 자리를 참고도 첫 수로 둔다 */
+  enter: (firstMove?: Coordinate) => void;
   exit: () => void;
   /** 진입 · 이탈 요청이 오가는 중 */
   isPending: boolean;
@@ -76,6 +78,9 @@ export function VariationProvider({ members, children }: { members: RoomMemberWi
 
   const [loaded, setLoaded] = useState<LoadedOps>({ session: null, ops: EMPTY_OPS });
   const [isPending, setPending] = useState(false);
+
+  /** 진입과 함께 둘 첫 수. 세션이 열리고 그 세션의 분기를 서버에서 읽어 온 뒤에 둔다 */
+  const queuedMoveRef = useRef<{ session: string; coord: Coordinate } | null>(null);
 
   const sessionId = room.variationSessionId;
   const isActive = sessionId !== null;
@@ -280,24 +285,51 @@ export function VariationProvider({ members, children }: { members: RoomMemberWi
     [sessionId, canPlay, branch, writeRoom, roomId, syncRoom],
   );
 
-  // ── 진입 · 이탈 ───────────────────────────────────────
-  const enter = useCallback(async () => {
-    setPending(true);
+  // 진입과 함께 예약한 첫 수 — 분기를 다 읽기 전에 두면 뒤이은 fetch 가 낙관적 돌을 덮어쓴다
+  useEffect(() => {
+    const queued = queuedMoveRef.current;
 
-    const { data, error } = await getSupabase().rpc('enter_variation', { p_room_id: roomId });
+    if (!queued) return;
 
-    setPending(false);
-
-    if (error || !data) {
-      await syncRoom();
-      toast.error('놓아보기를 시작하지 못했습니다.');
+    // 그사이 세션이 닫혔거나 다른 세션으로 바뀌었다면 예약은 의미가 없다
+    if (sessionId !== queued.session) {
+      if (sessionId !== null) queuedMoveRef.current = null;
 
       return;
     }
 
-    // 낙관적 — 내 화면부터 분기로 들어간다. 나머지는 rooms 트리거의 'room' 이벤트로 따라온다
-    patchRoom({ variationSessionId: data, variationStartedBy: meId, variationViewIndex: 0 });
-  }, [roomId, meId, patchRoom, syncRoom]);
+    if (loaded.session !== queued.session) return;
+
+    queuedMoveRef.current = null;
+    void play(queued.coord);
+  }, [sessionId, loaded, play]);
+
+  // ── 진입 · 이탈 ───────────────────────────────────────
+  const enter = useCallback(
+    async (firstMove?: Coordinate) => {
+      setPending(true);
+
+      const { data, error } = await getSupabase().rpc('enter_variation', { p_room_id: roomId });
+
+      setPending(false);
+
+      if (error || !data) {
+        await syncRoom();
+
+        // 그사이 방장이 보기 전용을 켰다 — DB 제약이 막았다
+        if (isModeConflict(error?.message)) toast.error('보기 전용이 켜져 있어 놓아보기를 시작할 수 없습니다.');
+        else toast.error('놓아보기를 시작하지 못했습니다.');
+
+        return;
+      }
+
+      // 낙관적 — 내 화면부터 분기로 들어간다. 나머지는 rooms 트리거의 'room' 이벤트로 따라온다
+      if (firstMove) queuedMoveRef.current = { session: data, coord: firstMove };
+
+      patchRoom({ variationSessionId: data, variationStartedBy: meId, variationViewIndex: 0 });
+    },
+    [roomId, meId, patchRoom, syncRoom],
+  );
 
   const exit = useCallback(async () => {
     setPending(true);
@@ -328,7 +360,7 @@ export function VariationProvider({ members, children }: { members: RoomMemberWi
       ringColors,
       play: (coord) => void play(coord),
       moveTo,
-      enter: () => void enter(),
+      enter: (firstMove) => void enter(firstMove),
       exit: () => void exit(),
       isPending,
     }),

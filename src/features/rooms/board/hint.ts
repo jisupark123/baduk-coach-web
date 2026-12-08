@@ -41,8 +41,8 @@ export function pickBoardHint({
     }
 
     return isOwner
-      ? '기보가 없습니다. 착수 모드를 켜거나 SGF 기보를 불러오세요.'
-      : '기보가 없습니다. SGF 기보를 불러오거나 방장이 착수 모드를 켜면 시작합니다.';
+      ? '기보가 없습니다. 보기 전용을 해제하거나 SGF 기보를 불러오세요.'
+      : '기보가 없습니다. SGF 기보를 불러오거나 방장이 보기 전용을 해제하면 시작합니다.';
   }
 
   if (viewIndex === 0 && !editMode) {

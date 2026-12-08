@@ -217,7 +217,7 @@ export function BoardProvider({
       const message = error.message ?? '';
 
       if (message.includes('stale_index')) toast.error('다른 참가자가 먼저 두었습니다. 화면을 갱신했습니다.');
-      else if (message.includes('edit_mode_off')) toast.error('착수 모드가 꺼졌습니다.');
+      else if (message.includes('edit_mode_off')) toast.error('보기 전용으로 바뀌어 둘 수 없습니다.');
       else if (message.includes('forbidden')) toast.error('지금은 판을 조작할 수 없습니다.');
       else toast.error('착수에 실패했습니다.');
     },
@@ -306,9 +306,9 @@ export function BoardProvider({
 
   const cancelTruncate = useCallback(() => setPendingTruncate(null), []);
 
-  // 착수 토글이 꺼지거나 권한을 잃으면 열려 있던 확인창은 의미가 없다.
+  // 보기 전용으로 바뀌거나, 누가 놓아보기를 열었거나, 권한을 잃으면 열려 있던 확인창은 의미가 없다.
   // 상태를 지우는 대신 읽을 때 걸러낸다 — 취소 사유가 사라지면 확인창은 그대로 다시 살아난다
-  const activeTruncate = room.editMode && canPlay ? pendingTruncate : null;
+  const activeTruncate = room.editMode && !room.variationSessionId && canPlay ? pendingTruncate : null;
 
   const value = useMemo<BoardValue>(
     () => ({

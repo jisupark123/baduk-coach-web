@@ -1,11 +1,11 @@
 'use client';
 
+import { BoardModeTools } from '@/app/rooms/[id]/_components/BoardModeTools';
 import { BoardTools } from '@/app/rooms/[id]/_components/BoardTools';
 import { JoinRequests } from '@/app/rooms/[id]/_components/JoinRequests';
 import { MemberStack } from '@/app/rooms/[id]/_components/MemberStack';
 import { RoomSettings } from '@/app/rooms/[id]/_components/RoomSettings';
 import { SequenceControls } from '@/app/rooms/[id]/_components/SequenceControls';
-import { VariationTools } from '@/app/rooms/[id]/_components/VariationTools';
 import type { PendingJoinRequest } from '@/features/rooms/api/join-actions';
 import { useRoomState } from '@/features/rooms/realtime/RoomStateProvider';
 import type { RoomMemberWithProfile } from '@/features/rooms/types';
@@ -41,9 +41,9 @@ export function RoomSidebar({ members, inviteToken, joinRequests }: RoomSidebarP
 
       <JoinRequests roomId={roomId} requests={joinRequests} />
 
-      <BoardTools />
+      <BoardModeTools members={members} />
 
-      <VariationTools members={members} />
+      <BoardTools />
 
       {/* 모바일 세로는 반상 바로 아래에서 수순을 넘길 수 있게 맨 위로 올린다 */}
       <div className='order-first md:order-none landscape:order-none'>

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CanvasBoard, classicStoneStyleConfig, woodBoardStyleConfig } from '@dodagames/go';
-import { FileText, GitBranch, Pencil } from 'lucide-react';
+import { Eye, FileText, GitBranch } from 'lucide-react';
 
 import { CursorOverlay } from '@/app/rooms/[id]/_components/CursorOverlay';
 import { useBoard } from '@/features/rooms/board/BoardProvider';
@@ -20,8 +20,8 @@ const noop = () => {};
 /**
  * 반상. 커서 좌표계의 기준이자 SGF 드롭 영역이다.
  *
- * 클릭 한 번의 의미가 착수 토글에 따라 달라지므로(넘기기 ↔ 착수), 토글이 켜져 있는 동안에는
- * 판 테두리로 그 상태를 드러낸다. 모르고 누르면 뒤 수순이 잘린다.
+ * 판은 기본이 착수다. 클릭 한 번의 의미가 달라지는 두 상태 — 보기 전용(넘기기) · 놓아보기(분기 착수) —
+ * 는 판 테두리와 배지로 드러낸다. 사이드바를 접어도 지금 판이 어떤 상태인지 보여야 한다.
  *
  * 변화도 모드에서는 반상이 통째로 분기로 갈아 끼워진다 — 원본은 `BoardProvider` 에 그대로 있고
  * 여기서 보여 줄 쪽만 고른다.
@@ -40,7 +40,6 @@ export function BoardStage({ members }: { members: RoomMemberWithProfile[] }) {
   const [isDragOver, setDragOver] = useState(false);
 
   const branching = variation.isActive;
-  const starter = members.find((member) => member.userId === variation.startedBy);
 
   // 레이어 인스턴스는 useState 로 보관한다. useMemo 는 캐시라 React 가 버릴 수 있다
   const [actorRingLayer] = useState(() => new ActorRingLayer());
@@ -52,7 +51,8 @@ export function BoardStage({ members }: { members: RoomMemberWithProfile[] }) {
     actorRingLayer.setColors(variation.ringColors);
   }, [actorRingLayer, variation.ringColors]);
 
-  // 참고도에서는 착수 토글과 무관하게 판 클릭이 항상 분기 착수다
+  // 보기 전용 = 착수 토글(edit_mode)이 꺼진 상태. 참고도가 열리면 판 클릭은 토글과 무관하게 분기 착수다
+  const viewOnly = !branching && !room.editMode;
   const editing = branching ? canPlay : room.editMode && canPlay;
 
   const shownBoard = branching ? variation.board : board;
@@ -84,13 +84,14 @@ export function BoardStage({ members }: { members: RoomMemberWithProfile[] }) {
         if (file) handleFile(file);
       }}
       className={cn(
-        'relative aspect-square w-full touch-manipulation rounded-lg ring-offset-4 ring-offset-background transition-shadow',
+        'relative aspect-square w-full touch-manipulation rounded-lg transition-shadow',
         // 낮은 화면에서 판이 잘리지 않게 폭을 뷰포트 높이로도 제한한다 (max-w-2xl 과 같은 42rem 이 상한).
         // 모바일 세로(위 반상 · 아래 사이드바)에서는 사이드바 몫(12rem)을 더 남긴다 — 정사각형에 가까운
         // 화면에서 반상이 높이를 다 차지하면 수순 이동 등 사이드바가 통째로 밀려나 보이지 않는다
         'max-w-[min(42rem,calc(100svh-6rem))] portrait:max-md:max-w-[min(42rem,calc(100svh-18rem))]',
         // 참고도는 관람자에게도 알려야 한다 — 지금 보이는 반상이 공식 기보가 아니다
-        branching ? 'ring-2 ring-red-500' : editing && 'ring-2 ring-sky-500',
+        branching && 'ring-2 ring-red-500',
+        viewOnly && 'ring-2 ring-zinc-500',
       )}
     >
       <CanvasBoard
@@ -118,13 +119,13 @@ export function BoardStage({ members }: { members: RoomMemberWithProfile[] }) {
       {branching ? (
         <span className='pointer-events-none absolute -top-3 left-3 flex items-center gap-1 rounded bg-red-500 px-2 py-0.5 text-xs font-medium text-white'>
           <GitBranch className='size-3' />
-          놓아보기 중{starter && ` · ${starter.nickname}`}
+          놓아보기 중
         </span>
       ) : (
-        editing && (
-          <span className='pointer-events-none absolute -top-3 left-3 flex items-center gap-1 rounded bg-sky-500 px-2 py-0.5 text-xs font-medium text-white'>
-            <Pencil className='size-3' />
-            착수 중
+        viewOnly && (
+          <span className='pointer-events-none absolute -top-3 left-3 flex items-center gap-1 rounded bg-zinc-500 px-2 py-0.5 text-xs font-medium text-white'>
+            <Eye className='size-3' />
+            보기 전용
           </span>
         )
       )}
