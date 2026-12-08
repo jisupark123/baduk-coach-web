@@ -61,8 +61,6 @@ export function BoardStage({ members }: { members: RoomMemberWithProfile[] }) {
   return (
     <div
       ref={stageRef}
-      // 낮은 화면에서 판이 잘리지 않게 폭을 뷰포트 높이로도 제한한다 (max-w-2xl 과 같은 42rem 이 상한)
-      style={{ maxWidth: 'min(42rem, calc(100svh - 6rem))' }}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
       onDragEnter={(event) => {
@@ -87,6 +85,10 @@ export function BoardStage({ members }: { members: RoomMemberWithProfile[] }) {
       }}
       className={cn(
         'relative aspect-square w-full touch-manipulation rounded-lg ring-offset-4 ring-offset-background transition-shadow',
+        // 낮은 화면에서 판이 잘리지 않게 폭을 뷰포트 높이로도 제한한다 (max-w-2xl 과 같은 42rem 이 상한).
+        // 모바일 세로(위 반상 · 아래 사이드바)에서는 사이드바 몫(12rem)을 더 남긴다 — 정사각형에 가까운
+        // 화면에서 반상이 높이를 다 차지하면 수순 이동 등 사이드바가 통째로 밀려나 보이지 않는다
+        'max-w-[min(42rem,calc(100svh-6rem))] portrait:max-md:max-w-[min(42rem,calc(100svh-18rem))]',
         // 참고도는 관람자에게도 알려야 한다 — 지금 보이는 반상이 공식 기보가 아니다
         branching ? 'ring-2 ring-red-500' : editing && 'ring-2 ring-sky-500',
       )}
