@@ -29,7 +29,7 @@ const noop = () => {};
 export function BoardStage({ members }: { members: RoomMemberWithProfile[] }) {
   const stageRef = useRef<HTMLDivElement>(null);
   const { handlePointerMove, handlePointerLeave } = useCursorBroadcast(stageRef);
-  const { board, currentMove, visibleHistory, currentTurn, handleSelect, handleAltSelect } = useBoard();
+  const { board, currentMove, currentTurn, handleSelect, handleAltSelect } = useBoard();
   const variation = useVariation();
   const { room, canPlay } = useRoomState();
   const { canUpload, handleFile } = useSgfUpload();
@@ -96,8 +96,9 @@ export function BoardStage({ members }: { members: RoomMemberWithProfile[] }) {
         // 참고도에서는 마지막 수 표식을 숨긴다. 공식 기보의 마지막 수와 섞이면 어느 쪽 수인지 알 수 없다
         {...(!branching && currentMove && { currentMove })}
         showCurrentMoveMarker={!branching}
-        // 분기 수순만 넘겨야 돌 중앙 번호가 1부터 매겨진다
-        sequenceHistory={branching ? variation.visibleVariation : visibleHistory}
+        // 돌 중앙 번호는 놓아보기에서만 그린다. 공식 기보는 마지막 수 표식으로 충분하고, 번호가 돌을 가린다.
+        // 분기 수순만 넘겨야 번호가 1부터 매겨진다
+        {...(branching && { sequenceHistory: variation.visibleVariation })}
         customLayers={customLayers}
         boardStyleConfig={woodBoardStyleConfig}
         stoneStyleConfig={classicStoneStyleConfig}
