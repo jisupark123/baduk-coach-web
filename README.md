@@ -2,19 +2,16 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
-First, run the development server:
+First, run the development server (starts a local Supabase stack too — Docker Desktop must be running):
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3100](http://localhost:3100) with your browser to see the result.
+Open [http://localhost:3100](http://localhost:3100) with your browser to see the result. To use the production Supabase from `.env.local` instead, run `pnpm dev:remote`.
+
+See [docs/LOCAL_DEV.md](docs/LOCAL_DEV.md) for ports, login, and worktree setup.
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 

@@ -95,3 +95,56 @@
   모두 끝난 뒤 `syncRoom` 으로 한 번 맞춘다 (`src/features/rooms/realtime/optimistic.ts`,
   `RoomStateProvider.tsx`). 절단 확인창은 클릭 시점의 위치(`fromIndex`)를 들고 있다가, 확인하는 동안 수순이
   바뀌었으면 착수하지 않는다 (`BoardProvider.tsx`).
+
+## supabase start 가 PostgREST 이미지를 받지 못해 실패한다 — supabase link 가 남긴 운영 버전 파일
+
+- **증상**: `supabase start` 가 `failed to pull docker image from all registries: public.ecr.aws/supabase/postgrest:v17.1 ... not found`
+  (LegacyImagePrepullError)로 실패한다 (Supabase CLI 2.115.0).
+- **원인**: `supabase link` 는 운영 프로젝트의 서비스 버전을 `supabase/.temp/*-version` 파일에 적어 두고, CLI 는 로컬 스택도
+  그 버전의 이미지로 띄운다. `supabase/.temp/rest-version` 에 적힌 운영 PostgREST 버전(v17.1)은 공개 레지스트리
+  (public.ecr.aws, ghcr.io, docker.io)에 태그가 없다.
+- **해결**: `pnpm db:start` 때 `dropUnavailableRestVersion()` 이 그 버전의 이미지가 로컬에 없고 레지스트리에도 태그가 없다고
+  확인되면(네트워크 오류 등은 건드리지 않는다) 파일을 `rest-version.unavailable` 로 치워 CLI 기본 버전으로 띄운다
+  (`scripts/dev/stack.mjs`). `supabase link` 를 다시 하면 파일이 돌아오지만 다음 `db:start` 가 다시 처리한다. `supabase start` 를
+  직접 부르다 만나면 그 파일을 치운다.
+
+## 첫 supabase start 에서 Studio 컨테이너가 mount 오류로 실패한다 — supabase/snippets 폴더가 없다
+
+- **증상**: `failed to start docker container "supabase_studio_...": error while creating mount source path '.../supabase/snippets':
+  chown .../supabase/snippets: permission denied` 로 스택 전체가 내려간다. 다시 실행하면 성공한다.
+- **원인**: Studio 가 `supabase/snippets` 를 마운트하는데, 폴더가 없으면 Docker 가 만들면서 chown 을 시도하다 실패한다
+  (macOS Docker Desktop). 폴더 자체는 만들어지므로 두 번째 실행은 통과한다.
+- **해결**: `start()` 가 `supabase start` 전에 폴더를 미리 만든다 (`scripts/dev/stack.mjs`).
+
+## 로컬에서 메인·worktree 를 동시에 띄우면 서로 로그인이 풀린다 — 세션 쿠키는 포트로 격리되지 않는다
+
+- **증상**: 메인·worktree(또는 다른 로컬 Supabase 앱)를 동시에 띄워 한 쪽에서 로그인하면, 다른 포트의 앱 세션이 사라지거나
+  인증 오류가 난다.
+- **원인**: `@supabase/ssr` 의 기본 세션 쿠키 이름은 Supabase URL 호스트의 첫 조각으로 정해져, 로컬 스택
+  (`http://127.0.0.1:<포트>`)은 전부 `sb-127-auth-token` 이 된다. 쿠키는 포트로 격리되지 않아 localhost 의 모든 포트가 같은
+  쿠키를 공유한다.
+- **해결**: `pnpm dev` 가 체크아웃별 `NEXT_PUBLIC_SUPABASE_COOKIE_NAME` 을 넘기고(`appEnv`, `scripts/dev/local-env.mjs`),
+  `src/shared/lib/supabase/cookie-options.ts` 의 `cookieOptions` 를 브라우저·서버·proxy 클라이언트가 `cookieOptions.name` 으로
+  쓴다 (`client.ts`, `server.ts`, `src/proxy.ts`). 값이 없으면(운영·`pnpm dev:remote`) 기본 이름을 그대로 쓴다. 새 Supabase
+  클라이언트를 만들 때 이 `cookieOptions` 를 빠뜨리면 그 클라이언트만 다른 쿠키를 본다.
+
+## worktree 스택이 메인과 다른 이미지를 새로 받아 Docker 디스크가 가득 찬다 — 버전 고정 파일은 메인에만 있다
+
+- **증상**: worktree 에서 처음 스택을 띄우면 postgres·gotrue·storage 이미지를 다시 내려받고, 받는 도중
+  `failed to extract layer ...: no space left on device` 로 실패한다.
+- **원인**: CLI 는 `supabase link` 가 적어 둔 `supabase/.temp/*-version`(운영 프로젝트 버전)의 이미지로 로컬 스택을 띄운다.
+  `.temp` 는 gitignored 라 worktree 에는 없고, 없으면 CLI 기본 버전(다른 태그)을 쓴다. 메인과 worktree 가 서로 다른 이미지
+  세트(수 GB)를 받게 되어 Docker VM 디스크가 찬다.
+- **해결**: worktree 의 `db:start` 가 메인의 `*-version` 파일을 자기 `supabase/.temp` 로 맞춘다(`syncPinnedVersions()`,
+  `scripts/dev/stack.mjs`). 버전 파일만 옮기므로 worktree 가 운영 프로젝트에 link 되지는 않는다. 이미 받은 다른 버전 이미지는
+  `docker image prune -a` 로 정리한다(쓰는 중인 이미지는 지워지지 않는다).
+
+## Playwright 가 `pnpm dev`를 직접 띄우면 테스트가 끝나도 종료되지 않는다 — 기본 종료 신호가 SIGKILL 이다
+
+- **증상**: 서버가 떠 있지 않은 상태에서 `pnpm test:e2e`를 돌리면 테스트는 모두 통과하는데 명령이 끝나지 않는다. next 프로세스가
+  부모 없이(ppid 1) 남아 웹 포트를 계속 잡고 있다.
+- **원인**: Playwright `webServer`는 끝낼 때 기본으로 SIGKILL 을 보낸다. `scripts/dev/dev.mjs`는 next 를 별도 프로세스 그룹으로
+  띄우고 자기가 받은 신호를 그룹에 전달해 정리하는데, SIGKILL 은 받을 수 없어 next 가 고아로 남는다. 그 next 가 webServer 의 출력
+  파이프를 잡고 있어 Playwright 도 끝나지 않는다.
+- **해결**: `playwright.config.ts`의 `webServer.gracefulShutdown`을 SIGTERM 으로 둔다 — dev.mjs 가 신호를 받아 next 그룹을 정리한다.
+  남은 고아 프로세스는 다음 `pnpm dev`가 정리한다.

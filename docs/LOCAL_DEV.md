@@ -1,0 +1,251 @@
+# 로컬 개발 환경
+
+`pnpm dev` 하나로 로컬 Supabase 스택과 Next dev 서버를 띄웁니다. 메인 체크아웃과 worktree 가 같은 명령을 쓰고, 체크아웃마다 포트·스택이
+따로라 동시에 띄워도 섞이지 않습니다. 동작의 정본은 `scripts/dev/*.mjs`이고 각 파일 헤더 주석에 사용법이 있습니다.
+
+## 1. 빠른 시작
+
+필요 조건:
+
+- Docker Desktop 이 떠 있어야 합니다. 꺼져 있으면 `pnpm dev`·`pnpm db:start`가 바로 멈춥니다.
+- `pnpm install`
+
+```bash
+pnpm dev
+```
+
+1. 웹 포트(메인 3100)가 비어 있는지 확인합니다. 이 체크아웃에서 이전에 띄운 Next dev 서버가 남아 잡고 있으면 정리하고, 다른 프로세스가
+   잡고 있으면 멈춥니다.
+2. 로컬 Supabase 스택을 띄우고(이미 떠 있으면 그대로) 미적용 마이그레이션을 적용합니다(`pnpm db:start`와 같습니다).
+3. 스택의 주소·키를 환경변수로 실어 `next dev`를 띄웁니다(§4).
+4. 터미널에 주소 표(웹·Supabase·Studio·메일함·DB·스택 이름)를 출력하고, 웹 포트가 열리면 한 번 더 출력합니다.
+
+실행 중 키 입력(터미널일 때만):
+
+| 키       | 동작                                                         |
+| -------- | ------------------------------------------------------------ |
+| `p`      | 주소 표 다시 출력(로그에 밀려 올라갔을 때)                    |
+| `h`      | 도움말                                                       |
+| `Ctrl+C` | 종료. 멈추면 한 번 더 누르면 강제 종료                       |
+
+- 종료하면 Next dev 서버만 내려가고 **Supabase 스택은 남습니다.** 다음 `pnpm dev`가 바로 뜨게 하기 위해서입니다. 내릴 때는 `pnpm db:stop`.
+- `pnpm dev -- <인자>`: `--` 뒤는 `next dev`에 그대로 넘깁니다(예: `pnpm dev -- --turbo`).
+- `pnpm dev:remote`: 스택 없이 `next dev -p 3100`만 띄웁니다. `.env.local`에 있는 운영 Supabase 를 봅니다. 메인의 `pnpm dev`와 같은 3100
+  포트를 쓰므로 동시에 띄울 수 없습니다.
+
+## 2. 명령
+
+| 명령                       | 동작                                                                                           |
+| -------------------------- | ---------------------------------------------------------------------------------------------- |
+| `pnpm dev`                 | 로컬 Supabase 스택 + Next dev 서버(§1)                                                         |
+| `pnpm dev:remote`          | 운영 Supabase(`.env.local`)를 보는 Next dev 서버(포트 3100)                                    |
+| `pnpm dev:local-env`       | 이 체크아웃의 스택을 보는 `NEXT_PUBLIC_*` 값을 dotenv 형식으로 출력(스택이 떠 있어야 함)        |
+| `pnpm db:start`            | 스택을 띄우고(이미 떠 있으면 그대로) 미적용 마이그레이션 적용                                  |
+| `pnpm db:stop`             | 스택을 내린다. 데이터 볼륨은 남는다                                                            |
+| `pnpm db:reset`            | DB 를 비우고 마이그레이션·seed 를 처음부터 다시 적용                                           |
+| `pnpm db:status`           | 스택의 주소·키 출력                                                                            |
+| `pnpm db:destroy`          | 스택을 내리고 데이터 볼륨까지 지운다                                                           |
+| `pnpm db:images`           | 스택이 쓰는 이미지 상태(있음/없음·전용/공유·크기)와 전용 이미지 용량 출력(§4 전용 이미지)      |
+| `pnpm db:images:pull`      | 필요한 이미지 중 없는 것을 받는다                                                              |
+| `pnpm db:images:rm`        | 이 프로젝트가 새로 받은 이미지만 지운다. 다른 프로젝트와 함께 쓰는 이미지·데이터 볼륨은 그대로   |
+| `pnpm supabase <인자...>`  | 이 체크아웃의 프로젝트 ID·포트를 실어 Supabase CLI 를 부른다(예: `pnpm supabase migration new add_x`) |
+| `pnpm wt ...`              | worktree 생성·정리(§6)                                                                         |
+| `pnpm build` / `pnpm start` | 프로덕션 빌드 / 빌드 결과 실행(포트 3100)                                                     |
+| `pnpm lint`                | ESLint(`--fix`)                                                                                |
+| `pnpm typecheck`           | `tsc --noEmit`                                                                                 |
+| `pnpm test` / `pnpm test:watch` | Vitest 1회 실행 / watch                                                                   |
+| `pnpm test:e2e`            | Playwright e2e(`e2e/*.e2e.ts`). 이 체크아웃의 `pnpm dev` 서버에 붙는다([QA.md](QA.md))            |
+| `pnpm check:all`           | lint·typecheck·test 동시 실행                                                                  |
+| `prepare` / `lint-staged`  | husky 설치·커밋 전 검사용(직접 부르지 않음)                                                    |
+
+- `pnpm --silent dev:local-env > .env.test.local`처럼 e2e·QA 도구가 같은 값을 쓰게 할 수 있습니다.
+- CLI 출력을 파일로 받을 때는 `--silent`를 붙입니다(예: `pnpm --silent supabase gen types --local > src/shared/lib/supabase/database.types.ts`).
+- Supabase CLI 는 항상 레포에 설치된 `node_modules/.bin/supabase`를 씁니다. 전역 설치본과 버전이 섞이지 않습니다.
+
+## 3. 포트
+
+메인 체크아웃(slot 0)은 `supabase/config.toml`의 고정 포트를 씁니다.
+
+| 서비스                 | 포트  |
+| ---------------------- | ----- |
+| 웹 (Next dev)          | 3100  |
+| Supabase API           | 55321 |
+| DB (Postgres)          | 55322 |
+| Studio                 | 55323 |
+| 메일함 (Mailpit)       | 55324 |
+| shadow DB (`db diff`)  | 55320 |
+
+worktree 는 slot N(1~99)마다 `30000 + N*10` 블록을 씁니다(30010~30995).
+
+| 오프셋 | 서비스       |
+| ------ | ------------ |
+| `+0`   | 웹           |
+| `+1`   | Supabase API |
+| `+2`   | DB           |
+| `+3`   | Studio       |
+| `+4`   | 메일함       |
+| `+5`   | shadow DB    |
+
+- 같은 머신의 doda(543xx·3000·5173·5555·8081, worktree 는 200xx)와 겹치지 않는 대역입니다.
+- 각 worktree 의 포트는 `pnpm wt ls`나 `pnpm dev` 출력에서 확인합니다.
+
+## 4. 동작 방식
+
+### 앱 env
+
+- `.env.local`(운영 Supabase 를 가리킨다)은 **고치지 않습니다.** `pnpm dev`가 스택의 주소·키를 읽어 `NEXT_PUBLIC_SUPABASE_URL`·
+  `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`·`NEXT_PUBLIC_SUPABASE_COOKIE_NAME`을 환경변수로 실어 `next dev`를 띄웁니다. Next 는 이미 있는
+  환경변수를 `.env*` 파일보다 우선하므로 이것만으로 로컬 스택을 봅니다.
+- 세션 쿠키 이름을 체크아웃마다 다르게 둡니다(메인 `sb-baduk-local-auth-token`, worktree `sb-baduk-wt<slot>-auth-token`).
+  기본 이름은 Supabase URL 호스트로 정해져 로컬 스택은 전부 `sb-127-auth-token`이 되는데, 쿠키는 포트로 격리되지 않아(localhost 전체가 공유)
+  메인·worktree 를 동시에 띄우면 서로의 세션을 덮어쓰기 때문입니다.
+- `NEXT_PUBLIC_SUPABASE_COOKIE_NAME`이 없으면(운영·`pnpm dev:remote`) 기본 이름을 그대로 씁니다. 브라우저·서버·proxy 클라이언트가 모두
+  `src/shared/lib/supabase/cookie-options.ts`의 같은 값을 씁니다.
+
+### 스택
+
+- `supabase/config.toml`은 그대로 두고, CLI 가 읽는 `SUPABASE_*` 환경변수로 체크아웃별 값만 덮어씁니다:
+  `SUPABASE_PROJECT_ID`, `SUPABASE_API_PORT`, `SUPABASE_DB_PORT`, `SUPABASE_DB_SHADOW_PORT`, `SUPABASE_STUDIO_PORT`,
+  `SUPABASE_LOCAL_SMTP_PORT`, `SUPABASE_AUTH_SITE_URL`(`http://localhost:<웹 포트>`).
+- 프로젝트 ID 가 다르면 컨테이너·볼륨 이름이 달라져 스택이 서로 독립입니다. 메인은 `baduk-coach-web`, worktree 는
+  `baduk-coach-web-wt-<slug>`(slug 는 브랜치명에서 만든다)입니다.
+- 꺼 둔 서비스:
+  - `edge_runtime`: Edge Function 이 없고, inspector 포트 8083 이 doda 와 겹칩니다.
+  - `analytics`(logflare + vector): 로컬 로그 수집을 쓰지 않는데 메모리만 차지합니다.
+- 스택이 이미 떠 있으면 `db:start`는 아무것도 다시 띄우지 않습니다. `config.toml`이나 env 를 바꿨다면 `pnpm db:stop && pnpm db:start`로
+  다시 띄워야 반영됩니다.
+- `supabase link`가 남긴 `supabase/.temp/rest-version`의 PostgREST 이미지가 레지스트리에 없으면 `db:start`가 그 파일을
+  `rest-version.unavailable`로 치우고 CLI 기본 버전으로 띄웁니다. 첫 기동에서 걸리는 함정은 [KNOWN_ISSUES.md](KNOWN_ISSUES.md)에 있습니다.
+
+### 전용 이미지 지우기·다시 받기
+
+Docker 디스크를 비울 때 이 프로젝트가 내려받은 이미지만 지우고, 필요할 때 다시 받습니다. 같은 머신의 다른 Supabase 프로젝트(doda 등)와
+함께 쓰는 이미지는 지우지 않습니다.
+
+- 장부: 메인 체크아웃의 `supabase/.temp/local-images.json`(gitignored, worktree 도 이 파일 하나를 씁니다).
+  - `required`: 마지막으로 성공한 `db:start`에서 스택 컨테이너들이 쓴 이미지.
+  - `owned`(전용): 이 프로젝트의 스크립트(`db:start`·`db:images:pull`)가 **새로 내려받은** 이미지. 받기 직전에 로컬에 없던 이미지만
+    넣습니다. 받기 전부터 있던 이미지는 다른 프로젝트 것일 수 있어 `공유`로 보고 지우지 않습니다. 지운 뒤에도 장부에 남아 다시 받으면
+    계속 전용으로 추적됩니다.
+  - 장부가 없거나 깨졌으면 전용 이미지가 없는 것으로 봅니다(아무것도 지우지 않습니다).
+- `pnpm db:images`로 무엇이 전용이고 얼마나 차지하는지 먼저 확인합니다(읽기 전용). 표시되는 크기는 내려받는 압축 크기이고, 디스크에서는 압축을 푼
+  분량까지 차지합니다(전용 5개 기준 압축 약 0.76GB, 지우면 디스크 약 3.1GB 확보, 다시 받는 데 약 2분).
+- `pnpm db:images:rm`의 안전장치:
+  1. 이 프로젝트의 스택 컨테이너(메인·worktree, 멈춘 것 포함)가 하나라도 있으면 멈춥니다. 그 체크아웃에서 `pnpm db:stop`으로 내립니다.
+  2. 지우는 대상은 장부의 전용 이미지 중 로컬에 있는 것뿐입니다. 전용이 아닌 이미지는 어떤 옵션으로도 지우지 않습니다.
+  3. 다른 컨테이너(이 프로젝트 것이 아닌 모든 컨테이너, 멈춘 것 포함)가 쓰는 이미지는 건너뛰고 이유를 출력합니다.
+  4. 다른 Supabase 프로젝트의 흔적(라벨 붙은 컨테이너·DB 볼륨)이 있는데 그 프로젝트의 컨테이너가 하나도 떠 있지 않으면, 그 프로젝트가
+     어떤 이미지를 쓰는지 확인할 수 없어 멈춥니다. 그 스택을 띄운 뒤 다시 실행하거나 `--skip-shared-check`를 붙입니다
+     (`pnpm db:images:rm --skip-shared-check`). 이때도 1~3 은 그대로 적용됩니다.
+  - `docker rmi`는 `-f` 없이 부르므로 쓰는 컨테이너가 있으면 Docker 가 거부합니다. 지우지 못한 이미지는 보고하고 장부에 남깁니다.
+- 필요한 이미지가 없으면 `pnpm dev`·`pnpm db:start`는 이미지를 저절로 받지 않고 없는 이미지 목록과 함께 멈춥니다. 장부가 없을 때(처음
+  쓰는 머신)도 마찬가지입니다. `pnpm db:images:pull`로 받은 뒤 다시 실행합니다. 이 체크아웃의 스택이 이미 떠 있으면 검사하지 않습니다.
+  - 장부가 없으면 `db:images:pull`은 스택을 한 번 띄워 CLI 가 받게 하고 장부를 만든 뒤, 그 호출이 띄운 스택을 내립니다(원래 떠 있었으면
+    그대로 둡니다).
+  - CLI 업그레이드 등으로 이미지 버전이 바뀌면 `db:start`가 새 버전을 받고 전용으로 기록합니다. 이전 버전 이미지도 전용으로 남아
+    `db:images`에 따로 표시되고 `db:images:rm` 대상이 됩니다.
+- 데이터 볼륨은 이 명령들이 건드리지 않습니다. 볼륨까지 지우려면 `pnpm db:destroy`를 씁니다.
+
+### 마이그레이션
+
+- 새 볼륨이면 스택을 띄울 때 마이그레이션이 모두 적용됩니다. 볼륨이 남아 있던 스택은 `db:start`가 그 뒤에 생긴 미적용 마이그레이션만
+  적용합니다.
+- 적용에 실패하면 경고만 남기고 넘어갑니다. 이미 적용한 마이그레이션 파일을 고쳤거나 브랜치를 바꿨다면 `pnpm db:reset`으로 처음부터 다시
+  적용합니다.
+
+## 5. 로그인 (게스트 / Google)
+
+로컬 스택은 기본적으로 **게스트(익명) 로그인만** 됩니다(`enable_anonymous_sign_ins = true`). 게스트 로그인은 초대 링크에서만 부르고,
+게스트는 방을 만들 수 없습니다(`create_room` RPC 가 거부 — `src/features/auth/api/sign-in.ts`). 방 만들기까지 확인하려면 Google 로그인이
+필요합니다.
+
+Google 없이 방을 만들 수 있는 회원으로 로그인하려면 QA 로그인(`http://localhost:<웹 포트>/auth/qa-login?as=owner`, `pnpm dev`가 띄운 서버에서만 열림)을
+씁니다. 사용법은 [QA.md](QA.md) §1.
+
+Google 로그인 켜기:
+
+1. `.env.local`에 두 값을 넣습니다. 둘 다 있으면 `db:start`가 로컬 GoTrue 에 넘기고 Google 로그인을 켭니다
+   (`SUPABASE_AUTH_EXTERNAL_GOOGLE_ENABLED=true`). 없으면 `db:start`가 경고를 출력합니다.
+
+   ```bash
+   SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID=...
+   SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET=...
+   ```
+
+2. 이미 떠 있는 스택에는 반영되지 않으므로 다시 띄웁니다: `pnpm db:stop && pnpm db:start`.
+3. Google Cloud 콘솔의 OAuth 클라이언트 **승인된 리디렉션 URI**에 `http://127.0.0.1:55321/auth/v1/callback`을 등록합니다.
+
+- worktree 는 API 포트가 다르므로 그 포트의 URI(`http://127.0.0.1:<API 포트>/auth/v1/callback`)도 각각 등록해야 합니다.
+- worktree 의 `.env.local`은 메인 파일을 가리키는 symlink 라 같은 키를 씁니다.
+
+## 6. worktree
+
+여러 작업을 동시에 돌릴 때 브랜치마다 worktree 를 따로 만듭니다. 생성·정리는 `scripts/dev/worktree.mjs`가 맡으므로 `git worktree add`를
+직접 부르지 않고 아래 명령을 씁니다.
+
+| 명령                                 | 동작                                                                                      |
+| ------------------------------------ | ----------------------------------------------------------------------------------------- |
+| `pnpm wt new <branch>`               | worktree 생성 → 로컬 파일 연결 → 전용 개발 환경 → 설치                                     |
+| `pnpm wt new <branch> --base <ref>`  | 새 브랜치의 시작점 지정(기본 `main`)                                                      |
+| `pnpm wt new <branch> --no-install`  | 설치 생략                                                                                 |
+| `pnpm wt new <branch> --no-env`      | 전용 개발 환경(포트·스택)을 두지 않는다. 그 worktree 에서는 `pnpm dev`를 쓸 수 없다        |
+| `pnpm wt ls`                         | worktree 목록(slot·포트·스택)                                                             |
+| `pnpm wt rm <branch\|경로> [--force]` | worktree 제거 + 전용 스택(컨테이너·볼륨) 정리(브랜치는 남김)                              |
+| `pnpm wt enable [branch\|경로]`       | 전용 개발 환경을 붙이거나 env 오버라이드를 다시 만든다(기본: 현재 worktree)               |
+| `pnpm wt gc`                         | 어느 worktree 에도 속하지 않는 worktree 스택(컨테이너·볼륨) 정리                          |
+
+- 브랜치가 로컬에 있으면 그대로, origin 에만 있으면 추적 브랜치로, 둘 다 없으면 `--base`에서 새로 만듭니다.
+- 위치는 메인 폴더 옆 `<메인 폴더명>.worktrees/<브랜치>`입니다(`/`는 `-`로 바꿉니다). 레포 안에 두면 tsc·eslint·vitest·Next 가 worktree
+  파일까지 훑기 때문입니다. `WORKTREE_ROOT` 환경변수로 위치를 바꿀 수 있습니다.
+- node_modules 는 worktree 마다 설치합니다(`pnpm install --frozen-lockfile --prefer-offline`).
+- `rm`은 변경 사항이 남아 있으면 git 이 거부합니다. 버려도 되는지 확인한 뒤에만 `--force`를 줍니다.
+- `git worktree add`로 직접 만든 worktree 는 전용 개발 환경이 없어 `pnpm dev`·`pnpm db:*`가 멈춥니다. `pnpm wt enable`로 붙입니다.
+
+### 로컬 파일 공유
+
+gitignored 로컬 파일(`.env*`, `.mcp.json`, `.claude/settings.local.json`, `temp/`)은 메인의 파일을 symlink 로 연결합니다.
+
+- worktree 에서 이 파일을 고치면 **메인의 파일이 바뀝니다.** `temp/`의 계획 문서를 모든 worktree 가 같이 보는 것도 이 때문입니다.
+- 예외: `.envrc`는 연결하지 않고 worktree 마다 실파일로 만듭니다. 메인 `.envrc`를 불러온 뒤 그 worktree 의 `SUPABASE_*`(프로젝트 ID·포트)를
+  덮어씁니다. direnv 가 설치되어 있으면 생성 시 바로 허용합니다. 직접 고치지 않고 `pnpm wt enable`로 다시 만듭니다.
+
+### 전용 개발 환경
+
+- worktree 를 만들면 다른 worktree 가 쓰지 않는 가장 작은 slot(1~99)을 잡아 포트 블록(§3)과 프로젝트 ID 를 정합니다.
+  정본은 worktree 루트의 `.worktree.json`(gitignored 실파일, `{ slot, slug, projectId }`)입니다.
+- worktree 마다 Supabase 스택이 **통째로 따로** 뜹니다. 스택은 생성 시 만들지 않고, 그 worktree 에서 처음 `pnpm dev`(`db:start`)를 할 때
+  뜨며 그 브랜치의 마이그레이션으로 **빈 DB** 를 만듭니다. 메인 DB 의 데이터는 복제하지 않습니다.
+- `wt rm`·Claude Code 의 worktree 정리는 그 스택의 컨테이너·볼륨을 함께 지웁니다. 지우지 못했으면 `pnpm wt gc`로 정리합니다.
+- **worktree 에서는 `supabase`를 직접 부르지 않습니다.** `pnpm supabase ...`·`pnpm db:*`를 씁니다. `config.toml`의 `project_id`는 메인 것이라
+  오버라이드 없이 부르면 메인 스택을 건드립니다(`supabase db reset`이면 메인 DB 가 지워집니다).
+- worktree 스택은 메인과 같은 이미지 버전을 씁니다. `db:start`가 메인의 `supabase/.temp/*-version` 파일을 worktree 로 맞추므로 이미지를
+  새로 내려받지 않습니다.
+- worktree 는 `supabase link`가 되어 있지 않아(`supabase/.temp`가 연결되지 않는다) `db push` 같은 원격 명령을 쓸 수 없습니다.
+
+### Claude Code 자동 생성
+
+`.claude/settings.json`의 `WorktreeCreate`·`WorktreeRemove` 훅이 Claude Code 의 worktree 생성·정리를 이 스크립트로 넘깁니다.
+`claude --worktree`, `EnterWorktree`, 서브에이전트의 `isolation: "worktree"`로 만든 worktree 도 `pnpm wt new`와 같은 준비(연결·전용 개발
+환경·설치)를 받습니다.
+
+- 브랜치는 `worktree-<이름>`으로 만들고, 세션이 보던 커밋(HEAD)에서 시작합니다. 커밋하지 않은 변경은 따라가지 않습니다.
+- 정리할 때 worktree 는 변경 사항이 있어도 지우고, 브랜치는 병합된 경우에만 지웁니다.
+
+## 7. 동시 실행 제약
+
+모든 체크아웃이 같은 머신의 Docker 자원을 공유합니다.
+
+| 자원                | 규칙                                                                                                                                         |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| 스택 메모리         | 스택 하나가 Docker 메모리를 약 850MB(실측) 씁니다. Docker VM 은 약 4GB 입니다.                                                                 |
+| worktree 스택 수    | worktree 에서 `db:start`를 할 때 다른 worktree 스택이 이미 2개(`WT_MAX_RUNNING`, 기본 2) 떠 있으면 멈춥니다. 메인 스택은 세지 않습니다.          |
+| doda                | 포트 대역이 겹치지 않아 동시에 띄울 수 있습니다(§3). 메모리는 함께 나눠 씁니다.                                                                |
+| 웹 포트             | 체크아웃마다 다른 포트라 동시에 띄울 수 있습니다.                                                                                             |
+
+- 안 쓰는 스택은 그 체크아웃에서 `pnpm db:stop`으로 내립니다.
+
+## 8. 원격 반영 주의
+
+메인 체크아웃은 운영 Supabase 프로젝트에 `supabase link`되어 있습니다. 메인에서 `pnpm supabase db push` 같은 원격 명령을 부르면 **운영
+프로젝트에 바로 반영**되므로 의도했을 때만 씁니다. 로컬 스택만 다룰 때는 `pnpm db:*`를 쓰고, CLI 명령에 로컬·원격 선택이 있으면
+`--local`을 붙입니다(예: `pnpm supabase gen types --local`).

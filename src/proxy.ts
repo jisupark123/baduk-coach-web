@@ -2,6 +2,7 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
 import { withAuthTimeout } from '@/shared/lib/supabase/auth-timeout';
+import { cookieOptions } from '@/shared/lib/supabase/cookie-options';
 
 /** 로그인이 필요한 경로 (prefix 매칭) */
 const PROTECTED_PREFIXES = ['/rooms'];
@@ -11,6 +12,7 @@ export async function proxy(request: NextRequest) {
 
   const supabase = withAuthTimeout(
     createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
+      cookieOptions,
       cookies: {
         getAll: () => request.cookies.getAll(),
         setAll: (list) => {

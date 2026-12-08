@@ -1,0 +1,30 @@
+{
+  "permissions": {
+    "allow": ["Bash(pnpm wt new *)", "Bash(pnpm wt ls)", "Bash(pnpm db:status)"]
+  },
+  "hooks": {
+    "WorktreeCreate": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/scripts/dev/worktree.mjs\" hook-create",
+            "timeout": 600,
+            "statusMessage": "worktree 준비 중 (설치 포함)"
+          }
+        ]
+      }
+    ],
+    "WorktreeRemove": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/scripts/dev/worktree.mjs\" hook-remove",
+            "timeout": 120
+          }
+        ]
+      }
+    ]
+  }
+}

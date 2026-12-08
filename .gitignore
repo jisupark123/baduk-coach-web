@@ -1,4 +1,8 @@
-temp/
+# 끝에 `/`를 붙이지 않는다 — `temp/`는 디렉터리만 잡아서, worktree 가 메인의 temp 를 가리키는 symlink(scripts/dev/worktree.mjs)를 놓친다.
+temp
+
+# worktree 전용 포트·스택 정보(scripts/dev/worktree.mjs 가 생성)
+.worktree.json
 
 # dependencies
 /node_modules
@@ -12,6 +16,8 @@ temp/
 
 # testing
 /coverage
+# Playwright 결과물(리포트·실패 trace·방장 세션 파일, playwright.config.ts)
+/e2e/.results
 
 # next.js
 /.next/

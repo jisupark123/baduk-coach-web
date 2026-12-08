@@ -16,6 +16,14 @@
 
 - @dodagames/go 패키지의 skill은 node_modules/@dodagames/go/.agent/skills/@dodagames-go 폴더에 있습니다. 사용법은 해당 폴더내 overview.md를 참고하세요.
 
+## 로컬 개발 환경 (Local Dev)
+
+- dev 서버는 `pnpm dev`(로컬 Supabase 스택 + Next, Docker 필요)로 띄우세요. 운영 Supabase 를 볼 때만 `pnpm dev:remote`를 사용하세요.
+- DB·Supabase CLI 는 `pnpm db:*`·`pnpm supabase ...`를 사용하세요. worktree 에서 `supabase`를 직접 부르면 메인 스택을 건드리므로 금지합니다.
+- worktree 는 `git worktree add` 대신 `pnpm wt new`로 만드세요. 단, 새 브랜치 생성은 Git 가이드대로 명시적 지시가 있을 때만 합니다.
+- 포트·로그인·동시 실행 제약 등 자세한 규칙은 `docs/LOCAL_DEV.md`를 참고하세요.
+- QA 로그인(`/auth/qa-login`)·Playwright e2e(`pnpm test:e2e`)는 `docs/QA.md`를 참고하세요.
+
 ## 알려진 이슈 (Known Issues)
 
 - 버그·에러를 디버깅하거나 모달/애니메이션/제스처 등 플랫폼 관련 기능을 다룰 때는 **먼저 `docs/KNOWN_ISSUES.md`를 참고**하세요 (RN Modal 함정, Android 렌더링 한계 등 반복 발생하는 플랫폼 이슈와 해결책을 정리한 문서).

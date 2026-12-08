@@ -1,0 +1,123 @@
+/**
+ * 체크아웃(메인·worktree)별 로컬 개발 환경 정보 — slot·slug·포트·Supabase 프로젝트 ID 규칙을 맡는다.
+ * dev.mjs(한 번에 띄우기)·stack.mjs(로컬 Supabase 스택)·local-env.mjs(앱 env)·worktree.mjs(생성·정리)가 함께 쓴다.
+ * 규칙은 docs/LOCAL_DEV.md.
+ *
+ * - 정본은 worktree 루트의 `.worktree.json`(gitignored 실파일)이다: `{ slot, slug, projectId }`.
+ *   포트는 slot 에서 계산한다(portsForSlot). 메인 worktree 는 파일 없이 slot 0 = supabase/config.toml 의 고정 포트다.
+ * - worktree 마다 Supabase 스택을 통째로 따로 띄운다(프로젝트 ID 가 다르면 컨테이너·볼륨 이름이 달라진다).
+ *   supabase/config.toml 은 그대로 두고, CLI 가 읽는 `SUPABASE_*` 환경변수로 프로젝트 ID·포트만 덮어쓴다(local-env.mjs 의 stackEnv).
+ */
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+export const INFO_FILE = '.worktree.json';
+/** 메인 worktree 의 Supabase 프로젝트 ID(= supabase/config.toml 의 project_id). 컨테이너·볼륨 이름에 붙는다. */
+export const MAIN_PROJECT_ID = 'baduk-coach-web';
+/** worktree 스택의 프로젝트 ID 접두사. 뒤에 slug 가 붙는다. */
+export const WORKTREE_PROJECT_PREFIX = `${MAIN_PROJECT_ID}-wt-`;
+/**
+ * 메인 worktree 의 포트(= slot 0). web 은 Next dev 서버, 나머지는 supabase/config.toml 의 값과 같다.
+ * 같은 머신의 doda(543xx·3000·5173·5555·8081, worktree 는 200xx)와 겹치지 않는 대역이다.
+ */
+export const MAIN_PORTS = { web: 3100, api: 55321, db: 55322, studio: 55323, mail: 55324, shadow: 55320 };
+/** slot 상한. 포트 블록이 30010~30995 안에 들어간다. */
+export const MAX_SLOT = 99;
+/**
+ * worktree 마다 실파일로 두는 env 오버라이드. 메인의 `.env*`를 symlink 로 연결할 때 이 이름은 건너뛴다.
+ * - .envrc: direnv 가 읽는다. 메인 `.envrc`를 불러온 뒤 그 worktree 의 `SUPABASE_*`를 덮어써, `supabase` 를 직접 불러도 자기 스택을 보게 한다.
+ */
+export const OVERRIDE_FILES = ['.envrc'];
+
+/** slot → 포트. slot N 은 `30000 + N*10` 블록을 쓴다. */
+export function portsForSlot(slot) {
+  if (slot === 0) return { ...MAIN_PORTS };
+
+  const base = 30000 + slot * 10;
+
+  return { web: base, api: base + 1, db: base + 2, studio: base + 3, mail: base + 4, shadow: base + 5 };
+}
+
+/**
+ * 브랜치명 → 프로젝트 ID·컨테이너 이름에 쓰는 slug(`[a-z0-9_]`). 길면 앞부분 + 해시 4자로 줄인다(컨테이너 이름 가독성).
+ */
+export function slugify(branch) {
+  let slug = branch
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+
+  if (!slug) slug = 'wt';
+
+  if (slug.length > 30) {
+    const hash = createHash('sha1').update(branch).digest('hex').slice(0, 4);
+
+    slug = `${slug.slice(0, 25).replace(/_+$/, '')}_${hash}`;
+  }
+
+  return slug;
+}
+
+function git(args, cwd) {
+  return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+}
+
+/** git worktree list --porcelain 의 첫 항목이 메인 worktree 다. */
+export function listWorktrees(cwd = process.cwd()) {
+  const entries = [];
+  let current;
+
+  for (const line of git(['worktree', 'list', '--porcelain'], cwd).split('\n')) {
+    if (line.startsWith('worktree ')) {
+      current = { path: line.slice('worktree '.length) };
+      entries.push(current);
+    } else if (line.startsWith('branch ')) {
+      current.branch = line.slice('branch refs/heads/'.length);
+    } else if (line === 'detached') {
+      current.branch = '(detached)';
+    }
+  }
+
+  return entries;
+}
+
+export function readInfo(root) {
+  const path = join(root, INFO_FILE);
+
+  if (!existsSync(path)) return null;
+
+  return JSON.parse(readFileSync(path, 'utf8'));
+}
+
+export function writeInfo(root, info) {
+  writeFileSync(join(root, INFO_FILE), `${JSON.stringify(info, null, 2)}\n`);
+}
+
+/**
+ * 현재 위치의 개발 환경. 메인이면 slot 0, worktree 면 `.worktree.json` 정보.
+ * worktree 인데 정보가 없으면 info·ports·projectId 가 null 이다(`git worktree add`로 직접 만든 worktree — `pnpm wt enable` 필요).
+ */
+export function context(cwd = process.cwd()) {
+  const root = git(['rev-parse', '--show-toplevel'], cwd);
+  const mainRoot = listWorktrees(cwd)[0].path;
+  const isMain = root === mainRoot;
+  const info = isMain ? null : readInfo(root);
+  const ports = isMain ? portsForSlot(0) : info ? portsForSlot(info.slot) : null;
+  const projectId = isMain ? MAIN_PROJECT_ID : (info?.projectId ?? null);
+
+  return { root, mainRoot, isMain, info, ports, projectId };
+}
+
+/** 전용 개발 환경이 없는 worktree 면 안내하고 끝낸다. */
+export function requireContext(cwd = process.cwd()) {
+  const ctx = context(cwd);
+
+  if (!ctx.isMain && !ctx.info) {
+    console.error('❌ 이 worktree 에는 전용 개발 환경이 없습니다. `pnpm wt enable`로 먼저 붙이세요.');
+    process.exit(1);
+  }
+
+  return ctx;
+}

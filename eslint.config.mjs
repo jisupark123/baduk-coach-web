@@ -209,6 +209,16 @@ const eslintConfig = defineConfig([
     },
   },
 
+  // Playwright e2e — `@/*` alias 는 src 만 가리키므로 e2e 안의 부품·scripts/dev 는 상대 경로로 가져온다.
+  // fixture 의 `use` 인자는 React 훅이 아니다(rules-of-hooks 오탐)
+  {
+    files: ['e2e/**/*.ts', 'playwright.config.ts'],
+    rules: {
+      'no-restricted-imports': 'off',
+      'react-hooks/rules-of-hooks': 'off',
+    },
+  },
+
   // 3. Prettier 설정 (다른 Config와 충돌하는 규칙 비활성화)
   // 가장 마지막에 위치해야 함
   eslintConfigPrettier,

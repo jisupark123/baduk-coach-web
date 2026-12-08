@@ -1,5 +1,6 @@
 import { createBrowserClient } from '@supabase/ssr';
 
+import { cookieOptions } from '@/shared/lib/supabase/cookie-options';
 import type { Database } from '@/shared/lib/supabase/database.types';
 
 let client: ReturnType<typeof createBrowserClient<Database>> | null = null;
@@ -12,7 +13,10 @@ export function getSupabase() {
   client ??= createBrowserClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-    { realtime: { params: { eventsPerSecond: 60 } } }, // 커서 전송(30Hz)보다 여유를 둔 상한
+    {
+      cookieOptions,
+      realtime: { params: { eventsPerSecond: 60 } }, // 커서 전송(30Hz)보다 여유를 둔 상한
+    },
   );
 
   return client;

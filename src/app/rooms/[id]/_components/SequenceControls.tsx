@@ -44,7 +44,8 @@ export function SequenceControls() {
       </div>
 
       <div className='flex flex-col gap-6 rounded-xl bg-muted/50 p-3'>
-        <div className='flex items-center justify-center gap-2'>
+        {/* 반상은 canvas 라 돌을 DOM 으로 읽을 수 없다 — e2e 는 이 "현재 / 전체" 표시로 착수·이동을 판정한다 */}
+        <div data-testid='sequence-counter' className='flex items-center justify-center gap-2'>
           <span className={cn('text-lg font-medium text-foreground', branching && 'text-red-400')}>{viewIndex}</span>
           <span className='text-base text-muted-foreground'>/</span>
           <span className='text-lg text-muted-foreground'>{totalMoves}</span>

@@ -61,6 +61,8 @@ export function BoardStage({ members }: { members: RoomMemberWithProfile[] }) {
   return (
     <div
       ref={stageRef}
+      // e2e 가 반상(canvas)을 찾는 손잡이 — e2e/support/board.ts
+      data-testid='board-stage'
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
       onDragEnter={(event) => {
