@@ -3,42 +3,102 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
-  applyCursorMove,
+  appendSample,
+  applyCursorSamples,
   cursorPosition,
+  encodeSamples,
+  isCursorSettled,
+  parseCursorPayload,
   pruneStaleCursors,
+  roundCoord,
   CURSOR_EVENT,
   CURSOR_LEAVE_EVENT,
   CURSOR_THROTTLE_MS,
   type CursorLeavePayload,
   type CursorPayload,
+  type CursorSample,
   type CursorState,
 } from '@/features/rooms/realtime/cursor';
 import { useRoomChannel } from '@/features/rooms/realtime/RoomChannelProvider';
-import { throttle } from '@/shared/utils/throttle';
 
-/** stale 정리를 매 프레임이 아니라 이 간격(ms)으로만 검사한다 — 매 프레임 돌려도 되지만 그럴 필요가 없다 */
+/** stale 정리 주기(ms). rAF 루프는 커서가 멈추면 쉬므로 정리는 별도 타이머로 돈다 */
 const PRUNE_INTERVAL_MS = 1000;
 
 /**
  * 내 커서 송신. 좌표는 `stageRef` 영역 기준 정규화 실수(0~1)로 보낸다.
+ *
+ * 포인터 이벤트마다 샘플을 버퍼에 쌓고, `CURSOR_THROTTLE_MS` 마다 버퍼를 통째로 보낸다.
+ * 쉬고 있다가 움직이기 시작한 첫 좌표는 기다리지 않고 바로 보낸다(leading edge).
+ * 예약 전송은 예약 시점이 아니라 **전송 시점의 버퍼**를 보내므로 마지막 좌표가 항상 최신이다.
  *
  * 상태를 두지 않으므로 마우스를 움직여도 리렌더가 일어나지 않는다.
  */
 export function useCursorBroadcast(stageRef: React.RefObject<HTMLElement | null>) {
   const { channel, meId } = useRoomChannel();
 
-  const send = useMemo(
-    () =>
-      throttle((payload: CursorPayload) => {
-        // 구독 전이면 supabase-js 가 HTTP 로 대신 쏜다 — 커서 한 점에 요청 한 건은 낭비다
-        if (channel?.state !== 'joined') return;
+  const bufferRef = useRef<CursorSample[]>([]);
+  const timerRef = useRef<number | null>(null);
+  const lastFlushRef = useRef(0);
+  // 반상 위치·크기 캐시. pointermove 마다 getBoundingClientRect 로 강제 레이아웃을 일으키지 않는다
+  const rectRef = useRef<DOMRect | null>(null);
 
-        void channel.send({ type: 'broadcast', event: CURSOR_EVENT, payload });
-      }, CURSOR_THROTTLE_MS),
-    [channel],
+  const clearTimer = useCallback(() => {
+    if (timerRef.current !== null) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  }, []);
+
+  const flush = useCallback(() => {
+    timerRef.current = null;
+
+    const samples = bufferRef.current;
+
+    bufferRef.current = [];
+
+    if (samples.length === 0) return;
+
+    lastFlushRef.current = performance.now();
+
+    // 구독 전이면 supabase-js 가 HTTP 로 대신 쏜다 — 커서 몇 점에 요청 한 건은 낭비다
+    if (channel?.state !== 'joined') return;
+
+    const payload: CursorPayload = { u: meId, s: encodeSamples(samples) };
+
+    void channel.send({ type: 'broadcast', event: CURSOR_EVENT, payload });
+  }, [channel, meId]);
+
+  // 채널이 바뀌거나 언마운트되면 예약 전송을 버린다
+  useEffect(
+    () => () => {
+      clearTimer();
+      bufferRef.current = [];
+    },
+    [clearTimer, flush],
   );
 
-  useEffect(() => () => send.cancel(), [send]);
+  // 판 크기가 바뀌거나 스크롤·리사이즈로 위치가 바뀌면 캐시를 버린다
+  useEffect(() => {
+    const stage = stageRef.current;
+
+    if (!stage) return;
+
+    const invalidate = () => {
+      rectRef.current = null;
+    };
+
+    const observer = new ResizeObserver(invalidate);
+
+    observer.observe(stage);
+    window.addEventListener('scroll', invalidate, { capture: true, passive: true });
+    window.addEventListener('resize', invalidate, { passive: true });
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', invalidate, { capture: true });
+      window.removeEventListener('resize', invalidate);
+    };
+  }, [stageRef]);
 
   const handlePointerMove = useCallback(
     (event: React.PointerEvent) => {
@@ -49,16 +109,28 @@ export function useCursorBroadcast(stageRef: React.RefObject<HTMLElement | null>
 
       if (!stage) return;
 
-      const rect = stage.getBoundingClientRect();
+      rectRef.current ??= stage.getBoundingClientRect();
 
-      send({
-        u: meId,
-        x: (event.clientX - rect.left) / rect.width,
-        y: (event.clientY - rect.top) / rect.height,
-        t: performance.now(),
+      const rect = rectRef.current;
+
+      if (rect.width === 0 || rect.height === 0) return;
+
+      const now = performance.now();
+
+      bufferRef.current = appendSample(bufferRef.current, {
+        x: roundCoord((event.clientX - rect.left) / rect.width),
+        y: roundCoord((event.clientY - rect.top) / rect.height),
+        t: now,
       });
+
+      if (timerRef.current !== null) return;
+
+      const remaining = CURSOR_THROTTLE_MS - (now - lastFlushRef.current);
+
+      if (remaining <= 0) flush();
+      else timerRef.current = window.setTimeout(flush, remaining);
     },
-    [meId, send, stageRef],
+    [flush, stageRef],
   );
 
   const handlePointerLeave = useCallback(
@@ -66,7 +138,10 @@ export function useCursorBroadcast(stageRef: React.RefObject<HTMLElement | null>
       if (event.pointerType === 'touch') return;
 
       // 예약된 마지막 좌표가 leave 뒤에 도착하면 커서가 되살아난다
-      send.cancel();
+      clearTimer();
+      bufferRef.current = [];
+      // 다시 들어올 때는 레이아웃이 바뀌었을 수 있다 (사이드바 토글 등 크기 변화 없는 이동)
+      rectRef.current = null;
 
       if (channel?.state !== 'joined') return;
 
@@ -74,7 +149,7 @@ export function useCursorBroadcast(stageRef: React.RefObject<HTMLElement | null>
 
       void channel.send({ type: 'broadcast', event: CURSOR_LEAVE_EVENT, payload });
     },
-    [channel, meId, send],
+    [channel, clearTimer, meId],
   );
 
   return { handlePointerMove, handlePointerLeave };
@@ -88,6 +163,8 @@ export function useCursorBroadcast(stageRef: React.RefObject<HTMLElement | null>
  * 겹칠 때 더 거칠어진다. React state 는 "지금 화면에 몇 명의 커서가 있는가"
  * (join/leave/stale/offline) 만 들고 있는다.
  *
+ * rAF 루프는 패킷이 오면 깨어나고, 모든 커서가 버퍼를 다 재생하면 멈춘다.
+ *
  * 좌표계는 `containerRef` 가 매달린 컨테이너 크기 기준이다. 커서를 실제로 그리는
  * 컴포넌트에서 `containerRef` 를 오버레이 컨테이너에, `register` 를 각 커서 엘리먼트의
  * ref 콜백으로 연결한다.
@@ -99,10 +176,11 @@ export function useRemoteCursors() {
   const elementsRef = useRef<Map<string, HTMLElement>>(new Map());
   const containerRef = useRef<HTMLDivElement | null>(null);
   const sizeRef = useRef({ width: 0, height: 0 });
+  const frameRef = useRef<number | null>(null);
 
   const [userIds, setUserIds] = useState<string[]>([]);
 
-  const paint = useCallback((userId: string) => {
+  const paint = useCallback((userId: string, now: number) => {
     const state = cursorsRef.current.get(userId);
     const el = elementsRef.current.get(userId);
 
@@ -120,25 +198,63 @@ export function useRemoteCursors() {
     }
 
     const { width, height } = sizeRef.current;
-    const pos = cursorPosition(state, performance.now());
+    const pos = cursorPosition(state, now);
 
     el.style.transform = `translate3d(${pos.x * width}px, ${pos.y * height}px, 0)`;
   }, []);
+
+  const paintAll = useCallback(() => {
+    const now = performance.now();
+
+    elementsRef.current.forEach((_, userId) => paint(userId, now));
+  }, [paint]);
+
+  // 루프가 쉬고 있으면 깨운다. 엘리먼트가 아직 없는 커서(첫 등록 전)도 재생 중이면 루프를 유지해야
+  // 등록 직후부터 이어서 움직인다 — 그래서 정지 판단은 엘리먼트가 아니라 커서 상태로 한다
+  const wake = useCallback(() => {
+    if (frameRef.current !== null) return;
+
+    const loop = () => {
+      const now = performance.now();
+      let moving = false;
+
+      cursorsRef.current.forEach((state, userId) => {
+        paint(userId, now);
+
+        if (!isCursorSettled(state, now)) moving = true;
+      });
+
+      frameRef.current = moving ? requestAnimationFrame(loop) : null;
+    };
+
+    frameRef.current = requestAnimationFrame(loop);
+  }, [paint]);
+
+  useEffect(
+    () => () => {
+      if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+
+      frameRef.current = null;
+    },
+    [],
+  );
 
   // 커서 엘리먼트 등록. 등록 시점에 바로 한 번 그려 (0, 0) 에서 한 프레임 깜빡이는 것을 막는다
   const register = useCallback(
     (userId: string, el: HTMLElement | null) => {
       if (el) {
         elementsRef.current.set(userId, el);
-        paint(userId);
+        paint(userId, performance.now());
+        wake();
       } else {
         elementsRef.current.delete(userId);
       }
     },
-    [paint],
+    [paint, wake],
   );
 
-  // 오버레이 컨테이너 크기. state 로 두면 리사이즈마다 리렌더가 생기므로 ref 에만 보관한다
+  // 오버레이 컨테이너 크기. state 로 두면 리사이즈마다 리렌더가 생기므로 ref 에만 보관한다.
+  // 루프가 쉬고 있을 수 있으므로 크기가 바뀌면 직접 다시 그린다
   useEffect(() => {
     const container = containerRef.current;
 
@@ -148,12 +264,13 @@ export function useRemoteCursors() {
       if (!entry) return;
 
       sizeRef.current = { width: entry.contentRect.width, height: entry.contentRect.height };
+      paintAll();
     });
 
     observer.observe(container);
 
     return () => observer.disconnect();
-  }, []);
+  }, [paintAll]);
 
   useEffect(() => {
     if (!channel) return;
@@ -162,18 +279,26 @@ export function useRemoteCursors() {
     let active = true;
 
     channel
-      .on('broadcast', { event: CURSOR_EVENT }, ({ payload }: { payload: CursorPayload }) => {
+      .on('broadcast', { event: CURSOR_EVENT }, ({ payload }: { payload: unknown }) => {
         if (!active) return;
 
-        const now = performance.now();
-        const prev = cursorsRef.current.get(payload.u);
+        const parsed = parseCursorPayload(payload);
 
-        cursorsRef.current.set(payload.u, applyCursorMove(prev, { x: payload.x, y: payload.y }, payload.t, now));
+        if (!parsed || parsed.samples.length === 0) return;
 
-        if (!prev) setUserIds((ids) => (ids.includes(payload.u) ? ids : [...ids, payload.u]));
+        const { userId, samples } = parsed;
+        const prev = cursorsRef.current.get(userId);
+        const next = applyCursorSamples(prev, samples, performance.now());
+
+        if (!next) return;
+
+        cursorsRef.current.set(userId, next);
+        wake();
+
+        if (!prev) setUserIds((ids) => (ids.includes(userId) ? ids : [...ids, userId]));
       })
       .on('broadcast', { event: CURSOR_LEAVE_EVENT }, ({ payload }: { payload: CursorLeavePayload }) => {
-        if (!active) return;
+        if (!active || typeof payload?.u !== 'string') return;
 
         cursorsRef.current.delete(payload.u);
         elementsRef.current.delete(payload.u);
@@ -183,49 +308,29 @@ export function useRemoteCursors() {
     return () => {
       active = false;
     };
-  }, [channel]);
+  }, [channel, wake]);
 
-  // 커서가 하나도 없으면 루프 자체를 돌리지 않는다.
-  // 모든 커서가 도착 세그먼트를 다 재생했는지까지 추적해 멈추는 편이 더 절약되지만,
-  // 사람이 계속 마우스를 움직이는 한 어차피 계속 돌아야 하는 루프라 이득 대비 복잡도가 크지 않다.
+  // 커서가 하나도 없으면 정리 타이머도 돌리지 않는다
+  const hasCursors = userIds.length > 0;
+
   useEffect(() => {
-    if (userIds.length === 0) return;
+    if (!hasCursors) return;
 
-    let frame: number;
-    let lastPrune = performance.now();
+    const timer = window.setInterval(() => {
+      const record = Object.fromEntries(cursorsRef.current);
+      const pruned = pruneStaleCursors(record, performance.now());
 
-    const loop = () => {
-      const now = performance.now();
+      if (pruned === record) return;
 
-      userIds.forEach((userId) => paint(userId));
+      cursorsRef.current = new Map(Object.entries(pruned));
+      elementsRef.current.forEach((_, userId) => {
+        if (!pruned[userId]) elementsRef.current.delete(userId);
+      });
+      setUserIds((ids) => ids.filter((userId) => pruned[userId]));
+    }, PRUNE_INTERVAL_MS);
 
-      if (now - lastPrune >= PRUNE_INTERVAL_MS) {
-        lastPrune = now;
-
-        const record: Record<string, CursorState> = {};
-
-        cursorsRef.current.forEach((state, userId) => {
-          record[userId] = state;
-        });
-
-        const pruned = pruneStaleCursors(record, now);
-
-        if (pruned !== record) {
-          cursorsRef.current = new Map(Object.entries(pruned));
-          elementsRef.current.forEach((_, userId) => {
-            if (!pruned[userId]) elementsRef.current.delete(userId);
-          });
-          setUserIds((ids) => ids.filter((userId) => pruned[userId]));
-        }
-      }
-
-      frame = requestAnimationFrame(loop);
-    };
-
-    frame = requestAnimationFrame(loop);
-
-    return () => cancelAnimationFrame(frame);
-  }, [userIds, paint]);
+    return () => clearInterval(timer);
+  }, [hasCursors]);
 
   // 접속이 끊긴 사람의 커서는 stale 타임아웃을 기다리지 않고 즉시 감춘다
   const visibleUserIds = useMemo(() => userIds.filter((userId) => onlineIds.has(userId)), [userIds, onlineIds]);
