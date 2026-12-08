@@ -81,3 +81,17 @@
 - **해결**: 방이 사라진 것을 감지하면(`syncRoom` 이 에러 없이 null) `router.refresh()` 대신
   `window.location.reload()` 로 새 문서를 받는다. 오프라인에서는 호출하지 않는다 (위 오프라인 항목).
   `members` broadcast 에서도 `syncRoom` 으로 감지한다 (`RoomStateProvider.tsx`).
+
+## 연달아 착수하면 중간 위치 착수로 오판된다 — 앞선 쓰기의 room broadcast 가 낙관적 값을 되돌린다
+
+- **증상**: 빠르게 연달아 두면 마지막 수인데도 "N수 이후의 수순을 지울까요?" 확인창이 뜬다(확인하면
+  "다른 참가자가 먼저 두었습니다"). 수순 넘기기를 연타하면 클릭 일부가 씹히거나 위치가 잠깐 되돌아간다.
+- **원인**: 착수 · 재생 위치 이동은 `room.viewIndex` 를 낙관적으로 먼저 올리고 서버에 쓴다. 그런데 1수
+  쓰기의 `room` broadcast(`view_index=1`)가 2수를 낙관적으로 반영한 뒤에 도착하면, 수신 핸들러가 방 상태를
+  통째로 덮어써 재생 위치가 1로 돌아간다. 수순(ops)은 2수 그대로라 그 순간의 클릭이 "중간 착수"로 판정된다.
+  OCC(`p_expected_index`)가 서버 데이터는 지키지만 화면 판정은 어긋난다.
+- **해결**: 연달아 쓰는 필드는 `patchRoom` 대신 `writeRoom(patch, write)` 로 쓴다. 쓰기가 진행 중인 필드는
+  broadcast · 재조회가 덮어쓰지 않고(`mergeServerState`), 그동안 막아 둔 서버 값이 로컬과 달랐다면 쓰기가
+  모두 끝난 뒤 `syncRoom` 으로 한 번 맞춘다 (`src/features/rooms/realtime/optimistic.ts`,
+  `RoomStateProvider.tsx`). 절단 확인창은 클릭 시점의 위치(`fromIndex`)를 들고 있다가, 확인하는 동안 수순이
+  바뀌었으면 착수하지 않는다 (`BoardProvider.tsx`).

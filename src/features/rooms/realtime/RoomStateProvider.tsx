@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { canPlay as canPlayBoard } from '@/features/rooms/permissions';
+import { mergeServerState } from '@/features/rooms/realtime/optimistic';
 import { useRoomChannel } from '@/features/rooms/realtime/RoomChannelProvider';
 import { useSafeRefresh } from '@/features/rooms/realtime/useSafeRefresh';
 import type { Room } from '@/features/rooms/types';
@@ -38,6 +39,11 @@ type RoomStateValue = {
   isOffline: boolean;
   /** 낙관적 갱신. 서버 응답을 기다리지 않고 화면부터 움직일 때 쓴다 */
   patchRoom: (patch: Partial<LiveRoom>) => void;
+  /**
+   * 낙관적 갱신 + 서버 쓰기. `write` 가 끝날 때까지 `patch` 의 필드는 서버 broadcast · 재조회가 덮어쓰지 않는다.
+   * 연달아 쓰는 값(재생 위치 등)은 `patchRoom` 대신 이걸 써야 앞선 쓰기의 메아리에 값이 되돌아가지 않는다.
+   */
+  writeRoom: <T>(patch: Partial<LiveRoom>, write: () => PromiseLike<T>) => Promise<T>;
   /**
    * 내가 방을 나가는 중임을 알린다. 나가는 중에 방이 사라진 것으로 감지돼도 새로고침하지 않는다 —
    * 서버 액션의 redirect('/') 와 경합해 홈이 아니라 not-found 로 떨어진다
@@ -105,6 +111,22 @@ export function RoomStateProvider({
 
   const patchRoom = useCallback((patch: Partial<LiveRoom>) => setRoom((prev) => ({ ...prev, ...patch })), []);
 
+  // 진행 중인 내 쓰기(필드별 개수)와, 그동안 서버 값을 막아 둔 적이 있는지
+  const pendingWritesRef = useRef(new Map<keyof LiveRoom, number>());
+  const maskedRef = useRef(false);
+
+  /** 서버 상태 반영. 쓰기가 진행 중인 필드는 로컬 값을 지킨다 (`mergeServerState`) */
+  const applyServerRoom = useCallback((server: LiveRoom) => {
+    setRoom((prev) => {
+      const { state, masked } = mergeServerState(prev, server, pendingWritesRef.current);
+
+      // updater 가 두 번 불려도(StrictMode) 같은 결과인 멱등 갱신이다
+      if (masked) maskedRef.current = true;
+
+      return state;
+    });
+  }, []);
+
   const syncRoom = useCallback(async () => {
     const { data, error } = await getSupabase()
       .from('rooms')
@@ -126,8 +148,37 @@ export function RoomStateProvider({
       return;
     }
 
-    setRoom(toLiveRoom(data));
-  }, [roomId]);
+    applyServerRoom(toLiveRoom(data));
+  }, [roomId, applyServerRoom]);
+
+  const writeRoom = useCallback(
+    async <T,>(patch: Partial<LiveRoom>, write: () => PromiseLike<T>): Promise<T> => {
+      const pending = pendingWritesRef.current;
+      const keys = Object.keys(patch) as (keyof LiveRoom)[];
+
+      for (const key of keys) pending.set(key, (pending.get(key) ?? 0) + 1);
+
+      patchRoom(patch);
+
+      try {
+        return await write();
+      } finally {
+        for (const key of keys) {
+          const count = (pending.get(key) ?? 1) - 1;
+
+          if (count > 0) pending.set(key, count);
+          else pending.delete(key);
+        }
+
+        // 막아 둔 서버 값이 낡은 메아리였는지 남의 새 값이었는지 모른다. 쓰기가 다 끝났으면 한 번 다시 읽는다
+        if (pending.size === 0 && maskedRef.current) {
+          maskedRef.current = false;
+          void syncRoom();
+        }
+      }
+    },
+    [patchRoom, syncRoom],
+  );
 
   // 방장이 바뀌면 서버 props 로 내려온 것들(초대 링크 · 입장 요청 · 왕관)이 낡는다. 서버에서 다시 읽는다
   useEffect(() => {
@@ -148,7 +199,7 @@ export function RoomStateProvider({
     channel.on('broadcast', { event: 'room' }, ({ payload }: { payload: RoomBroadcast }) => {
       if (!active) return;
 
-      setRoom({
+      applyServerRoom({
         title: payload.title,
         locked: payload.locked,
         ownerId: payload.owner_id,
@@ -163,14 +214,14 @@ export function RoomStateProvider({
     return () => {
       active = false;
     };
-  }, [channel, syncRoom]);
+  }, [channel, syncRoom, applyServerRoom]);
 
   // 구독 성립 · 탭 복귀 · 네트워크 복구 — 놓친 방 상태를 회수한다
   useEffect(() => {
     if (resyncToken === 0) return;
 
     // setState 는 fetch 가 끝난 뒤에 일어난다 — 렌더 중 동기 갱신이 아니다
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+
     void syncRoom();
   }, [resyncToken, syncRoom]);
 
@@ -186,10 +237,11 @@ export function RoomStateProvider({
       canPlay: canPlayBoard({ locked: room.locked, isOwner, role: myRole }) && !isOffline,
       isOffline,
       patchRoom,
+      writeRoom,
       setExiting,
       syncRoom,
     };
-  }, [room, roomId, meId, myRole, connection, patchRoom, setExiting, syncRoom]);
+  }, [room, roomId, meId, myRole, connection, patchRoom, writeRoom, setExiting, syncRoom]);
 
   return <RoomStateContext.Provider value={value}>{children}</RoomStateContext.Provider>;
 }

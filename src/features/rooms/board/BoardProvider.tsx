@@ -25,6 +25,8 @@ export type PendingTruncate = {
   coord: Coordinate;
   /** 지워질 수의 개수 */
   count: number;
+  /** 클릭한 시점의 재생 위치. 확인하는 동안 수순이 바뀌면 이 확인은 무효다 */
+  fromIndex: number;
 };
 
 type BoardValue = {
@@ -65,7 +67,7 @@ export function BoardProvider({
   children: ReactNode;
 }) {
   const { channel, meId, resyncToken } = useRoomChannel();
-  const { roomId, room, canPlay, patchRoom, syncRoom } = useRoomState();
+  const { roomId, room, canPlay, writeRoom, syncRoom } = useRoomState();
   const { playStone } = useSound();
 
   const [ops, setOps] = useState<readonly BoardOp[]>(initialOps);
@@ -191,18 +193,20 @@ export function BoardProvider({
 
       // 2) 낙관적 렌더 — 서버 응답을 기다리지 않고 돌부터 보인다
       commitLine(result.line);
-      patchRoom({ viewIndex: result.expectedIndex + 1 });
 
       // 착수음은 따낸 돌 수에 따라 달라진다
       playStone(result.captured);
 
-      // 3) 커밋. 절단과 INSERT 와 view_index 갱신이 한 트랜잭션이다
-      const { error } = await getSupabase().rpc('play_main_move', {
-        p_room_id: roomId,
-        p_expected_index: result.expectedIndex,
-        p_kind: 'play',
-        p_payload: result.payload,
-      });
+      // 3) 커밋. 절단과 INSERT 와 view_index 갱신이 한 트랜잭션이다.
+      // writeRoom 이어야 연달아 둘 때 앞 수의 room broadcast 가 재생 위치를 되돌리지 않는다
+      const { error } = await writeRoom({ viewIndex: result.expectedIndex + 1 }, () =>
+        getSupabase().rpc('play_main_move', {
+          p_room_id: roomId,
+          p_expected_index: result.expectedIndex,
+          p_kind: 'play',
+          p_payload: result.payload,
+        }),
+      );
 
       if (!error) return;
 
@@ -217,7 +221,7 @@ export function BoardProvider({
       else if (message.includes('forbidden')) toast.error('지금은 판을 조작할 수 없습니다.');
       else toast.error('착수에 실패했습니다.');
     },
-    [meId, roomId, commitLine, patchRoom, playStone, syncFromDb, syncRoom],
+    [meId, roomId, commitLine, writeRoom, playStone, syncFromDb, syncRoom],
   );
 
   // ── 재생 위치 이동 ────────────────────────────────────
@@ -235,20 +239,16 @@ export function BoardProvider({
 
       const next = moved.viewIndex;
 
-      patchRoom({ viewIndex: next });
+      void writeRoom({ viewIndex: next }, () =>
+        getSupabase().from('rooms').update({ view_index: next }).eq('id', roomId),
+      ).then(({ error }) => {
+        if (!error) return;
 
-      void getSupabase()
-        .from('rooms')
-        .update({ view_index: next })
-        .eq('id', roomId)
-        .then(({ error }) => {
-          if (!error) return;
-
-          void syncRoom();
-          toast.error('재생 위치를 옮기지 못했습니다.');
-        });
+        void syncRoom();
+        toast.error('재생 위치를 옮기지 못했습니다.');
+      });
     },
-    [canPlay, room.variationSessionId, line, patchRoom, roomId, syncRoom],
+    [canPlay, room.variationSessionId, line, writeRoom, roomId, syncRoom],
   );
 
   // ── 판 클릭 라우팅 ────────────────────────────────────
@@ -271,7 +271,7 @@ export function BoardProvider({
 
       // 뒤 수순이 사라지는 조작이라 확인을 받는다
       if (action === 'play-truncate') {
-        setPendingTruncate({ coord, count: line.movesAhead });
+        setPendingTruncate({ coord, count: line.movesAhead, fromIndex: viewIndex });
 
         return;
       }
@@ -291,6 +291,16 @@ export function BoardProvider({
     if (!pendingTruncate) return;
 
     setPendingTruncate(null);
+
+    // 확인창이 떠 있는 동안 남이 두거나 재생 위치를 옮겼다면, 사용자가 동의한 절단과 실제 절단이 다르다
+    const { current } = lineRef;
+
+    if (current.viewIndex !== pendingTruncate.fromIndex || current.movesAhead !== pendingTruncate.count) {
+      toast.error('그사이 수순이 바뀌어 착수를 취소했습니다.');
+
+      return;
+    }
+
     void commitMove(pendingTruncate.coord);
   }, [pendingTruncate, commitMove]);
 

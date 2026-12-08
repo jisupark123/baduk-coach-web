@@ -16,7 +16,7 @@ import {
  * 실제로 잘릴 수가 있을 때만 매번 확인한다. 마지막 수에서 이어 두는 경우에는 뜨지 않는다.
  */
 export function TruncateDialog() {
-  const { pendingTruncate, viewIndex, confirmTruncate, cancelTruncate } = useBoard();
+  const { pendingTruncate, confirmTruncate, cancelTruncate } = useBoard();
 
   if (!pendingTruncate) return null;
 
@@ -24,7 +24,7 @@ export function TruncateDialog() {
     <Dialog open onOpenChange={(open) => !open && cancelTruncate()}>
       <DialogContent className='sm:max-w-md'>
         <DialogHeader>
-          <DialogTitle>{viewIndex}수 이후의 수순을 지울까요?</DialogTitle>
+          <DialogTitle>{pendingTruncate.fromIndex}수 이후의 수순을 지울까요?</DialogTitle>
           <DialogDescription>
             여기에 두면 뒤에 이어져 있던 {pendingTruncate.count}수가 삭제되고 새 수로 대체됩니다. 되돌릴 수 없습니다.
           </DialogDescription>

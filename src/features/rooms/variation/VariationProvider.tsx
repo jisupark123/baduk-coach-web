@@ -70,7 +70,7 @@ const VariationContext = createContext<VariationValue | null>(null);
  */
 export function VariationProvider({ members, children }: { members: RoomMemberWithProfile[]; children: ReactNode }) {
   const { channel, meId, resyncToken } = useRoomChannel();
-  const { roomId, room, canPlay, patchRoom, syncRoom } = useRoomState();
+  const { roomId, room, canPlay, patchRoom, writeRoom, syncRoom } = useRoomState();
   const { history, viewIndex: branchIndex } = useBoard();
   const { playStone } = useSound();
 
@@ -226,17 +226,19 @@ export function VariationProvider({ members, children }: { members: RoomMemberWi
 
       // 낙관적 렌더 — 서버 응답을 기다리지 않고 돌부터 보인다
       commitBranch(sessionId, result.line);
-      patchRoom({ variationViewIndex: result.expectedIndex + 1 });
       playStone(result.captured);
 
-      // 커밋. 절단과 INSERT 와 분기 위치 갱신이 한 트랜잭션이다
-      const { error } = await getSupabase().rpc('play_variation_move', {
-        p_room_id: roomId,
-        p_session_id: sessionId,
-        p_expected_index: result.expectedIndex,
-        p_kind: 'play',
-        p_payload: result.payload,
-      });
+      // 커밋. 절단과 INSERT 와 분기 위치 갱신이 한 트랜잭션이다.
+      // writeRoom 이어야 연달아 둘 때 앞 수의 room broadcast 가 분기 위치를 되돌리지 않는다
+      const { error } = await writeRoom({ variationViewIndex: result.expectedIndex + 1 }, () =>
+        getSupabase().rpc('play_variation_move', {
+          p_room_id: roomId,
+          p_session_id: sessionId,
+          p_expected_index: result.expectedIndex,
+          p_kind: 'play',
+          p_payload: result.payload,
+        }),
+      );
 
       if (!error) return;
 
@@ -254,7 +256,7 @@ export function VariationProvider({ members, children }: { members: RoomMemberWi
       else if (message.includes('forbidden')) toast.error('지금은 판을 조작할 수 없습니다.');
       else toast.error('참고도에 두지 못했습니다.');
     },
-    [sessionId, canPlay, meId, roomId, commitBranch, commitOps, patchRoom, playStone, fetchOps, syncRoom],
+    [sessionId, canPlay, meId, roomId, commitBranch, commitOps, writeRoom, playStone, fetchOps, syncRoom],
   );
 
   // ── 분기 수순 이동 ────────────────────────────────────
@@ -266,20 +268,16 @@ export function VariationProvider({ members, children }: { members: RoomMemberWi
 
       if (!next) return;
 
-      patchRoom({ variationViewIndex: next.viewIndex });
+      void writeRoom({ variationViewIndex: next.viewIndex }, () =>
+        getSupabase().from('rooms').update({ variation_view_index: next.viewIndex }).eq('id', roomId),
+      ).then(({ error }) => {
+        if (!error) return;
 
-      void getSupabase()
-        .from('rooms')
-        .update({ variation_view_index: next.viewIndex })
-        .eq('id', roomId)
-        .then(({ error }) => {
-          if (!error) return;
-
-          void syncRoom();
-          toast.error('참고도 수순을 옮기지 못했습니다.');
-        });
+        void syncRoom();
+        toast.error('참고도 수순을 옮기지 못했습니다.');
+      });
     },
-    [sessionId, canPlay, branch, patchRoom, roomId, syncRoom],
+    [sessionId, canPlay, branch, writeRoom, roomId, syncRoom],
   );
 
   // ── 진입 · 이탈 ───────────────────────────────────────
