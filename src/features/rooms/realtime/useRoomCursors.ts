@@ -7,9 +7,9 @@ import {
   applyCursorSamples,
   cursorPosition,
   encodeSamples,
+  findStaleCursors,
   isCursorSettled,
   parseCursorPayload,
-  pruneStaleCursors,
   roundCoord,
   CURSOR_EVENT,
   CURSOR_LEAVE_EVENT,
@@ -317,16 +317,17 @@ export function useRemoteCursors() {
     if (!hasCursors) return;
 
     const timer = window.setInterval(() => {
-      const record = Object.fromEntries(cursorsRef.current);
-      const pruned = pruneStaleCursors(record, performance.now());
+      const stale = findStaleCursors(cursorsRef.current, performance.now());
 
-      if (pruned === record) return;
+      if (stale.length === 0) return;
 
-      cursorsRef.current = new Map(Object.entries(pruned));
+      const cursors = cursorsRef.current;
+
+      stale.forEach((userId) => cursors.delete(userId));
       elementsRef.current.forEach((_, userId) => {
-        if (!pruned[userId]) elementsRef.current.delete(userId);
+        if (!cursors.has(userId)) elementsRef.current.delete(userId);
       });
-      setUserIds((ids) => ids.filter((userId) => pruned[userId]));
+      setUserIds((ids) => ids.filter((userId) => !stale.includes(userId)));
     }, PRUNE_INTERVAL_MS);
 
     return () => clearInterval(timer);

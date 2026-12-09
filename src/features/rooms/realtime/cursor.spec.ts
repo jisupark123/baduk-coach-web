@@ -5,9 +5,9 @@ import {
   applyCursorSamples,
   cursorPosition,
   encodeSamples,
+  findStaleCursors,
   isCursorSettled,
   parseCursorPayload,
-  pruneStaleCursors,
   roundCoord,
   CURSOR_MAX_SAMPLES,
   CURSOR_PLAYBACK_DELAY_MS,
@@ -228,27 +228,33 @@ describe('isCursorSettled', () => {
   });
 });
 
-describe('pruneStaleCursors', () => {
+describe('findStaleCursors', () => {
   const state: CursorState = { samples: [sample(0, 0, 0)], offset: 1000, lastUpdate: 1000 };
 
-  it('오래 갱신되지 않은 커서는 지워야 한다.', () => {
-    const next = pruneStaleCursors({ a: state }, 1000 + 10_001);
-
-    expect(next).toEqual({});
+  it('오래 갱신되지 않은 커서는 걷어낼 목록에 들어가야 한다.', () => {
+    expect(findStaleCursors(new Map([['a', state]]), 1000 + 10_001)).toEqual(['a']);
   });
 
-  it('바뀐 게 없으면 입력 객체를 그대로 돌려줘야 한다.', () => {
-    const cursors = { a: state };
-
-    expect(pruneStaleCursors(cursors, 1100)).toBe(cursors);
+  it('stale 경계(정확히 staleMs)에서는 아직 걷어내지 않는다.', () => {
+    expect(findStaleCursors(new Map([['a', state]]), 1000 + 10_000)).toEqual([]);
   });
 
-  it('일부만 stale 이면 나머지만 남긴 새 객체를 돌려준다.', () => {
+  it('바뀐 게 없으면 빈 목록이고, 입력 Map 은 건드리지 않는다.', () => {
+    const cursors = new Map([['a', state]]);
+
+    expect(findStaleCursors(cursors, 1100)).toEqual([]);
+    expect([...cursors.keys()]).toEqual(['a']);
+  });
+
+  it('일부만 stale 이면 그 커서만 돌려준다.', () => {
     const fresh: CursorState = { ...state, lastUpdate: 5000 };
-    const cursors = { a: state, b: fresh };
-    const next = pruneStaleCursors(cursors, 12_000); // a(lastUpdate 1000) 는 stale, b(lastUpdate 5000) 는 아직
+    const cursors = new Map([
+      ['a', state],
+      ['b', fresh],
+    ]);
 
-    expect(next).not.toBe(cursors);
-    expect(next).toEqual({ b: fresh });
+    // a(lastUpdate 1000) 는 stale, b(lastUpdate 5000) 는 아직
+    expect(findStaleCursors(cursors, 12_000)).toEqual(['a']);
+    expect(cursors.size).toBe(2);
   });
 });

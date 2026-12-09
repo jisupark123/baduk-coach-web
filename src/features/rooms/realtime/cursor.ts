@@ -229,26 +229,19 @@ export function isCursorSettled(state: CursorState, now: number): boolean {
 }
 
 /**
- * 오래 갱신되지 않은 커서를 걷어낸다.
- * 바뀐 것이 없으면 입력 객체를 그대로 반환해 불필요한 갱신을 막는다.
+ * 걷어낼 커서(오래 갱신되지 않은 커서)의 userId 목록.
+ * 정리 타이머가 매 주기 부르므로 새 컬렉션을 만들지 않는다 — 빈 목록이면 바뀐 것이 없으니 아무것도 갱신하지 않는다.
  */
-export function pruneStaleCursors(
-  cursors: Record<string, CursorState>,
+export function findStaleCursors(
+  cursors: ReadonlyMap<string, CursorState>,
   now: number,
   staleMs = CURSOR_STALE_MS,
-): Record<string, CursorState> {
-  const next: Record<string, CursorState> = {};
-  let changed = false;
+): string[] {
+  const stale: string[] = [];
 
-  Object.entries(cursors).forEach(([userId, state]) => {
-    if (now - state.lastUpdate > staleMs) {
-      changed = true;
-
-      return;
-    }
-
-    next[userId] = state;
+  cursors.forEach((state, userId) => {
+    if (now - state.lastUpdate > staleMs) stale.push(userId);
   });
 
-  return changed ? next : cursors;
+  return stale;
 }
