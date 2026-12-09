@@ -82,8 +82,8 @@ function lerp(a: number, b: number, p: number): number {
 }
 
 /** 지금 화면에 그려야 할 발신 측 시각 */
-function playbackTime(state: CursorState, now: number): number {
-  return now - state.offset - CURSOR_PLAYBACK_DELAY_MS;
+function playbackTime({ offset }: Pick<CursorState, 'offset'>, now: number): number {
+  return now - offset - CURSOR_PLAYBACK_DELAY_MS;
 }
 
 /** 정규화 좌표 반올림 */
@@ -187,7 +187,7 @@ export function applyCursorSamples(
   samples.push(...fresh);
 
   // 재생이 끝난 샘플을 걷어낸다. 재생 시각 직전 샘플 하나는 보간 시작점으로 남긴다
-  const playback = now - offset - CURSOR_PLAYBACK_DELAY_MS;
+  const playback = playbackTime({ offset }, now);
   let start = 0;
 
   while (start < samples.length - 1 && samples[start + 1]!.t <= playback) start += 1;

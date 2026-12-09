@@ -2,7 +2,7 @@
 
 import { Move, Stone, standardRuleGameSgfFormatter } from '@dodagames/go';
 
-import type { OpStone } from '@/features/rooms/board/op-types';
+import type { BoardOp } from '@/features/rooms/board/op-types';
 import { getSupabase } from '@/shared/lib/supabase/client';
 
 /**
@@ -13,10 +13,14 @@ import { getSupabase } from '@/shared/lib/supabase/client';
  * 펼친 op 배열만 `load_sgf_game` RPC 로 넘기고, 승인·교체·초기화는 DB 가 한 트랜잭션으로 처리한다.
  */
 
-/** board_ops 에 그대로 들어갈 한 수. SQL 의 kind CHECK 와 값이 일치해야 한다 */
-type SgfOp =
-  | { kind: 'play'; payload: { y: number; x: number; stone: OpStone } }
-  | { kind: 'pass'; payload: { stone: OpStone } };
+/** union 의 멤버마다 키를 뺀다. 그냥 `Omit` 은 union 을 한 객체로 뭉개 kind 와 payload 의 짝을 잃는다 */
+type OmitEach<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+
+/**
+ * board_ops 에 그대로 들어갈 한 수. SQL 의 kind CHECK 와 값이 일치해야 한다.
+ * seq · actor_id 는 `load_sgf_game` 이 채우므로 `BoardOp` 에서 뺀 모양이다
+ */
+type SgfOp = OmitEach<BoardOp, 'seq' | 'actorId'>;
 
 export type SgfLoadError = 'not_found' | 'parse' | 'board_size' | 'setup_stones' | 'empty' | 'not_pending' | 'rpc';
 

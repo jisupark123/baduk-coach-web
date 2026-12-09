@@ -152,7 +152,7 @@ export class SequenceLine {
 
   /** 현재 재생 위치에서 둘 차례. 되감으면 그 시점의 차례로 돌아간다 */
   get currentTurn(): StoneColor {
-    const previous = this.history.moves[this.viewIndex - 1];
+    const previous = this.currentMove;
 
     return previous ? oppositeStoneColor(previous.stone) : this.replayed.startTurn;
   }
