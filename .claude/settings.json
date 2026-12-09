@@ -1,6 +1,10 @@
 {
   "permissions": {
-    "allow": ["Bash(pnpm wt new *)", "Bash(pnpm wt ls)", "Bash(pnpm db:status)"]
+    "allow": [
+      "Bash(pnpm wt new *)",
+      "Bash(pnpm wt ls)",
+      "Bash(pnpm db:status)"
+    ]
   },
   "hooks": {
     "WorktreeCreate": [
@@ -22,6 +26,17 @@
             "type": "command",
             "command": "node \"$(git rev-parse --show-toplevel)/scripts/dev/worktree.mjs\" hook-remove",
             "timeout": 120
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -r '.tool_input.command // empty' | grep -qE 'supabase.*[[:space:]]db[[:space:]]+push' && { echo '❌ supabase db push 는 막아 두었습니다. 운영 적용은 pnpm db:migrate:prod (에이전트는 --plan 결과를 사람에게 보여 승인받은 뒤 --apply=<토큰>), 로컬 적용은 pnpm db:migrate 를 쓰세요.' >&2; exit 2; }; exit 0"
           }
         ]
       }

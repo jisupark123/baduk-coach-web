@@ -14,8 +14,11 @@
  *   pnpm db:images:rm [--skip-shared-check]
  *                         이 프로젝트가 새로 받은 이미지(장부의 owned)만 지운다. 다른 프로젝트와 함께 쓰는 이미지는 지우지 않는다
  *                         (안전장치는 images.mjs 의 planRemoval). 데이터 볼륨은 건드리지 않는다
+ *   pnpm db:migrate             이 체크아웃의 로컬 스택에 미적용 마이그레이션을 적용한다(`migration up --local`)
+ *   pnpm db:migrate new <이름>  새 마이그레이션 파일을 만든다(`migration new`). 적용은 이어서 `pnpm db:migrate`
  *   pnpm supabase <인자...>   이 체크아웃의 프로젝트 ID·포트를 실어 Supabase CLI 를 그대로 부른다
  *                             (예: `pnpm supabase migration new add_x`, `pnpm supabase gen types --local`)
+ *                             `db push`는 막는다 — 운영 적용은 `pnpm db:migrate:prod`(migrate-prod.mjs)로만 한다
  *
  * worktree 에서는 `supabase`를 직접 부르지 않는다 — config.toml 의 project_id 는 메인 것이라, 오버라이드 없이 부르면
  * 메인 스택을 건드린다(`supabase db reset`이면 메인 DB 가 지워진다). `pnpm supabase ...`·`pnpm db:*`는 항상 자기 스택을 본다.
@@ -39,6 +42,7 @@ import {
   writeLedger,
 } from './images.mjs';
 import { stackEnv, supabaseBin } from './local-env.mjs';
+import { isDbPush } from './migrate.mjs';
 import { requireContext, WORKTREE_PROJECT_PREFIX } from './worktree-info.mjs';
 
 /**
@@ -241,6 +245,29 @@ function start({ skipImageCheck = false } = {}) {
   }
 }
 
+/** `pnpm db:migrate [new <이름>]` — 로컬 스택 전용. 운영은 migrate-prod.mjs. */
+function migrate(args) {
+  const [sub, name, ...extra] = args;
+
+  if (sub === 'new') {
+    if (!name) fail('사용법: pnpm db:migrate new <이름>');
+    supabase(['migration', 'new', name, ...extra]);
+    console.log('[stack] SQL 을 채운 뒤 `pnpm db:migrate`로 로컬 스택에 적용하세요.');
+    return;
+  }
+
+  if (sub) fail('사용법: pnpm db:migrate | pnpm db:migrate new <이름>');
+
+  requireDocker();
+
+  if (!supabase(['migration', 'up', '--local'], { check: false })) {
+    fail(
+      '미적용 마이그레이션을 적용하지 못했습니다. 스택이 떠 있는지(`pnpm db:start`) 확인하고, 이미 적용한 마이그레이션 파일을 ' +
+        '고쳤거나 브랜치를 바꿨다면 `pnpm db:reset`으로 처음부터 다시 적용하세요.',
+    );
+  }
+}
+
 /** `pnpm db:images` — 읽기 전용. 장부·이미지를 바꾸지 않는다. */
 function imagesStatus() {
   requireDocker();
@@ -434,7 +461,12 @@ switch (command) {
   case 'destroy':
     supabase(['stop', '--no-backup']);
     break;
+  case 'migrate':
+    migrate(rest);
+    break;
   case 'cli':
+    // 로컬 스택용 SUPABASE_PROJECT_ID 가 실려 원격 명령은 어차피 실패하지만, 운영 적용 경로를 하나로 두려고 명시적으로 막는다
+    if (isDbPush(rest)) fail('`db push`는 막아 두었습니다. 운영 적용은 `pnpm db:migrate:prod`, 로컬 적용은 `pnpm db:migrate`를 쓰세요.');
     supabase(rest);
     break;
   case 'images':
@@ -448,6 +480,6 @@ switch (command) {
     break;
   default:
     fail(
-      '사용법: node scripts/dev/stack.mjs <start|stop|reset|status|destroy|images|images-pull|images-rm|cli ...> (헤더 참고)',
+      '사용법: node scripts/dev/stack.mjs <start|stop|reset|status|destroy|migrate|images|images-pull|images-rm|cli ...> (헤더 참고)',
     );
 }

@@ -11,6 +11,8 @@
     "db:reset": "node scripts/dev/stack.mjs reset",
     "db:status": "node scripts/dev/stack.mjs status",
     "db:destroy": "node scripts/dev/stack.mjs destroy",
+    "db:migrate": "node scripts/dev/stack.mjs migrate",
+    "db:migrate:prod": "node scripts/dev/migrate-prod.mjs",
     "db:images": "node scripts/dev/stack.mjs images",
     "db:images:pull": "node scripts/dev/stack.mjs images-pull",
     "db:images:rm": "node scripts/dev/stack.mjs images-rm",

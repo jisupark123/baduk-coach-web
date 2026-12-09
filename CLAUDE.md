@@ -20,6 +20,7 @@
 
 - dev 서버는 `pnpm dev`(로컬 Supabase 스택 + Next, Docker 필요)로 띄우세요. 운영 Supabase 를 볼 때만 `pnpm dev:remote`를 사용하세요.
 - DB·Supabase CLI 는 `pnpm db:*`·`pnpm supabase ...`를 사용하세요. worktree 에서 `supabase`를 직접 부르면 메인 스택을 건드리므로 금지합니다.
+- 마이그레이션은 로컬 `pnpm db:migrate`, 운영 `pnpm db:migrate:prod`로 적용하세요. `supabase db push`는 금지입니다. 운영 적용은 `--plan` 결과를 사용자에게 보여 승인받은 뒤 `--apply=<토큰>`으로 합니다(`docs/LOCAL_DEV.md` §8).
 - worktree 는 `git worktree add` 대신 `pnpm wt new`로 만드세요. 단, 새 브랜치 생성은 Git 가이드대로 명시적 지시가 있을 때만 합니다.
 - 포트·로그인·동시 실행 제약 등 자세한 규칙은 `docs/LOCAL_DEV.md`를 참고하세요.
 - QA 로그인(`/auth/qa-login`)·Playwright e2e(`pnpm test:e2e`)는 `docs/QA.md`를 참고하세요.

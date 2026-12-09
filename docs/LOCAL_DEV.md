@@ -45,10 +45,12 @@ pnpm dev
 | `pnpm db:reset`            | DB 를 비우고 마이그레이션·seed 를 처음부터 다시 적용                                           |
 | `pnpm db:status`           | 스택의 주소·키 출력                                                                            |
 | `pnpm db:destroy`          | 스택을 내리고 데이터 볼륨까지 지운다                                                           |
+| `pnpm db:migrate`          | 이 체크아웃의 로컬 스택에 미적용 마이그레이션 적용. `pnpm db:migrate new <이름>`은 새 파일 생성 |
+| `pnpm db:migrate:prod`     | 운영 Supabase 에 미적용 마이그레이션을 확인 후 적용(§8). 메인 체크아웃 전용                    |
 | `pnpm db:images`           | 스택이 쓰는 이미지 상태(있음/없음·전용/공유·크기)와 전용 이미지 용량 출력(§4 전용 이미지)      |
 | `pnpm db:images:pull`      | 필요한 이미지 중 없는 것을 받는다                                                              |
 | `pnpm db:images:rm`        | 이 프로젝트가 새로 받은 이미지만 지운다. 다른 프로젝트와 함께 쓰는 이미지·데이터 볼륨은 그대로   |
-| `pnpm supabase <인자...>`  | 이 체크아웃의 프로젝트 ID·포트를 실어 Supabase CLI 를 부른다(예: `pnpm supabase migration new add_x`) |
+| `pnpm supabase <인자...>`  | 이 체크아웃의 프로젝트 ID·포트를 실어 Supabase CLI 를 부른다(예: `pnpm supabase gen types --local`). `db push`는 막혀 있다 |
 | `pnpm wt ...`              | worktree 생성·정리(§6)                                                                         |
 | `pnpm build` / `pnpm start` | 프로덕션 빌드 / 빌드 결과 실행(포트 3100)                                                     |
 | `pnpm lint`                | ESLint(`--fix`)                                                                                |
@@ -220,7 +222,8 @@ gitignored 로컬 파일(`.env*`, `.mcp.json`, `.claude/settings.local.json`, `t
   오버라이드 없이 부르면 메인 스택을 건드립니다(`supabase db reset`이면 메인 DB 가 지워집니다).
 - worktree 스택은 메인과 같은 이미지 버전을 씁니다. `db:start`가 메인의 `supabase/.temp/*-version` 파일을 worktree 로 맞추므로 이미지를
   새로 내려받지 않습니다.
-- worktree 는 `supabase link`가 되어 있지 않아(`supabase/.temp`가 연결되지 않는다) `db push` 같은 원격 명령을 쓸 수 없습니다.
+- worktree 는 `supabase link`가 되어 있지 않아(`supabase/.temp`가 연결되지 않는다) 원격 명령을 쓸 수 없습니다. 운영 마이그레이션
+  (`pnpm db:migrate:prod`)도 메인 체크아웃에서만 됩니다.
 
 ### Claude Code 자동 생성
 
@@ -246,6 +249,30 @@ gitignored 로컬 파일(`.env*`, `.mcp.json`, `.claude/settings.local.json`, `t
 
 ## 8. 원격 반영 주의
 
-메인 체크아웃은 운영 Supabase 프로젝트에 `supabase link`되어 있습니다. 메인에서 `pnpm supabase db push` 같은 원격 명령을 부르면 **운영
-프로젝트에 바로 반영**되므로 의도했을 때만 씁니다. 로컬 스택만 다룰 때는 `pnpm db:*`를 쓰고, CLI 명령에 로컬·원격 선택이 있으면
-`--local`을 붙입니다(예: `pnpm supabase gen types --local`).
+메인 체크아웃은 운영 Supabase 프로젝트에 `supabase link`되어 있습니다. 원격 명령은 **운영 프로젝트에 바로 반영**되므로 의도했을 때만
+씁니다. 로컬 스택만 다룰 때는 `pnpm db:*`를 쓰고, CLI 명령에 로컬·원격 선택이 있으면 `--local`을 붙입니다
+(예: `pnpm supabase gen types --local`).
+
+### 마이그레이션
+
+| 대상                 | 명령                                                                                  |
+| -------------------- | ------------------------------------------------------------------------------------- |
+| 새 마이그레이션 파일 | `pnpm db:migrate new <이름>` → `supabase/migrations/<타임스탬프>_<이름>.sql`에 SQL 작성 |
+| 로컬 스택            | `pnpm db:migrate` (이미 적용한 파일을 고쳤거나 브랜치를 바꿨다면 `pnpm db:reset`)       |
+| 운영                 | `pnpm db:migrate:prod`                                                                |
+
+- **`supabase db push`는 쓰지 않습니다.** `pnpm supabase db push`는 래퍼(`scripts/dev/stack.mjs`)가 막고, Claude Code 에서는
+  `.claude/settings.json`의 `PreToolUse` 훅이 `supabase … db push`가 들어간 Bash 명령을 막습니다. 운영 적용은 `pnpm db:migrate:prod`로만 합니다.
+  - 훅은 명령 문자열만 보므로, 이 문구가 들어간 heredoc·echo 도 막힙니다. 문서에 이 문구를 쓸 때는 셸 대신 편집기(Edit 도구)를 씁니다.
+- `pnpm db:migrate:prod`(`scripts/dev/migrate-prod.mjs`)는 Management API 로 운영 적용 이력을 읽어 미적용 마이그레이션의 SQL 과 확인 토큰을
+  출력하고, `deploy`를 입력해야 `supabase db push --linked`를 실행합니다. 적용 뒤 이력을 다시 읽어 모두 들어갔는지 확인합니다.
+  - `--plan`: 확인만 합니다(쓰기 없음).
+  - `--apply=<토큰>`: `--plan`으로 본 내용을 입력 없이 적용합니다. 토큰은 미적용 파일 이름·SQL 로 만들어서, 확인 뒤 대상이 바뀌면 맞지 않아
+    적용되지 않습니다. 터미널 입력을 할 수 없는 에이전트는 `--plan` 결과를 사람에게 보여 승인받은 뒤 이것을 씁니다.
+  - 원격에만 있는 이력이 있으면(브랜치가 뒤처졌거나 대시보드에서 직접 적용) 멈춥니다. `supabase migration repair` 같은 이력 정리는
+    사람이 판단해 직접 합니다.
+  - 메인 체크아웃에서만 됩니다(worktree 는 link 되어 있지 않다). `SUPABASE_ACCESS_TOKEN`은 셸 환경변수(direnv)를 쓰고, 없으면 `.envrc`에서
+    읽습니다.
+- **배포 순서**: 운영 DB 에 마이그레이션을 먼저 적용한 뒤 그 마이그레이션을 쓰는 코드를 `main`에 push 합니다(Vercel 이 `main` push 마다
+  Production 배포). 그 사이 운영에는 이전 코드가 돌므로, 이 순서로는 컬럼·테이블 추가 같은 추가형 변경만 합니다. 삭제·이름 변경은 새 코드가
+  배포된 뒤에 적용합니다.
