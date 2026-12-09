@@ -1,6 +1,11 @@
 /** SGF 원문 상한 (1MB). DB 의 octet_length CHECK 와 맞춘다. */
 export const MAX_SGF_BYTES = 1_048_576;
 
+/** 원문이 상한을 넘는가. DB 가 octet_length 로 재므로 글자 수가 아니라 UTF-8 바이트 수로 판정한다. */
+export function exceedsMaxSgfBytes(content: string): boolean {
+  return new TextEncoder().encode(content).length > MAX_SGF_BYTES;
+}
+
 export type SgfValidationError = 'extension' | 'too_large' | 'empty' | 'malformed';
 
 export const SGF_ERROR_MESSAGE: Record<SgfValidationError, string> = {
@@ -21,7 +26,7 @@ export function validateSgf(fileName: string, content: string): SgfValidationErr
   const trimmed = content.trim();
 
   if (trimmed.length === 0) return 'empty';
-  if (new TextEncoder().encode(content).length > MAX_SGF_BYTES) return 'too_large';
+  if (exceedsMaxSgfBytes(content)) return 'too_large';
 
   // SGF 는 게임 트리가 '('로 열리고 ')'로 닫힌다. 루트 속성 하나쯤은 있어야 한다.
   if (!trimmed.startsWith('(') || !trimmed.endsWith(')')) return 'malformed';

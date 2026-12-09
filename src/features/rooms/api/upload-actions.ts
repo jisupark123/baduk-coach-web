@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 
-import { MAX_SGF_BYTES } from '@/features/rooms/sgf';
+import { exceedsMaxSgfBytes } from '@/features/rooms/sgf';
 import { createClient } from '@/shared/lib/supabase/server';
 
 /**
@@ -20,7 +20,7 @@ export async function submitSgfUpload(roomId: string, fileName: string, sgfConte
 
   if (!user) return { ok: false as const, error: 'unauthenticated' };
 
-  if (new TextEncoder().encode(sgfContent).length > MAX_SGF_BYTES) {
+  if (exceedsMaxSgfBytes(sgfContent)) {
     return { ok: false as const, error: 'too_large' };
   }
 

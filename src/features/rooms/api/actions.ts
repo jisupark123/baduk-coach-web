@@ -81,8 +81,11 @@ export async function leaveRoom(roomId: string, newOwnerId?: string) {
   redirect('/');
 }
 
-/** 잠금 토글. 방장만 — RLS 가 아니라 여기서 방장 여부를 판정한다. */
-export async function setRoomLocked(roomId: string, locked: boolean) {
+/**
+ * 방장 전용 rooms 컬럼 하나를 바꾼다. 서버 액션으로 노출되지 않도록 export 하지 않는다.
+ * owner_id 조건 때문에 방장이 아니면 0행 → 조용히 무시된다.
+ */
+async function updateOwnedRoom(roomId: string, patch: { locked: boolean } | { edit_mode: boolean }) {
   const supabase = await createClient();
   const {
     data: { user },
@@ -90,7 +93,7 @@ export async function setRoomLocked(roomId: string, locked: boolean) {
 
   if (!user) return { ok: false as const, error: 'unauthenticated' };
 
-  const { error } = await supabase.from('rooms').update({ locked }).eq('id', roomId).eq('owner_id', user.id); // 방장이 아니면 0행 → 조용히 무시된다
+  const { error } = await supabase.from('rooms').update(patch).eq('id', roomId).eq('owner_id', user.id);
 
   if (error) return { ok: false as const, error: error.message };
 
@@ -99,27 +102,15 @@ export async function setRoomLocked(roomId: string, locked: boolean) {
   return { ok: true as const };
 }
 
+/** 잠금 토글. 방장만 — RLS 가 아니라 여기서 방장 여부를 판정한다. */
+export async function setRoomLocked(roomId: string, locked: boolean) {
+  return updateOwnedRoom(roomId, { locked });
+}
+
 /**
  * 착수 토글. 방장만 — DB 의 rooms_guard_columns 트리거가 최종 관문이고
  * 여기 owner_id 조건은 어긋난 요청을 미리 걸러 트리거 예외를 피한다.
  */
 export async function setRoomEditMode(roomId: string, editMode: boolean) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) return { ok: false as const, error: 'unauthenticated' };
-
-  const { error } = await supabase
-    .from('rooms')
-    .update({ edit_mode: editMode })
-    .eq('id', roomId)
-    .eq('owner_id', user.id);
-
-  if (error) return { ok: false as const, error: error.message };
-
-  revalidatePath(`/rooms/${roomId}`);
-
-  return { ok: true as const };
+  return updateOwnedRoom(roomId, { edit_mode: editMode });
 }
