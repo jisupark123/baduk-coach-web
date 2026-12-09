@@ -5,7 +5,13 @@ import { useSound, type Board, type Coordinate, type SequenceHistory, type Stone
 import { toast } from 'sonner';
 
 import { useBoard } from '@/features/rooms/board/BoardProvider';
-import { parseBoardOp, type BoardOp } from '@/features/rooms/board/op-types';
+import {
+  BOARD_OP_COLUMNS,
+  parseBoardOp,
+  parseBoardOps,
+  type BoardOp,
+  type BoardOpRow,
+} from '@/features/rooms/board/op-types';
 import { useRoomChannel } from '@/features/rooms/realtime/RoomChannelProvider';
 import { useRoomState } from '@/features/rooms/realtime/RoomStateProvider';
 import { SequenceLine } from '@/features/rooms/sequence/line';
@@ -13,12 +19,8 @@ import type { RoomMemberWithProfile } from '@/features/rooms/types';
 import { getSupabase } from '@/shared/lib/supabase/client';
 
 /** `play_variation_move` 가 쏘는 `variation_op` broadcast 페이로드. SQL 과 키 이름이 일치해야 한다 */
-type VariationOpBroadcast = {
+type VariationOpBroadcast = BoardOpRow & {
   session_id: string;
-  seq: number;
-  actor_id: string;
-  kind: string;
-  payload: unknown;
   truncated: number;
 };
 
@@ -128,12 +130,12 @@ export function VariationProvider({ members, children }: { members: RoomMemberWi
     async (session: string) => {
       const { data } = await getSupabase()
         .from('variation_ops')
-        .select('seq, actor_id, kind, payload')
+        .select(BOARD_OP_COLUMNS)
         .eq('room_id', roomId)
         .eq('session_id', session)
         .order('seq', { ascending: true });
 
-      return data?.map(parseBoardOp).filter((op): op is BoardOp => op !== null) ?? [];
+      return parseBoardOps(data);
     },
     [roomId],
   );
@@ -172,12 +174,7 @@ export function VariationProvider({ members, children }: { members: RoomMemberWi
         return;
       }
 
-      const op = parseBoardOp({
-        seq: payload.seq,
-        actor_id: payload.actor_id,
-        kind: payload.kind,
-        payload: payload.payload,
-      });
+      const op = parseBoardOp(payload);
 
       if (!op) {
         resync();

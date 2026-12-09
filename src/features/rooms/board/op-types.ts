@@ -20,13 +20,19 @@ export type BoardOp =
   | { seq: number; actorId: string; kind: 'play'; payload: PlayPayload }
   | { seq: number; actorId: string; kind: 'pass'; payload: PassPayload };
 
+/** `board_ops` · `variation_ops` 를 읽을 때의 select 컬럼. `BoardOpRow` 의 키와 일치해야 한다 */
+export const BOARD_OP_COLUMNS = 'seq, actor_id, kind, payload';
+
+/** DB 행 · broadcast 페이로드에서 op 을 이루는 부분. payload 는 아직 검사하지 않은 jsonb 다 */
+export type BoardOpRow = { seq: number; actor_id: string; kind: string; payload: unknown };
+
 const isStone = (value: unknown): value is OpStone => value === 'BLACK' || value === 'WHITE';
 
 /**
  * 알 수 없는 형태의 jsonb 를 BoardOp 으로 좁힌다.
  * DB 는 payload 를 검사하지 않으므로 여기가 유일한 관문이다.
  */
-export function parseBoardOp(row: { seq: number; actor_id: string; kind: string; payload: unknown }): BoardOp | null {
+export function parseBoardOp(row: BoardOpRow): BoardOp | null {
   const { payload } = row;
 
   if (typeof payload !== 'object' || payload === null) return null;
@@ -45,6 +51,11 @@ export function parseBoardOp(row: { seq: number; actor_id: string; kind: string;
   }
 
   return null;
+}
+
+/** 조회 결과를 op 목록으로 좁힌다. 형식이 틀린 행은 버리고, 결과가 없으면 빈 목록이다 */
+export function parseBoardOps(rows: readonly BoardOpRow[] | null | undefined): BoardOp[] {
+  return rows?.map(parseBoardOp).filter((op): op is BoardOp => op !== null) ?? [];
 }
 
 /**

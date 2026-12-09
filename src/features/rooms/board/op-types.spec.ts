@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { classifyArrival, parseBoardOp, type BoardOp } from '@/features/rooms/board/op-types';
+import {
+  classifyArrival,
+  parseBoardOp,
+  parseBoardOps,
+  type BoardOp,
+  type BoardOpRow,
+} from '@/features/rooms/board/op-types';
 
 const play = (seq: number, y: number, x: number, stone: 'BLACK' | 'WHITE'): BoardOp => ({
   seq,
@@ -44,5 +50,35 @@ describe('parseBoardOp', () => {
     expect(parseBoardOp({ seq: 1, actor_id: 'u1', kind: 'play', payload: { stone: 'BLACK' } })).toBeNull();
     expect(parseBoardOp({ seq: 1, actor_id: 'u1', kind: 'resign', payload: { stone: 'BLACK' } })).toBeNull();
     expect(parseBoardOp({ seq: 1, actor_id: 'u1', kind: 'play', payload: null })).toBeNull();
+  });
+
+  it('broadcast 페이로드의 덧붙은 필드(truncated 등)는 무시한다', () => {
+    expect(
+      parseBoardOp({
+        seq: 2,
+        actor_id: 'u1',
+        kind: 'pass',
+        payload: { stone: 'WHITE' },
+        truncated: 3,
+      } as BoardOpRow),
+    ).toEqual({ seq: 2, actorId: 'u1', kind: 'pass', payload: { stone: 'WHITE' } });
+  });
+});
+
+describe('parseBoardOps', () => {
+  it('형식이 틀린 행만 버리고 순서를 유지한다', () => {
+    expect(
+      parseBoardOps([
+        { seq: 1, actor_id: 'u1', kind: 'play', payload: { y: 3, x: 3, stone: 'BLACK' } },
+        { seq: 2, actor_id: 'u1', kind: 'resign', payload: { stone: 'WHITE' } },
+        { seq: 3, actor_id: 'u1', kind: 'play', payload: { y: 4, x: 4, stone: 'BLACK' } },
+      ]),
+    ).toEqual([play(1, 3, 3, 'BLACK'), play(3, 4, 4, 'BLACK')]);
+  });
+
+  it('조회 결과가 없으면 빈 목록이다', () => {
+    expect(parseBoardOps(null)).toEqual([]);
+    expect(parseBoardOps(undefined)).toEqual([]);
+    expect(parseBoardOps([])).toEqual([]);
   });
 });

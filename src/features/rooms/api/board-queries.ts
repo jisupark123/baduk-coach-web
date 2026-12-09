@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { parseBoardOp, type BoardOp } from '@/features/rooms/board/op-types';
+import { BOARD_OP_COLUMNS, parseBoardOps, type BoardOp } from '@/features/rooms/board/op-types';
 import { createClient } from '@/shared/lib/supabase/server';
 
 /**
@@ -15,12 +15,12 @@ export async function getRoomOps(roomId: string): Promise<BoardOp[]> {
 
   const { data, error } = await supabase
     .from('board_ops')
-    .select('seq, actor_id, kind, payload')
+    .select(BOARD_OP_COLUMNS)
     .eq('room_id', roomId)
     .order('seq', { ascending: true });
 
   // 오류를 빈 판으로 뭉개면 수순이 사라진 것처럼 보인다. error.tsx 로 보낸다
   if (error) throw new Error(`수순 조회 실패: ${error.message}`);
 
-  return data?.map(parseBoardOp).filter((op): op is BoardOp => op !== null) ?? [];
+  return parseBoardOps(data);
 }
