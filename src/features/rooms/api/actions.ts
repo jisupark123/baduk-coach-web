@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 
-import { BOARD_SIZES, type BoardSize } from '@/features/rooms/types';
+import { BOARD_SIZES, type BoardSize, DEFAULT_BOARD_SIZE } from '@/features/rooms/types';
 import { createClient } from '@/shared/lib/supabase/server';
 
 /**
@@ -14,7 +14,7 @@ export async function createRoom(formData: FormData) {
   const supabase = await createClient();
 
   const rawSize = Number(formData.get('boardSize'));
-  const boardSize: BoardSize = BOARD_SIZES.includes(rawSize as BoardSize) ? (rawSize as BoardSize) : 19;
+  const boardSize: BoardSize = BOARD_SIZES.includes(rawSize as BoardSize) ? (rawSize as BoardSize) : DEFAULT_BOARD_SIZE;
 
   const { data: roomId, error } = await supabase.rpc('create_room', {
     // 방 제목은 받지 않는다 — 참가자에게 보여 주지 않으므로 RPC 기본값('새 복기실')이 그대로 들어간다

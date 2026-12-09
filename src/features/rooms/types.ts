@@ -9,6 +9,9 @@ export type RoomUploadRequest = Tables<'room_upload_requests'>;
 export const BOARD_SIZES = [19, 13, 9] as const;
 export type BoardSize = (typeof BOARD_SIZES)[number];
 
+/** 방 생성 시 기본 판 크기. 생성 폼의 초기 선택값이자 잘못된 입력이 왔을 때의 대체값이다 */
+export const DEFAULT_BOARD_SIZE: BoardSize = 19;
+
 /** 방당 동시 접속 상한. SQL 의 private.max_room_members() 와 맞춘다. */
 export const MAX_ROOM_MEMBERS = 5;
 

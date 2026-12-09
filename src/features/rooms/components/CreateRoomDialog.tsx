@@ -3,6 +3,7 @@
 import { ArrowRight, Plus } from 'lucide-react';
 
 import { createRoom } from '@/features/rooms/api/actions';
+import { BOARD_SIZES, DEFAULT_BOARD_SIZE } from '@/features/rooms/types';
 import { Button } from '@/shared/components/ui/button';
 import {
   Dialog,
@@ -43,12 +44,14 @@ export function CreateRoomDialog() {
               <select
                 id='boardSize'
                 name='boardSize'
-                defaultValue='19'
+                defaultValue={String(DEFAULT_BOARD_SIZE)}
                 className='h-9 rounded-md border border-border bg-background px-3 text-sm outline-none focus-visible:border-sky-500'
               >
-                <option value='19'>19줄</option>
-                <option value='13'>13줄</option>
-                <option value='9'>9줄</option>
+                {BOARD_SIZES.map((size) => (
+                  <option key={size} value={String(size)}>
+                    {size}줄
+                  </option>
+                ))}
               </select>
             </div>
           </div>
