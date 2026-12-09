@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { canPlay as canPlayBoard } from '@/features/rooms/permissions';
 import { mergeServerState } from '@/features/rooms/realtime/optimistic';
 import { useRoomChannel } from '@/features/rooms/realtime/RoomChannelProvider';
+import { useRoomBroadcast } from '@/features/rooms/realtime/useRoomBroadcast';
 import { useSafeRefresh } from '@/features/rooms/realtime/useSafeRefresh';
 import type { Room } from '@/features/rooms/types';
 import { getSupabase } from '@/shared/lib/supabase/client';
@@ -92,7 +93,7 @@ export function RoomStateProvider({
   myRole: string;
   children: ReactNode;
 }) {
-  const { channel, meId, resyncToken, connection } = useRoomChannel();
+  const { meId, resyncToken, connection } = useRoomChannel();
   const safeRefresh = useSafeRefresh();
   const [room, setRoom] = useState<LiveRoom>(() => toLiveRoom(initialRoom));
 
@@ -172,25 +173,10 @@ export function RoomStateProvider({
     if (room.ownerId !== initialRoom.owner_id) safeRefresh();
   }, [room.ownerId, initialRoom.owner_id, safeRefresh]);
 
-  useEffect(() => {
-    if (!channel) return;
+  // 멤버 변경 — 내가 추방됐거나 방이 사라졌는지 확인한다 (그 경우 syncRoom 이 not-found 로 보낸다)
+  useRoomBroadcast('members', () => void syncRoom());
 
-    // supabase-js 에는 개별 바인딩 해제 API 가 없다. 언마운트 후에는 핸들러를 무력화한다
-    let active = true;
-
-    // 멤버 변경 — 내가 추방됐거나 방이 사라졌는지 확인한다 (그 경우 syncRoom 이 not-found 로 보낸다)
-    channel.on('broadcast', { event: 'members' }, () => {
-      if (active) void syncRoom();
-    });
-
-    channel.on('broadcast', { event: 'room' }, ({ payload }: { payload: LiveRoomRow }) => {
-      if (active) applyServerRoom(toLiveRoom(payload));
-    });
-
-    return () => {
-      active = false;
-    };
-  }, [channel, syncRoom, applyServerRoom]);
+  useRoomBroadcast<LiveRoomRow>('room', (payload) => applyServerRoom(toLiveRoom(payload)));
 
   // 구독 성립 · 탭 복귀 · 네트워크 복구 — 놓친 방 상태를 회수한다
   useEffect(() => {

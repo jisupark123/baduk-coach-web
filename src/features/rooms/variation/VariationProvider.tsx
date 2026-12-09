@@ -14,6 +14,7 @@ import {
 } from '@/features/rooms/board/op-types';
 import { useRoomChannel } from '@/features/rooms/realtime/RoomChannelProvider';
 import { useRoomState } from '@/features/rooms/realtime/RoomStateProvider';
+import { useRoomBroadcast } from '@/features/rooms/realtime/useRoomBroadcast';
 import { SequenceLine } from '@/features/rooms/sequence/line';
 import type { RoomMemberWithProfile } from '@/features/rooms/types';
 import { getSupabase } from '@/shared/lib/supabase/client';
@@ -72,7 +73,7 @@ const VariationContext = createContext<VariationValue | null>(null);
  * 이 Provider 는 IO(Supabase fetch/RPC, broadcast 수신, toast, 사운드, room patch)만 맡는다.
  */
 export function VariationProvider({ members, children }: { members: RoomMemberWithProfile[]; children: ReactNode }) {
-  const { channel, meId, resyncToken } = useRoomChannel();
+  const { meId, resyncToken } = useRoomChannel();
   const { roomId, room, canPlay, patchRoom, writeRoom, syncRoom } = useRoomState();
   const { history, viewIndex: branchIndex } = useBoard();
   const { playStone } = useSound();
@@ -156,47 +157,37 @@ export function VariationProvider({ members, children }: { members: RoomMemberWi
   }, [sessionId, resyncToken, fetchOps, commitOps]);
 
   // ── 분기 op 수신 ──────────────────────────────────────
-  useEffect(() => {
-    if (!channel || !sessionId) return;
-
-    // supabase-js 에는 개별 바인딩 해제 API 가 없다. 세션이 닫히면 핸들러를 무력화한다
-    let active = true;
+  useRoomBroadcast<VariationOpBroadcast>('variation_op', (payload) => {
+    // 세션이 닫혀 있으면 분기 op 을 받지 않는다
+    if (!sessionId) return;
 
     const resync = () => void fetchOps(sessionId).then((next) => commitOps(sessionId, next));
 
-    channel.on('broadcast', { event: 'variation_op' }, ({ payload }: { payload: VariationOpBroadcast }) => {
-      if (!active) return;
+    // 내가 아는 세션이 아니다 — 방 상태부터 따라잡아야 한다
+    if (payload.session_id !== sessionId) {
+      void syncRoom();
 
-      // 내가 아는 세션이 아니다 — 방 상태부터 따라잡아야 한다
-      if (payload.session_id !== sessionId) {
-        void syncRoom();
+      return;
+    }
 
-        return;
-      }
+    const op = parseBoardOp(payload);
 
-      const op = parseBoardOp(payload);
+    if (!op) {
+      resync();
 
-      if (!op) {
-        resync();
+      return;
+    }
 
-        return;
-      }
+    const arrival = branchRef.current.receive(op, payload.truncated);
 
-      const arrival = branchRef.current.receive(op, payload.truncated);
+    if (arrival.kind === 'apply' || arrival.kind === 'truncate') {
+      commitBranch(sessionId, arrival.line);
 
-      if (arrival.kind === 'apply' || arrival.kind === 'truncate') {
-        commitBranch(sessionId, arrival.line);
+      return;
+    }
 
-        return;
-      }
-
-      if (arrival.kind === 'resync') resync();
-    });
-
-    return () => {
-      active = false;
-    };
-  }, [channel, sessionId, fetchOps, commitOps, commitBranch, syncRoom]);
+    if (arrival.kind === 'resync') resync();
+  });
 
   const ringColors = useMemo(() => {
     const colorOf = new Map(members.map((member) => [member.userId, member.color]));

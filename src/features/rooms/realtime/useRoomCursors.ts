@@ -20,6 +20,7 @@ import {
   type CursorState,
 } from '@/features/rooms/realtime/cursor';
 import { useRoomChannel } from '@/features/rooms/realtime/RoomChannelProvider';
+import { useRoomBroadcast } from '@/features/rooms/realtime/useRoomBroadcast';
 
 /** stale 정리 주기(ms). rAF 루프는 커서가 멈추면 쉬므로 정리는 별도 타이머로 돈다 */
 const PRUNE_INTERVAL_MS = 1000;
@@ -170,7 +171,7 @@ export function useCursorBroadcast(stageRef: React.RefObject<HTMLElement | null>
  * ref 콜백으로 연결한다.
  */
 export function useRemoteCursors() {
-  const { channel, onlineIds } = useRoomChannel();
+  const { onlineIds } = useRoomChannel();
 
   const cursorsRef = useRef<Map<string, CursorState>>(new Map());
   const elementsRef = useRef<Map<string, HTMLElement>>(new Map());
@@ -272,43 +273,30 @@ export function useRemoteCursors() {
     return () => observer.disconnect();
   }, [paintAll]);
 
-  useEffect(() => {
-    if (!channel) return;
+  useRoomBroadcast<unknown>(CURSOR_EVENT, (payload) => {
+    const parsed = parseCursorPayload(payload);
 
-    // supabase-js 에는 개별 바인딩 해제 API 가 없다. 언마운트 후에는 핸들러를 무력화한다
-    let active = true;
+    if (!parsed || parsed.samples.length === 0) return;
 
-    channel
-      .on('broadcast', { event: CURSOR_EVENT }, ({ payload }: { payload: unknown }) => {
-        if (!active) return;
+    const { userId, samples } = parsed;
+    const prev = cursorsRef.current.get(userId);
+    const next = applyCursorSamples(prev, samples, performance.now());
 
-        const parsed = parseCursorPayload(payload);
+    if (!next) return;
 
-        if (!parsed || parsed.samples.length === 0) return;
+    cursorsRef.current.set(userId, next);
+    wake();
 
-        const { userId, samples } = parsed;
-        const prev = cursorsRef.current.get(userId);
-        const next = applyCursorSamples(prev, samples, performance.now());
+    if (!prev) setUserIds((ids) => (ids.includes(userId) ? ids : [...ids, userId]));
+  });
 
-        if (!next) return;
+  useRoomBroadcast<CursorLeavePayload>(CURSOR_LEAVE_EVENT, (payload) => {
+    if (typeof payload?.u !== 'string') return;
 
-        cursorsRef.current.set(userId, next);
-        wake();
-
-        if (!prev) setUserIds((ids) => (ids.includes(userId) ? ids : [...ids, userId]));
-      })
-      .on('broadcast', { event: CURSOR_LEAVE_EVENT }, ({ payload }: { payload: CursorLeavePayload }) => {
-        if (!active || typeof payload?.u !== 'string') return;
-
-        cursorsRef.current.delete(payload.u);
-        elementsRef.current.delete(payload.u);
-        setUserIds((ids) => (ids.includes(payload.u) ? ids.filter((id) => id !== payload.u) : ids));
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [channel, wake]);
+    cursorsRef.current.delete(payload.u);
+    elementsRef.current.delete(payload.u);
+    setUserIds((ids) => (ids.includes(payload.u) ? ids.filter((id) => id !== payload.u) : ids));
+  });
 
   // 커서가 하나도 없으면 정리 타이머도 돌리지 않는다
   const hasCursors = userIds.length > 0;

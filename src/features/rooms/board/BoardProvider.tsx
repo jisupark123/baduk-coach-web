@@ -14,6 +14,7 @@ import {
 } from '@/features/rooms/board/op-types';
 import { useRoomChannel } from '@/features/rooms/realtime/RoomChannelProvider';
 import { useRoomState } from '@/features/rooms/realtime/RoomStateProvider';
+import { useRoomBroadcast } from '@/features/rooms/realtime/useRoomBroadcast';
 import { SequenceLine } from '@/features/rooms/sequence/line';
 import { getSupabase } from '@/shared/lib/supabase/client';
 
@@ -68,7 +69,7 @@ export function BoardProvider({
   initialOps: BoardOp[];
   children: ReactNode;
 }) {
-  const { channel, meId, resyncToken } = useRoomChannel();
+  const { meId, resyncToken } = useRoomChannel();
   const { roomId, room, canPlay, writeRoom, syncRoom } = useRoomState();
   const { playStone } = useSound();
 
@@ -129,51 +130,37 @@ export function BoardProvider({
   }, [resyncToken, syncFromDb]);
 
   // ── op 수신 ────────────────────────────────────────────
-  useEffect(() => {
-    if (!channel) return;
+  useRoomBroadcast<OpBroadcast>('op', (payload) => {
+    const op = parseBoardOp(payload);
 
-    let active = true;
+    if (!op) {
+      void syncFromDb();
 
-    channel.on('broadcast', { event: 'op' }, ({ payload }: { payload: OpBroadcast }) => {
-      if (!active) return;
+      return;
+    }
 
-      const op = parseBoardOp(payload);
+    const arrival = lineRef.current.receive(op, payload.truncated);
 
-      if (!op) {
-        void syncFromDb();
-
-        return;
+    if (arrival.kind === 'apply' || arrival.kind === 'truncate') {
+      // 절단은 남의 수순을 말없이 지운다. 지운 사람 말고 나머지에게 알린다
+      if (arrival.kind === 'truncate' && payload.actor_id !== meId) {
+        toast.warning(`${op.seq - 1}수 이후의 수순이 새 착수로 대체되었습니다.`);
       }
 
-      const arrival = lineRef.current.receive(op, payload.truncated);
+      commitLine(arrival.line);
 
-      if (arrival.kind === 'apply' || arrival.kind === 'truncate') {
-        // 절단은 남의 수순을 말없이 지운다. 지운 사람 말고 나머지에게 알린다
-        if (arrival.kind === 'truncate' && payload.actor_id !== meId) {
-          toast.warning(`${op.seq - 1}수 이후의 수순이 새 착수로 대체되었습니다.`);
-        }
+      return;
+    }
 
-        commitLine(arrival.line);
+    if (arrival.kind === 'resync') void syncFromDb();
+  });
 
-        return;
-      }
+  // 새 SGF 적재 — 수순이 통째로 갈렸다. 이어붙이기로는 따라올 수 없으니 전부 다시 읽는다
+  useRoomBroadcast<{ actor_id: string }>('board_reset', (payload) => {
+    void Promise.all([syncFromDb(), syncRoom()]);
 
-      if (arrival.kind === 'resync') void syncFromDb();
-    });
-
-    // 새 SGF 적재 — 수순이 통째로 갈렸다. 이어붙이기로는 따라올 수 없으니 전부 다시 읽는다
-    channel.on('broadcast', { event: 'board_reset' }, ({ payload }: { payload: { actor_id: string } }) => {
-      if (!active) return;
-
-      void Promise.all([syncFromDb(), syncRoom()]);
-
-      if (payload.actor_id !== meId) toast.info('새 기보를 불러왔습니다.');
-    });
-
-    return () => {
-      active = false;
-    };
-  }, [channel, meId, commitLine, syncFromDb, syncRoom]);
+    if (payload.actor_id !== meId) toast.info('새 기보를 불러왔습니다.');
+  });
 
   // ── 착수 ──────────────────────────────────────────────
   const commitMove = useCallback(
