@@ -1,9 +1,6 @@
 import type { Tables } from '@/shared/lib/supabase/database.types';
 
 export type Room = Tables<'rooms'>;
-export type RoomMember = Tables<'room_members'>;
-export type RoomInvite = Tables<'room_invites'>;
-export type RoomUploadRequest = Tables<'room_upload_requests'>;
 
 /** 선택 가능한 판 크기 */
 export const BOARD_SIZES = [19, 13, 9] as const;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { canManageRoom, canPlay, type PermissionContext } from '@/features/rooms/permissions';
+import { canPlay, type PermissionContext } from '@/features/rooms/permissions';
 
 describe('canPlay — 역할 × 잠금 × 방장 조합', () => {
   // [role, locked, isOwner, 기대값]
@@ -21,16 +21,5 @@ describe('canPlay — 역할 × 잠금 × 방장 조합', () => {
 
   it.each(cases)('role=%s locked=%s isOwner=%s → %s', (role, locked, isOwner, expected) => {
     expect(canPlay({ role, locked, isOwner })).toBe(expected);
-  });
-});
-
-describe('canManageRoom', () => {
-  it('방장만 방을 관리한다', () => {
-    expect(canManageRoom({ role: 'editor', locked: false, isOwner: true })).toBe(true);
-    expect(canManageRoom({ role: 'editor', locked: false, isOwner: false })).toBe(false);
-  });
-
-  it('잠금 상태와 무관하다', () => {
-    expect(canManageRoom({ role: 'viewer', locked: true, isOwner: true })).toBe(true);
   });
 });

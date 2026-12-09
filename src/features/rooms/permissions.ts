@@ -21,13 +21,3 @@ export function canPlay({ locked, isOwner, role }: PermissionContext): boolean {
 
   return !locked || isOwner;
 }
-
-/** SGF 업로드 요청을 보낼 수 있는가. 잠금 중에는 방장만. */
-export function canRequestUpload(context: PermissionContext): boolean {
-  return canPlay(context);
-}
-
-/** 잠금 토글 · 초대 링크 재발급 · 위임 · 추방 — 방장 전용 */
-export function canManageRoom({ isOwner }: PermissionContext): boolean {
-  return isOwner;
-}
