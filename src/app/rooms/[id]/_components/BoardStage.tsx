@@ -20,6 +20,27 @@ import { useCanHover } from '@/shared/hooks/use-can-hover';
 import { cn } from '@/shared/utils/css';
 
 /**
+ * 판 상태(놓아보기 · 보기 전용)별 테두리 · 배지 모양. 기본 착수 상태는 둘 다 없다.
+ * 클래스는 완성된 리터럴로 둔다 — 문자열을 이어 붙이면 Tailwind 가 클래스를 찾지 못한다.
+ */
+const BOARD_MODE_STYLE = {
+  branching: {
+    borderClassName: 'border-red-500',
+    badgeClassName:
+      'pointer-events-none absolute bottom-full left-0 flex h-5 items-center gap-1 rounded-t bg-red-500 px-2 text-xs font-medium text-white',
+    icon: GitBranch,
+    label: '놓아보기 중',
+  },
+  viewOnly: {
+    borderClassName: 'border-zinc-500',
+    badgeClassName:
+      'pointer-events-none absolute bottom-full left-0 flex h-5 items-center gap-1 rounded-t bg-zinc-500 px-2 text-xs font-medium text-white',
+    icon: Eye,
+    label: '보기 전용',
+  },
+} as const;
+
+/**
  * 반상. 커서 좌표계의 기준이자 SGF 드롭 영역이다.
  *
  * 판은 기본이 착수다. 클릭 한 번의 의미가 달라지는 두 상태 — 보기 전용(넘기기) · 놓아보기(분기 착수) —
@@ -80,6 +101,7 @@ export function BoardStage({ members }: { members: RoomMemberWithProfile[] }) {
   // 보기 전용 = 착수 토글(edit_mode)이 꺼진 상태. 참고도가 열리면 판 클릭은 토글과 무관하게 분기 착수다
   const viewOnly = !branching && !room.editMode;
   const editing = branching ? canPlay : room.editMode && canPlay;
+  const modeStyle = branching ? BOARD_MODE_STYLE.branching : viewOnly ? BOARD_MODE_STYLE.viewOnly : null;
 
   // 내 커서도 다른 참가자에게 보이는 것과 같은 모양 · 색으로 그린다 (닉네임 레이블은 없다)
   const myColor = members.find((member) => member.userId === meId)?.color;
@@ -154,31 +176,18 @@ export function BoardStage({ members }: { members: RoomMemberWithProfile[] }) {
         <CursorOverlay members={members} />
       </div>
 
-      {/* 판 상태 테두리 — 판 모서리처럼 각지게, 판 바로 바깥을 두르고 위 레이어에 그려 판에 가려지지 않게 한다.
-          참고도는 관람자에게도 알려야 한다 — 지금 보이는 반상이 공식 기보가 아니다 */}
-      {(branching || viewOnly) && (
-        <div
-          aria-hidden
-          className={cn(
-            'pointer-events-none absolute inset-0 border-2',
-            branching ? 'border-red-500' : 'border-zinc-500',
-          )}
-        />
-      )}
+      {modeStyle && (
+        <>
+          {/* 판 상태 테두리 — 판 모서리처럼 각지게, 판 바로 바깥을 두르고 위 레이어에 그려 판에 가려지지 않게 한다.
+              참고도는 관람자에게도 알려야 한다 — 지금 보이는 반상이 공식 기보가 아니다 */}
+          <div aria-hidden className={cn('pointer-events-none absolute inset-0 border-2', modeStyle.borderClassName)} />
 
-      {/* 배지는 판을 가리지 않게 테두리 왼쪽 위 바깥(판 바로 위)에 탭처럼 붙인다 */}
-      {branching ? (
-        <span className='pointer-events-none absolute bottom-full left-0 flex h-5 items-center gap-1 rounded-t bg-red-500 px-2 text-xs font-medium text-white'>
-          <GitBranch className='size-3' />
-          놓아보기 중
-        </span>
-      ) : (
-        viewOnly && (
-          <span className='pointer-events-none absolute bottom-full left-0 flex h-5 items-center gap-1 rounded-t bg-zinc-500 px-2 text-xs font-medium text-white'>
-            <Eye className='size-3' />
-            보기 전용
+          {/* 배지는 판을 가리지 않게 테두리 왼쪽 위 바깥(판 바로 위)에 탭처럼 붙인다 */}
+          <span className={modeStyle.badgeClassName}>
+            <modeStyle.icon className='size-3' />
+            {modeStyle.label}
           </span>
-        )
+        </>
       )}
 
       {isDragOver && (
