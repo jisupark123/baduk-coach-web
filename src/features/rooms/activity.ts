@@ -8,7 +8,15 @@
 export const ROOM_IDLE_TTL_MS = 10 * 60_000;
 
 /**
- * 신호 간격. 유휴 판정 시간보다 충분히 짧아야 새로고침 · 잠깐의 끊김 · 백그라운드 탭 타이머 지연
+ * 멤버 유예 시간. 한 멤버의 신호가 이 시간 이상 끊기면 pg_cron 이 그 멤버를 방에서 내보낸다 — 방장이면 먼저
+ * 남은 멤버에게 방장을 넘긴다 (supabase/migrations/20261209180000_room_member_expiry.sql).
+ * 그 안에서는 새로고침 · 잠깐의 끊김 뒤에도 승인 없이 다시 들어온다.
+ * 서버 `private.member_grace()` 와 같은 값이어야 한다 — activity.spec.ts 가 마이그레이션과 대조한다
+ */
+export const MEMBER_GRACE_MS = 5 * 60_000;
+
+/**
+ * 신호 간격. 유휴 판정 시간 · 멤버 유예 시간보다 충분히 짧아야 새로고침 · 잠깐의 끊김 · 백그라운드 탭 타이머 지연
  * (Chrome 은 숨은 탭의 타이머를 분당 1회까지 늦춘다)을 견딘다.
  */
 export const ROOM_TOUCH_MS = 60_000;

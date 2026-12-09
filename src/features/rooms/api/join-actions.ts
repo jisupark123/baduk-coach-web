@@ -23,6 +23,22 @@ export async function requestJoin(token: string) {
 }
 
 /**
+ * 방 ID 로 재입장 요청. 자리를 오래 비워 내보내진 사람만 쓸 수 있다 (`request_room_rejoin`).
+ * 초대 링크는 방장만 볼 수 있어, 내보내진 사람은 링크 없이 방 화면에서 바로 요청한다.
+ */
+export async function requestRejoin(roomId: string) {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase.rpc('request_room_rejoin', { p_room_id: roomId });
+
+  if (error) return { ok: false as const, error: error.message };
+
+  const result = data as { status: 'joined' | 'pending'; room_id: string };
+
+  return { ok: true as const, ...result };
+}
+
+/**
  * 내 입장 요청의 현재 상태.
  * 요청자는 아직 멤버가 아니라 방 채널을 구독할 수 없으므로 대기 화면이 이 값을 폴링한다.
  */

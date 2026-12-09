@@ -75,6 +75,34 @@ export async function getRoomDetail(roomId: string): Promise<RoomDetail | null> 
   };
 }
 
+/**
+ * 멤버가 아닌 내가 이 방에 다시 들어올 수 있는 상태인가.
+ * 신호가 멤버 유예 시간 이상 끊겨 내보내진 사람만 해당한다 (`private.expire_idle_members`).
+ * `expired` = 재입장을 요청할 수 있다 · `pending` = 이미 요청해 방장 승인을 기다린다 · `null` = 해당 없음
+ */
+export async function getRoomReentry(roomId: string): Promise<'expired' | 'pending' | null> {
+  const user = await getCurrentUser();
+
+  if (!user) return null;
+
+  const supabase = await createClient();
+
+  const { data: expired, error } = await supabase.rpc('is_expired_room_member', { p_room_id: roomId });
+
+  // 잘못된 방 ID(uuid 아님) · 일시적 실패 모두 not-found 로 넘긴다
+  if (error || !expired) return null;
+
+  const { data: pending } = await supabase
+    .from('room_join_requests')
+    .select('id')
+    .eq('room_id', roomId)
+    .eq('user_id', user.id)
+    .eq('status', 'pending')
+    .maybeSingle();
+
+  return pending ? 'pending' : 'expired';
+}
+
 /** 방장이 처리해야 할 대기 중인 입장 요청 목록 (오래된 순) */
 export async function getPendingJoinRequests(roomId: string): Promise<PendingJoinRequest[]> {
   const supabase = await createClient();

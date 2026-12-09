@@ -371,18 +371,16 @@ export type Database = {
         Returns: string;
       };
       approve_join_request: { Args: { p_request_id: string }; Returns: boolean };
-      claim_room_ownership: {
-        Args: { p_old_owner: string; p_room_id: string };
-        Returns: boolean;
-      };
       enter_variation: { Args: { p_room_id: string }; Returns: string };
       exit_variation: { Args: { p_room_id: string }; Returns: undefined };
+      is_expired_room_member: { Args: { p_room_id: string }; Returns: boolean };
       join_room_by_invite: { Args: { p_token: string }; Returns: Json };
       leave_room: {
         Args: { p_new_owner?: string; p_room_id: string };
         Returns: string;
       };
       reject_join_request: { Args: { p_request_id: string }; Returns: boolean };
+      request_room_rejoin: { Args: { p_room_id: string }; Returns: Json };
       load_sgf_game: {
         Args: {
           p_meta: Json;
@@ -417,7 +415,6 @@ export type Database = {
       };
       room_topic: { Args: { p_room_id: string }; Returns: string };
       touch_room: { Args: { p_room_id: string }; Returns: boolean };
-      touch_room_owner: { Args: { p_room_id: string }; Returns: boolean };
       transfer_room_ownership: {
         Args: { p_new_owner: string; p_room_id: string };
         Returns: boolean;

@@ -13,7 +13,13 @@ import { Button } from '@/shared/components/ui/button';
 // 승인 여부는 자기 요청 행을 폴링해서 확인한다.
 const POLL_INTERVAL_MS = 3000;
 
-export function JoinWaiting({ roomId }: { roomId: string }) {
+type JoinWaitingProps = {
+  roomId: string;
+  /** 승인됐을 때 할 일. 기본은 방으로 이동 — 이미 방 URL 에 있는 화면(재입장 요청)은 직접 다시 받는다 */
+  onJoined?: () => void;
+};
+
+export function JoinWaiting({ roomId, onJoined }: JoinWaitingProps) {
   const router = useRouter();
   const [status, setStatus] = useState<JoinRequestStatus | 'joined' | null>('pending');
 
@@ -28,14 +34,17 @@ export function JoinWaiting({ roomId }: { roomId: string }) {
       setStatus(next);
 
       // 승인되면 멤버로 등록되므로 방으로 들어갈 수 있다
-      if (next === 'joined' || next === 'approved') router.replace(`/rooms/${roomId}`);
+      if (next === 'joined' || next === 'approved') {
+        if (onJoined) onJoined();
+        else router.replace(`/rooms/${roomId}`);
+      }
     }, POLL_INTERVAL_MS);
 
     return () => {
       cancelled = true;
       clearInterval(timer);
     };
-  }, [roomId, router]);
+  }, [roomId, router, onJoined]);
 
   if (status === 'rejected') {
     return (

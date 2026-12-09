@@ -79,3 +79,30 @@ export function runCleanup(options: { roomId: string; ageMinutes: number } | nul
   // psql -c 의 여러 문장은 한 트랜잭션으로 실행된다
   return Number(sql(`${age}select private.cleanup_idle_rooms()`).split('\n').at(-1));
 }
+
+export function memberCount(roomId: string): number {
+  return Number(sql(`select count(*) from public.room_members where room_id = ${roomLiteral(roomId)}`));
+}
+
+/**
+ * pg_cron 이 1분마다 하는 멤버 정리를 지금 한 번 돌린다. 내보낸 멤버 수를 돌려준다.
+ * 같은 트랜잭션에서 그 방의 방장(`owner`) 또는 방장이 아닌 멤버(`others`)의 마지막 활동을 `ageMinutes`분 전으로
+ * 먼저 돌린다 — 화면이 열려 있는 멤버여도 두 문장 사이에 신호가 끼어들어 활동 시각을 되돌리지 못한다.
+ */
+export function runMemberExpiry({
+  roomId,
+  who,
+  ageMinutes,
+}: {
+  roomId: string;
+  who: 'owner' | 'others';
+  ageMinutes: number;
+}): number {
+  const room = roomLiteral(roomId);
+  const age =
+    `update private.room_member_activity a set last_seen_at = now() - interval '${Math.trunc(ageMinutes)} minutes' ` +
+    `from public.rooms r where r.id = ${room} and a.room_id = r.id and a.user_id ${who === 'owner' ? '=' : '<>'} r.owner_id`;
+
+  // psql -c 의 여러 문장은 한 트랜잭션으로 실행된다
+  return Number(sql(`${age}; select private.expire_idle_members()`).split('\n').at(-1));
+}

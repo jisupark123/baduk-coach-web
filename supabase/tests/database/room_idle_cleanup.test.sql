@@ -1,12 +1,12 @@
 -- 방치된 방 정리 (20261209150000_room_idle_cleanup.sql)
---   판정: 활동 신호(touch_room · touch_room_owner · 방 생성)가 기록되는가, 신호가 room_idle_ttl 이상 끊긴 방만
+--   판정: 활동 신호(touch_room · 방 생성)가 기록되는가, 신호가 room_idle_ttl 이상 끊긴 방만
 --   지워지고 하위 데이터가 함께 사라지는가, 권한이 막혀 있는가.
 --   실행: pnpm test:db (트랜잭션 안에서 돌고 끝나면 롤백된다)
 begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(31);
+select plan(29);
 
 -- ─────────────────────────────────────────────
 -- 준비 : 사용자 · 로그인 흉내
@@ -130,20 +130,8 @@ select isnt_empty(
 );
 
 -- ─────────────────────────────────────────────
--- 4. touch_room_owner 도 활동으로 센다
--- ─────────────────────────────────────────────
-select pg_temp.age_room((select c from t_rooms), interval '5 minutes');
-select pg_temp.login('00000000-0000-0000-0000-0000000000a1');
-select is(public.touch_room_owner((select c from t_rooms)), true, '방장의 touch_room_owner 는 true');
-reset role;
-select ok(
-  (select last_active_at > now() - interval '5 seconds' from private.room_activity where room_id = (select c from t_rooms)),
-  '방장 heartbeat 도 활동 시각을 갱신한다'
-);
-
--- ─────────────────────────────────────────────
--- 5. cleanup_idle_rooms
---   a : 11분 유휴 → 삭제 (멤버 · 초대 · heartbeat · 활동 행 cascade 확인)
+-- 4. cleanup_idle_rooms
+--   a : 11분 유휴 → 삭제 (멤버 · 초대 · 멤버 활동 · 활동 행 cascade 확인)
 --   b : 9분 유휴  → 유지
 --   c : 활동 행 없음 + 오래전 생성 → 삭제
 --   d : 활동 행 없음 + 방금 생성   → 유지
@@ -177,9 +165,9 @@ select is(pg_temp.room_exists((select d from t_rooms2)), true, '활동 행이 �
 select is_empty(
   $$select 1 from public.room_members where room_id = (select a from t_rooms)
     union all select 1 from public.room_invites where room_id = (select a from t_rooms)
-    union all select 1 from private.room_owner_heartbeats where room_id = (select a from t_rooms)
+    union all select 1 from private.room_member_activity where room_id = (select a from t_rooms)
     union all select 1 from private.room_activity where room_id = (select a from t_rooms)$$,
-  '지운 방의 멤버 · 초대 · heartbeat · 활동 행이 함께 사라진다'
+  '지운 방의 멤버 · 초대 · 멤버 활동 · 활동 행이 함께 사라진다'
 );
 
 select is(private.cleanup_idle_rooms(), 0, '지울 방이 없으면 0');
@@ -192,7 +180,7 @@ select is(pg_temp.room_exists((select b from t_rooms)), false, '가장 오래 �
 select is(pg_temp.room_exists((select d from t_rooms2)), true,  '한도를 넘는 방은 다음 실행으로 미룬다');
 
 -- ─────────────────────────────────────────────
--- 6. 권한
+-- 5. 권한
 -- ─────────────────────────────────────────────
 select pg_temp.login('00000000-0000-0000-0000-0000000000a1');
 select throws_ok(

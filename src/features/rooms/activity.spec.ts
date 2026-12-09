@@ -2,12 +2,12 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ROOM_IDLE_TTL_MS, ROOM_TOUCH_MS, startRoomTouch } from '@/features/rooms/activity';
+import { MEMBER_GRACE_MS, ROOM_IDLE_TTL_MS, ROOM_TOUCH_MS, startRoomTouch } from '@/features/rooms/activity';
 
 const MIGRATIONS_DIR = join(process.cwd(), 'supabase/migrations');
 
-/** 가장 마지막에 private.room_idle_ttl() 을 정의한 마이그레이션의 interval 값(ms) */
-function serverIdleTtlMs(): number {
+/** 가장 마지막에 private.<name>() 을 정의한 마이그레이션의 interval 값(ms) */
+function serverIntervalMs(name: string): number {
   const files = readdirSync(MIGRATIONS_DIR)
     .filter((file) => file.endsWith('.sql'))
     .sort();
@@ -16,7 +16,9 @@ function serverIdleTtlMs(): number {
 
   for (const file of files) {
     const sql = readFileSync(join(MIGRATIONS_DIR, file), 'utf8');
-    const match = sql.match(/function private\.room_idle_ttl\(\)[\s\S]*?interval '(\d+) (second|minute|hour)s?'/);
+    const match = sql.match(
+      new RegExp(`function private\\.${name}\\(\\)[\\s\\S]*?interval '(\\d+) (second|minute|hour)s?'`),
+    );
 
     if (!match) continue;
 
@@ -25,14 +27,26 @@ function serverIdleTtlMs(): number {
     ttl = Number(match[1]) * unit;
   }
 
-  if (ttl === null) throw new Error('private.room_idle_ttl() 정의를 찾지 못했습니다.');
+  if (ttl === null) throw new Error(`private.${name}() 정의를 찾지 못했습니다.`);
 
   return ttl;
 }
 
 describe('방 활동 신호 상수', () => {
   it('클라이언트 유휴 판정 시간이 서버 private.room_idle_ttl() 과 같다', () => {
-    expect(ROOM_IDLE_TTL_MS).toBe(serverIdleTtlMs());
+    expect(ROOM_IDLE_TTL_MS).toBe(serverIntervalMs('room_idle_ttl'));
+  });
+
+  it('클라이언트 멤버 유예 시간이 서버 private.member_grace() 와 같다', () => {
+    expect(MEMBER_GRACE_MS).toBe(serverIntervalMs('member_grace'));
+  });
+
+  it('신호 간격이 멤버 유예 시간보다 충분히 짧다 — 신호를 여러 번 놓쳐도 방에서 내보내지지 않는다', () => {
+    expect(ROOM_TOUCH_MS * 5).toBeLessThanOrEqual(MEMBER_GRACE_MS);
+  });
+
+  it('멤버 유예 시간이 유휴 판정 시간보다 짧다 — 떠난 참가자가 방이 지워지기 전에 정리된다', () => {
+    expect(MEMBER_GRACE_MS).toBeLessThan(ROOM_IDLE_TTL_MS);
   });
 
   it('신호 간격이 유휴 판정 시간보다 충분히 짧다 — 신호를 여러 번 놓쳐도 방이 지워지지 않는다', () => {
