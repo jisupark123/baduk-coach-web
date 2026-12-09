@@ -295,6 +295,13 @@ function stackResources() {
   return found;
 }
 
+/** 브랜치 이름이나 경로(상대 경로는 현재 위치 기준)로 worktree 를 찾는다. 없으면 undefined. */
+function matchWorktree(worktrees, key) {
+  const path = isAbsolute(key) ? key : resolve(key);
+
+  return worktrees.find((wt) => wt.branch === key || wt.path === path);
+}
+
 function findWorktree(key) {
   const [main, ...others] = listWorktrees();
 
@@ -307,8 +314,7 @@ function findWorktree(key) {
     return { main, target };
   }
 
-  const path = isAbsolute(key) ? key : resolve(key);
-  const target = others.find((wt) => wt.branch === key || wt.path === path);
+  const target = matchWorktree(others, key);
 
   if (!target) fail(`worktree 를 찾을 수 없습니다: ${key} (메인 worktree 는 대상이 아닙니다)`);
 
@@ -445,8 +451,7 @@ function cmdRemove(positional, flags) {
   if (!key) fail('브랜치 이름이나 경로가 필요합니다: pnpm wt rm <branch|경로>');
 
   const [main, ...others] = listWorktrees();
-  const path = isAbsolute(key) ? key : resolve(key);
-  const target = others.find((wt) => wt.branch === key || wt.path === path);
+  const target = matchWorktree(others, key);
 
   if (!target) fail(`worktree 를 찾을 수 없습니다: ${key} (메인 worktree 는 지울 수 없습니다)`);
 
