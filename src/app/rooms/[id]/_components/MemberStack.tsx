@@ -18,7 +18,7 @@ function MemberAvatar({ member, online }: { member: RoomMemberWithProfile; onlin
     // 테두리 색이 곧 이 사람의 커서·변화도 돌 링 색이다 (room_members.color 단일 출처)
     <Avatar
       size='sm'
-      className={cn('cursor-pointer ring-2', !online && 'opacity-40 grayscale')}
+      className={cn('ring-2', !online && 'opacity-40 grayscale')}
       style={{ '--tw-ring-color': member.color } as React.CSSProperties}
     >
       {member.avatarUrl && <AvatarImage src={member.avatarUrl} alt={member.nickname} />}
@@ -40,8 +40,9 @@ export function MemberStack({ members, meId }: { members: RoomMemberWithProfile[
     <div className='flex items-center -space-x-2'>
       {visible.map((member) => (
         <Popover key={member.userId}>
+          {/* 눌러서 정보를 볼 수 있지만 커서는 바꾸지 않는다 */}
           <PopoverTrigger asChild>
-            <button type='button' className='rounded-full'>
+            <button type='button' className='cursor-default rounded-full'>
               <MemberAvatar member={member} online={onlineIds.has(member.userId)} />
             </button>
           </PopoverTrigger>
@@ -64,7 +65,7 @@ export function MemberStack({ members, meId }: { members: RoomMemberWithProfile[
           <PopoverTrigger asChild>
             <button
               type='button'
-              className='flex size-6 items-center justify-center rounded-full bg-muted text-xs text-foreground'
+              className='flex size-6 cursor-default items-center justify-center rounded-full bg-muted text-xs text-foreground'
             >
               +{hidden.length}
             </button>

@@ -6,7 +6,7 @@ test('QA 로그인한 회원이 홈에서 복기실을 만들면 방 화면으�
   // room fixture 가 홈 → 새 복기실 다이얼로그 → 방 화면까지 확인했다. 방장 표시와 초대 링크는 방장에게만 보인다
   expect(room.id).not.toBe('');
   await expect(page.getByText('방장', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: '링크 복사' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '초대 링크 복사' })).toBeVisible();
   await expect(page.getByTestId('board-stage').locator('canvas')).toBeVisible();
 });
 

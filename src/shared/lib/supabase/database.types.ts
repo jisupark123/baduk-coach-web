@@ -299,6 +299,30 @@ export type Database = {
         };
         Relationships: [];
       };
+      user_board_preferences: {
+        Row: {
+          main_sequence_numbers: boolean;
+          updated_at: string;
+          user_id: string;
+          variation_actor_colors: boolean;
+          variation_sequence_numbers: boolean;
+        };
+        Insert: {
+          main_sequence_numbers?: boolean;
+          updated_at?: string;
+          user_id: string;
+          variation_actor_colors?: boolean;
+          variation_sequence_numbers?: boolean;
+        };
+        Update: {
+          main_sequence_numbers?: boolean;
+          updated_at?: string;
+          user_id?: string;
+          variation_actor_colors?: boolean;
+          variation_sequence_numbers?: boolean;
+        };
+        Relationships: [];
+      };
       variation_ops: {
         Row: {
           actor_id: string;

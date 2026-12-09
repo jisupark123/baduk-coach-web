@@ -1,7 +1,6 @@
 'use client';
 
 import { BoardModeTools } from '@/app/rooms/[id]/_components/BoardModeTools';
-import { BoardTools } from '@/app/rooms/[id]/_components/BoardTools';
 import { JoinRequests } from '@/app/rooms/[id]/_components/JoinRequests';
 import { MemberStack } from '@/app/rooms/[id]/_components/MemberStack';
 import { RoomSettings } from '@/app/rooms/[id]/_components/RoomSettings';
@@ -20,7 +19,7 @@ type RoomSidebarProps = {
 /**
  * 복기방 오른쪽 고정 사이드바.
  *
- * 제목 · 잠금 · 방장은 서버 props 가 아니라 `useRoomState` 에서 읽는다.
+ * 잠금 · 방장은 서버 props 가 아니라 `useRoomState` 에서 읽는다.
  * 방장이 잠그거나 위임하면 새로고침 없이 바로 반영되어야 한다.
  */
 export function RoomSidebar({ members, inviteToken, joinRequests }: RoomSidebarProps) {
@@ -28,26 +27,22 @@ export function RoomSidebar({ members, inviteToken, joinRequests }: RoomSidebarP
 
   return (
     <aside className='flex min-h-0 w-full flex-1 flex-col overflow-y-auto'>
-      {/* 참가자 아바타 줄. 오른쪽 여백은 위에 떠 있는 사이드바 토글 버튼 자리다 (모바일 세로에서는 토글이 없다) */}
-      <div className='flex h-16 shrink-0 items-center border-b border-border pl-4 md:pr-14 landscape:pr-14'>
-        <MemberStack members={members} meId={meId} />
-      </div>
+      {/* 판 조작 묶음은 위에, 방 설정 · 참가자 관리는 아래에 붙인다. 내용이 넘쳐 둘이 맞닿으면 위 묶음의 마지막
+          구분선과 방 설정의 위 구분선이 겹치도록 1px 당긴다 */}
+      <div className='-mb-px flex flex-1 flex-col'>
+        {/* 참가자 아바타 줄. 오른쪽 여백은 위에 떠 있는 사이드바 토글 버튼 자리다 (모바일 세로에서는 토글이 없다) */}
+        <div className='flex h-16 shrink-0 items-center border-b border-border pl-4 md:pr-14 landscape:pr-14'>
+          <MemberStack members={members} meId={meId} />
+        </div>
 
-      <div className='border-b border-border px-4 py-3'>
-        <h1 className='truncate text-sm font-medium' title={room.title}>
-          {room.title}
-        </h1>
-      </div>
+        <JoinRequests roomId={roomId} requests={joinRequests} />
 
-      <JoinRequests roomId={roomId} requests={joinRequests} />
+        <BoardModeTools />
 
-      <BoardModeTools members={members} />
-
-      <BoardTools />
-
-      {/* 모바일 세로는 반상 바로 아래에서 수순을 넘길 수 있게 맨 위로 올린다 */}
-      <div className='order-first md:order-none landscape:order-none'>
-        <SequenceControls />
+        {/* 모바일 세로는 반상 바로 아래에서 수순을 넘길 수 있게 맨 위로 올린다 */}
+        <div className='order-first md:order-none landscape:order-none'>
+          <SequenceControls />
+        </div>
       </div>
 
       <RoomSettings

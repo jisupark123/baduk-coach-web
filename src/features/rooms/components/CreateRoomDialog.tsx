@@ -13,7 +13,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/shared/components/ui/dialog';
-import { Input } from '@/shared/components/ui/input';
 
 /**
  * 복기실 생성.
@@ -37,13 +36,6 @@ export function CreateRoomDialog() {
           </DialogHeader>
 
           <div className='flex flex-col gap-4'>
-            <div className='flex flex-col gap-2'>
-              <label htmlFor='title' className='text-xs tracking-tight text-muted-foreground uppercase'>
-                이름
-              </label>
-              <Input id='title' name='title' maxLength={40} placeholder='비워두면 “새 복기실”' />
-            </div>
-
             <div className='flex flex-col gap-2'>
               <label htmlFor='boardSize' className='text-xs tracking-tight text-muted-foreground uppercase'>
                 판 크기

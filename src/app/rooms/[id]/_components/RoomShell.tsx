@@ -24,8 +24,8 @@ export function RoomShell({ board, hint, sidebar }: { board: ReactNode; hint: Re
 
   return (
     <div className='relative flex h-svh flex-col overflow-hidden bg-background text-foreground md:flex-row landscape:flex-row'>
-      {/* 반상. 판 전체가 SGF 드롭 영역이기도 하다 */}
-      <main className='flex shrink-0 flex-col items-center justify-center gap-2 p-4 md:min-w-0 md:flex-1 md:p-8 landscape:min-w-0 landscape:flex-1'>
+      {/* 반상. 판 전체가 SGF 드롭 영역이기도 하다. 판을 최대한 키우려고 바깥 여백은 p-2 만 둔다 (BoardStage 의 max-w 계산과 맞물린다) */}
+      <main className='flex shrink-0 flex-col items-center justify-center gap-1 p-2 md:min-w-0 md:flex-1 landscape:min-w-0 landscape:flex-1'>
         {board}
         {hint}
       </main>

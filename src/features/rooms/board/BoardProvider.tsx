@@ -185,11 +185,8 @@ export function BoardProvider({
       const previous = lineRef.current;
       const result = previous.play(coord, meId);
 
-      if (!result) {
-        toast.error('둘 수 없는 자리입니다.');
-
-        return;
-      }
+      // 둘 수 없는 자리(착수금지 · 패 · 이미 돌이 있음)는 조용히 무시한다 — 판에 아무 일도 없는 것으로 충분하다
+      if (!result) return;
 
       // 2) 낙관적 렌더 — 서버 응답을 기다리지 않고 돌부터 보인다
       commitLine(result.line);

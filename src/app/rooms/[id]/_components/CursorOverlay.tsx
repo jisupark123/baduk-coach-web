@@ -2,6 +2,7 @@
 
 import { MousePointer2 } from 'lucide-react';
 
+import { POINTER_SIZE, POINTER_TIP } from '@/features/rooms/realtime/cursor-icon';
 import { useRemoteCursors } from '@/features/rooms/realtime/useRoomCursors';
 import type { RoomMemberWithProfile } from '@/features/rooms/types';
 
@@ -33,8 +34,9 @@ export function CursorOverlay({ members }: { members: RoomMemberWithProfile[] })
             ref={(el) => register(userId, el)}
             className='absolute top-0 left-0 z-50 will-change-transform'
           >
-            <div className='-translate-x-0.5 -translate-y-0.5' style={{ color: member.color }}>
-              <MousePointer2 className='size-5' fill='currentColor' stroke='white' strokeWidth={1} />
+            {/* 화살표 끝을 좌표에 맞춘다. 내 커서의 hotspot 과 같은 값이어야 상대 화면에서 어긋나 보이지 않는다 */}
+            <div style={{ color: member.color, translate: `-${POINTER_TIP}px -${POINTER_TIP}px` }}>
+              <MousePointer2 size={POINTER_SIZE} fill='currentColor' stroke='white' strokeWidth={1} />
               <span
                 className='absolute top-4 left-4 rounded px-1.5 py-0.5 text-xs whitespace-nowrap text-white shadow-sm'
                 style={{ backgroundColor: member.color }}

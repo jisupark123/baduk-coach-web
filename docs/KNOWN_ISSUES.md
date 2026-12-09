@@ -111,7 +111,7 @@
 ## 첫 supabase start 에서 Studio 컨테이너가 mount 오류로 실패한다 — supabase/snippets 폴더가 없다
 
 - **증상**: `failed to start docker container "supabase_studio_...": error while creating mount source path '.../supabase/snippets':
-  chown .../supabase/snippets: permission denied` 로 스택 전체가 내려간다. 다시 실행하면 성공한다.
+chown .../supabase/snippets: permission denied` 로 스택 전체가 내려간다. 다시 실행하면 성공한다.
 - **원인**: Studio 가 `supabase/snippets` 를 마운트하는데, 폴더가 없으면 Docker 가 만들면서 chown 을 시도하다 실패한다
   (macOS Docker Desktop). 폴더 자체는 만들어지므로 두 번째 실행은 통과한다.
 - **해결**: `start()` 가 `supabase start` 전에 폴더를 미리 만든다 (`scripts/dev/stack.mjs`).
@@ -148,3 +148,17 @@
   파이프를 잡고 있어 Playwright 도 끝나지 않는다.
 - **해결**: `playwright.config.ts`의 `webServer.gracefulShutdown`을 SIGTERM 으로 둔다 — dev.mjs 가 신호를 받아 next 그룹을 정리한다.
   남은 고아 프로세스는 다음 `pnpm dev`가 정리한다.
+
+## 실시간 커서가 상대 화면에서 살짝 오른쪽 · 아래로 보인다 — 좌표 기준 상자와 화살표 끝 보정이 어긋났다
+
+- **증상**: 내 마우스 위치가 상대 화면에서 아주 살짝 오른쪽 · 아래에 보인다. 판 크기에 따라 어긋나는 정도가
+  달라 보인다.
+- **원인**: 두 가지가 겹쳤다.
+  - 커서 아이콘(20px)의 화살표 끝은 아이콘 왼쪽 위에서 약 3.45px 지점인데, 원격 커서는 2px 만 당겨 그렸다.
+    약 1.5px 의 고정 오차라 칸이 좁은(작은) 판일수록 크게 느껴진다.
+  - 판을 상태 테두리 두께(2px)만큼 안쪽에 두면서도 커서 좌표는 테두리를 포함한 바깥 상자 기준으로 정규화했다.
+    판 크기가 다른 두 화면에서 테두리 비율이 달라 위치에 따라 최대 2px 가량 어긋난다.
+- **해결**: 커서 좌표의 기준을 테두리 안쪽 판 영역으로 바꿨다 — 보내는 쪽(`useCursorBroadcast`)과 그리는 쪽
+  (`CursorOverlay`)이 같은 영역을 쓴다 (`src/app/rooms/[id]/_components/BoardStage.tsx`). 화살표 끝 보정은
+  `POINTER_TIP` 하나로 모아 원격 커서의 당김 값과 내 커서의 CSS hotspot 이 같은 값을 쓴다
+  (`src/features/rooms/realtime/cursor-icon.ts`). 커서 좌표계에 쓰는 상자를 바꿀 때는 양쪽을 함께 바꾼다.

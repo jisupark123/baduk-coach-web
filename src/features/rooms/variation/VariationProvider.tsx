@@ -6,7 +6,6 @@ import { toast } from 'sonner';
 
 import { useBoard } from '@/features/rooms/board/BoardProvider';
 import { parseBoardOp, type BoardOp } from '@/features/rooms/board/op-types';
-import { isModeConflict } from '@/features/rooms/mode';
 import { useRoomChannel } from '@/features/rooms/realtime/RoomChannelProvider';
 import { useRoomState } from '@/features/rooms/realtime/RoomStateProvider';
 import { SequenceLine } from '@/features/rooms/sequence/line';
@@ -223,11 +222,8 @@ export function VariationProvider({ members, children }: { members: RoomMemberWi
       const previous = branchRef.current;
       const result = previous.play(coord, meId);
 
-      if (!result) {
-        toast.error('둘 수 없는 자리입니다.');
-
-        return;
-      }
+      // 둘 수 없는 자리(착수금지 · 패 · 이미 돌이 있음)는 조용히 무시한다 — 판에 아무 일도 없는 것으로 충분하다
+      if (!result) return;
 
       // 낙관적 렌더 — 서버 응답을 기다리지 않고 돌부터 보인다
       commitBranch(sessionId, result.line);
@@ -315,10 +311,7 @@ export function VariationProvider({ members, children }: { members: RoomMemberWi
 
       if (error || !data) {
         await syncRoom();
-
-        // 그사이 방장이 보기 전용을 켰다 — DB 제약이 막았다
-        if (isModeConflict(error?.message)) toast.error('보기 전용이 켜져 있어 놓아보기를 시작할 수 없습니다.');
-        else toast.error('놓아보기를 시작하지 못했습니다.');
+        toast.error('놓아보기를 시작하지 못했습니다.');
 
         return;
       }

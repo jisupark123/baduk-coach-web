@@ -1,10 +1,9 @@
 'use client';
 
-import { useState, useTransition } from 'react';
-import { LogOut, Trash2 } from 'lucide-react';
+import { useTransition } from 'react';
 import { toast } from 'sonner';
 
-import { deleteRoom, leaveRoom } from '@/features/rooms/api/actions';
+import { leaveRoom } from '@/features/rooms/api/actions';
 import { useRoomChannel } from '@/features/rooms/realtime/RoomChannelProvider';
 import { useRoomState } from '@/features/rooms/realtime/RoomStateProvider';
 import { pickSuccessor } from '@/features/rooms/succession';
@@ -20,13 +19,13 @@ import {
 } from '@/shared/components/ui/dialog';
 
 type RoomExitProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   roomId: string;
   members: RoomMemberWithProfile[];
   meId: string;
   isOwner: boolean;
 };
-
-type Action = 'leave' | 'delete';
 
 const isRedirectError = (error: unknown) =>
   typeof error === 'object' &&
@@ -36,15 +35,17 @@ const isRedirectError = (error: unknown) =>
   error.digest.startsWith('NEXT_REDIRECT');
 
 /**
- * 방 나가기 · 방 삭제(방장만). 둘 다 되돌릴 수 없으므로 확인창을 거친다.
+ * 방 나가기 확인창. 되돌릴 수 없으므로 확인을 거친다. 여는 버튼은 설정 모달(`RoomSettings`)에 있다.
+ *
+ * 방을 직접 지우는 버튼은 두지 않는다 — 마지막 사람이 나가면 방이 자동으로 지워진다(`leave_room` RPC).
+ * 방장은 나갈 때 항상 다른 멤버에게 넘어가므로 마지막에 남는 사람은 늘 방장이고, 그가 나가면 방이 삭제된다.
  *
  * 성공하면 서버 액션이 redirect('/') 를 던지므로 여기서 따로 이동하지 않는다.
  * 방장이 나가면 방장이 다른 멤버에게 넘어간다 — 온라인인 editor 를 우선하고 없으면 본인 외 첫 멤버.
  */
-export function RoomExit({ roomId, members, meId, isOwner }: RoomExitProps) {
+export function RoomExit({ open, onOpenChange, roomId, members, meId, isOwner }: RoomExitProps) {
   const { onlineIds } = useRoomChannel();
   const { setExiting } = useRoomState();
-  const [action, setAction] = useState<Action | null>(null);
   const [pending, startTransition] = useTransition();
 
   const others = members.filter((member) => member.userId !== meId);
@@ -59,7 +60,7 @@ export function RoomExit({ roomId, members, meId, isOwner }: RoomExitProps) {
       ? `방장은 ${successor.nickname}님에게 넘어갑니다.`
       : '혼자 남은 방이라 나가면 복기실과 기보가 모두 삭제됩니다.';
 
-  const failMessage = action === 'delete' ? '방을 삭제하지 못했습니다.' : '방에서 나가지 못했습니다.';
+  const failMessage = '방에서 나가지 못했습니다.';
 
   const confirm = () =>
     startTransition(async () => {
@@ -67,8 +68,7 @@ export function RoomExit({ roomId, members, meId, isOwner }: RoomExitProps) {
       setExiting(true);
 
       try {
-        const result =
-          action === 'delete' ? await deleteRoom(roomId) : await leaveRoom(roomId, successorId ?? undefined);
+        const result = await leaveRoom(roomId, successorId ?? undefined);
 
         // 성공이면 redirect 가 먼저 처리된다. 여기 도달했다면 실패다
         if (result && !result.ok) {
@@ -85,42 +85,22 @@ export function RoomExit({ roomId, members, meId, isOwner }: RoomExitProps) {
     });
 
   return (
-    <>
-      <div className='flex flex-col gap-2'>
-        <Button variant='outline' size='sm' className='w-full gap-1.5' onClick={() => setAction('leave')}>
-          <LogOut className='size-3.5' />방 나가기
-        </Button>
-        {isOwner && (
-          <Button
-            variant='outline'
-            size='sm'
-            className='w-full gap-1.5 text-rose-400 hover:text-rose-400'
-            onClick={() => setAction('delete')}
-          >
-            <Trash2 className='size-3.5' />방 삭제
+    <Dialog open={open} onOpenChange={(next) => !next && !pending && onOpenChange(false)}>
+      <DialogContent className='sm:max-w-md'>
+        <DialogHeader>
+          <DialogTitle>방에서 나갈까요?</DialogTitle>
+          <DialogDescription>{leaveDescription}</DialogDescription>
+        </DialogHeader>
+
+        <DialogFooter>
+          <Button variant='outline' disabled={pending} onClick={() => onOpenChange(false)}>
+            취소
           </Button>
-        )}
-      </div>
-
-      <Dialog open={action !== null} onOpenChange={(open) => !open && !pending && setAction(null)}>
-        <DialogContent className='sm:max-w-md'>
-          <DialogHeader>
-            <DialogTitle>{action === 'delete' ? '방을 삭제할까요?' : '방에서 나갈까요?'}</DialogTitle>
-            <DialogDescription>
-              {action === 'delete' ? '기보와 참가자 정보가 모두 사라지며 되돌릴 수 없습니다.' : leaveDescription}
-            </DialogDescription>
-          </DialogHeader>
-
-          <DialogFooter>
-            <Button variant='outline' disabled={pending} onClick={() => setAction(null)}>
-              취소
-            </Button>
-            <Button className='bg-rose-500 text-white hover:bg-rose-600' disabled={pending} onClick={confirm}>
-              {action === 'delete' ? '삭제' : '나가기'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </>
+          <Button className='bg-rose-500 text-white hover:bg-rose-600' disabled={pending} onClick={confirm}>
+            나가기
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

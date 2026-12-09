@@ -46,11 +46,8 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     await use(ownerState);
   },
 
-  room: async ({ page }, use, testInfo) => {
-    // 방 이름은 40자 제한이다(CreateRoomDialog)
-    const title = `E2E ${testInfo.title.slice(0, 20)} ${Date.now().toString(36)}`;
-
-    await use(await createRoom(page, title));
+  room: async ({ page }, use) => {
+    await use(await createRoom(page));
   },
 
   newVisitor: async ({ browser, baseURL }, use) => {

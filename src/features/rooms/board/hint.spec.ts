@@ -23,17 +23,17 @@ describe('pickBoardHint', () => {
   });
 
   it('잠겨서 못 두면 잠금 안내를 한다', () => {
-    expect(hint({ canPlay: false, locked: true })).toBe(
-      '방장이 제어권을 잠갔습니다. 지금은 함께 보기만 할 수 있습니다.',
-    );
+    expect(hint({ canPlay: false, locked: true })).toBe('방장이 제어권을 잠갔습니다. 지금은 보기만 할 수 있습니다.');
   });
 
   it('잠금이 아닌데 못 두는 경우(viewer)에는 안내하지 않는다', () => {
     expect(hint({ canPlay: false, locked: false })).toBeNull();
   });
 
-  it('참고도 중에는 참고도 안내를 한다', () => {
-    expect(hint({ branching: true })).toBe('판을 눌러 참고도를 두어 보세요. 끝내면 원본 수순으로 돌아갑니다.');
+  it('참고도 중에는 안내하지 않는다 — 원본 기보용 안내(빈 판 · 넘기기)도 띄우지 않는다', () => {
+    expect(hint({ branching: true })).toBeNull();
+    expect(hint({ branching: true, totalMoves: 0, editMode: true })).toBeNull();
+    expect(hint({ branching: true, viewIndex: 0, editMode: false })).toBeNull();
   });
 
   it('빈 판에서 보기 전용이 아니면 첫 수 안내를 하고 hover 가능 여부로 문구가 갈린다', () => {

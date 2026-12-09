@@ -16,7 +16,6 @@ import { getSupabase } from '@/shared/lib/supabase/client';
  * 트리거가 쏜 `room` broadcast 한 건으로 모든 화면이 같이 움직인다.
  */
 export type LiveRoom = {
-  title: string;
   locked: boolean;
   ownerId: string;
   editMode: boolean;
@@ -58,7 +57,6 @@ const RoomStateContext = createContext<RoomStateValue | null>(null);
 const toLiveRoom = (
   row: Pick<
     Room,
-    | 'title'
     | 'locked'
     | 'owner_id'
     | 'edit_mode'
@@ -68,7 +66,6 @@ const toLiveRoom = (
     | 'variation_view_index'
   >,
 ): LiveRoom => ({
-  title: row.title,
   locked: row.locked,
   ownerId: row.owner_id,
   editMode: row.edit_mode,
@@ -80,7 +77,6 @@ const toLiveRoom = (
 
 /** `notify_room_change()` 가 싣는 페이로드. SQL 과 키 이름이 일치해야 한다 */
 type RoomBroadcast = {
-  title: string;
   locked: boolean;
   owner_id: string;
   edit_mode: boolean;
@@ -131,7 +127,7 @@ export function RoomStateProvider({
     const { data, error } = await getSupabase()
       .from('rooms')
       .select(
-        'title, locked, owner_id, edit_mode, view_index, variation_session_id, variation_started_by, variation_view_index',
+        'locked, owner_id, edit_mode, view_index, variation_session_id, variation_started_by, variation_view_index',
       )
       .eq('id', roomId)
       .maybeSingle();
@@ -200,7 +196,6 @@ export function RoomStateProvider({
       if (!active) return;
 
       applyServerRoom({
-        title: payload.title,
         locked: payload.locked,
         ownerId: payload.owner_id,
         editMode: payload.edit_mode,

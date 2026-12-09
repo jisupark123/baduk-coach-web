@@ -28,10 +28,11 @@ export function pickBoardHint({
   // 오프라인은 연결 배너가 말한다
   if (isOffline) return null;
 
-  if (!canPlay && locked) return '방장이 제어권을 잠갔습니다. 지금은 함께 보기만 할 수 있습니다.';
+  if (!canPlay && locked) return '방장이 제어권을 잠갔습니다. 지금은 보기만 할 수 있습니다.';
   if (!canPlay) return null;
 
-  if (branching) return '판을 눌러 참고도를 두어 보세요. 끝내면 원본 수순으로 돌아갑니다.';
+  // 참고도 중에는 안내하지 않는다. 아래 원본 기보용 안내(빈 판 · 넘기기)도 맞지 않으므로 여기서 끝낸다
+  if (branching) return null;
 
   if (totalMoves === 0) {
     if (editMode) {

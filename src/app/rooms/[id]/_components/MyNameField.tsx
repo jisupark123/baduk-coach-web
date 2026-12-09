@@ -16,7 +16,8 @@ type MyNameFieldProps = {
 };
 
 /**
- * 방 안에서 내 표시 이름 바꾸기.
+ * 참가자 목록 첫 행 — 내 이름과 이름 바꾸기.
+ * 다른 참가자 행과 같은 모양(색 점 + 이름)이라 목록 안에서 자연스럽게 읽힌다.
  * 게스트는 '게스트 N' 을 자동으로 받으므로 스스로 이름을 붙일 수단이 있어야 한다.
  * 회원도 같은 자리를 쓴다 — 게스트 전용 UI 를 따로 두면 화면이 갈라진다.
  */
@@ -61,9 +62,7 @@ export function MyNameField({ roomId, nickname, color }: MyNameFieldProps) {
   };
 
   return (
-    <div className='flex flex-col gap-2'>
-      <span className='text-xs tracking-tight text-muted-foreground uppercase'>내 표시 이름</span>
-
+    <>
       {editing ? (
         <div className='flex items-center gap-1'>
           <Input
@@ -89,7 +88,9 @@ export function MyNameField({ roomId, nickname, color }: MyNameFieldProps) {
         <div className='flex items-center gap-2'>
           {/* 커서·아바타와 같은 색 — 반상에서 움직이는 게 나라는 걸 여기서 연결해 준다 */}
           <span className='size-2 shrink-0 rounded-full' style={{ backgroundColor: color }} />
-          <span className='min-w-0 flex-1 truncate text-sm'>{nickname}</span>
+          <span className='min-w-0 truncate text-sm'>{nickname}</span>
+          <span className='shrink-0 text-xs text-muted-foreground'>(나)</span>
+          <span className='flex-1' />
           <Button
             variant='ghost'
             size='icon'
@@ -104,6 +105,6 @@ export function MyNameField({ roomId, nickname, color }: MyNameFieldProps) {
           </Button>
         </div>
       )}
-    </div>
+    </>
   );
 }

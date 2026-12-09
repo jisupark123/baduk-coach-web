@@ -13,13 +13,11 @@ import { createClient } from '@/shared/lib/supabase/server';
 export async function createRoom(formData: FormData) {
   const supabase = await createClient();
 
-  const title = (formData.get('title') as string | null)?.trim();
   const rawSize = Number(formData.get('boardSize'));
   const boardSize: BoardSize = BOARD_SIZES.includes(rawSize as BoardSize) ? (rawSize as BoardSize) : 19;
 
   const { data: roomId, error } = await supabase.rpc('create_room', {
-    // 비우면 RPC 안에서 '새 복기실' 이 기본값으로 붙는다
-    ...(title ? { p_title: title } : {}),
+    // 방 제목은 받지 않는다 — 참가자에게 보여 주지 않으므로 RPC 기본값('새 복기실')이 그대로 들어간다
     p_board_size: boardSize,
   });
 
@@ -79,23 +77,6 @@ export async function leaveRoom(roomId: string, newOwnerId?: string) {
   });
 
   if (error) return { ok: false as const, error: error.message };
-
-  redirect('/');
-}
-
-/** 방 삭제. 방장만 — 0행이면 방장이 아니거나 이미 없는 방이다. 기보 · 멤버는 FK cascade 로 함께 지워진다. */
-export async function deleteRoom(roomId: string) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) redirect('/login');
-
-  const { data, error } = await supabase.from('rooms').delete().eq('id', roomId).eq('owner_id', user.id).select('id');
-
-  if (error) return { ok: false as const, error: error.message };
-  if (data.length === 0) return { ok: false as const, error: 'forbidden' };
 
   redirect('/');
 }

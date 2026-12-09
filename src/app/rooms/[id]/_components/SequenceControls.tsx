@@ -39,18 +39,7 @@ export function SequenceControls() {
 
   return (
     <div className='flex flex-col gap-3 border-b border-border p-4'>
-      <div className='text-xs tracking-tight text-muted-foreground uppercase'>
-        {branching ? '참고도 수순 이동' : '수순 이동'}
-      </div>
-
-      <div className='flex flex-col gap-6 rounded-xl bg-muted/50 p-3'>
-        {/* 반상은 canvas 라 돌을 DOM 으로 읽을 수 없다 — e2e 는 이 "현재 / 전체" 표시로 착수·이동을 판정한다 */}
-        <div data-testid='sequence-counter' className='flex items-center justify-center gap-2'>
-          <span className={cn('text-lg font-medium text-foreground', branching && 'text-red-400')}>{viewIndex}</span>
-          <span className='text-base text-muted-foreground'>/</span>
-          <span className='text-lg text-muted-foreground'>{totalMoves}</span>
-        </div>
-
+      <div className='flex items-center gap-3 rounded-xl bg-muted/50 p-3'>
         <input
           type='range'
           min={0}
@@ -60,8 +49,13 @@ export function SequenceControls() {
           aria-label={branching ? '참고도 재생 위치' : '재생 위치'}
           onChange={(event) => moveTo(Number(event.target.value))}
           className={cn(
-            'h-1 w-full cursor-pointer appearance-none rounded-full bg-background disabled:cursor-not-allowed disabled:opacity-50',
-            branching ? 'accent-red-500' : 'accent-sky-500',
+            'h-1 min-w-0 flex-1 cursor-pointer appearance-none rounded-full bg-background disabled:cursor-not-allowed disabled:opacity-50',
+            // 손잡이를 직접 그린다 — 브라우저 기본 손잡이는 Chrome(진행색 원) · Safari(흰 원 + 그림자)가 달라 보인다
+            '[&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-0',
+            '[&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0',
+            branching
+              ? 'accent-red-500 [&::-moz-range-thumb]:bg-red-500 [&::-webkit-slider-thumb]:bg-red-500'
+              : 'accent-sky-500 [&::-moz-range-thumb]:bg-sky-500 [&::-webkit-slider-thumb]:bg-sky-500',
           )}
           style={{
             background: `linear-gradient(to right, ${
@@ -69,6 +63,14 @@ export function SequenceControls() {
             } ${progress}%, var(--color-background) ${progress}%)`,
           }}
         />
+
+        {/* 반상은 canvas 라 돌을 DOM 으로 읽을 수 없다 — e2e 는 이 "현재 / 전체" 표시로 착수·이동을 판정한다.
+            진행 바 오른쪽에 작게 둔다. 자릿수가 바뀌어도 바 길이가 흔들리지 않게 최소 폭을 둔다. 고정폭 숫자(tabular-nums)는 두 자리 이상에서 숫자 사이가 벌어져 쓰지 않는다 */}
+        <div data-testid='sequence-counter' className='min-w-14 shrink-0 text-right text-xs text-muted-foreground'>
+          <span className={cn('font-medium text-foreground', branching && 'text-red-400')}>{viewIndex}</span>
+          <span>/</span>
+          <span>{totalMoves}</span>
+        </div>
       </div>
 
       <div className='grid grid-cols-6 gap-2'>
@@ -87,12 +89,6 @@ export function SequenceControls() {
           </Button>
         ))}
       </div>
-
-      {branching && (
-        <p className='text-xs text-muted-foreground'>
-          참고도 수순을 움직입니다. 중간에서 두면 뒤 참고도 수순이 지워집니다.
-        </p>
-      )}
     </div>
   );
 }
