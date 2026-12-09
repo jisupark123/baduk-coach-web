@@ -60,8 +60,9 @@ export function slugify(branch) {
   return slug;
 }
 
-function git(args, cwd) {
-  return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+/** git 을 불러 stdout 을 trim 해 돌려준다. 실패하면 throw. options 는 execFileSync 옵션(cwd 등)에 얹는다. */
+export function git(args, options = {}) {
+  return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...options }).trim();
 }
 
 /** git worktree list --porcelain 의 첫 항목이 메인 worktree 다. */
@@ -69,7 +70,7 @@ export function listWorktrees(cwd = process.cwd()) {
   const entries = [];
   let current;
 
-  for (const line of git(['worktree', 'list', '--porcelain'], cwd).split('\n')) {
+  for (const line of git(['worktree', 'list', '--porcelain'], { cwd }).split('\n')) {
     if (line.startsWith('worktree ')) {
       current = { path: line.slice('worktree '.length) };
       entries.push(current);
@@ -100,7 +101,7 @@ export function writeInfo(root, info) {
  * worktree 인데 정보가 없으면 info·ports·projectId 가 null 이다(`git worktree add`로 직접 만든 worktree — `pnpm wt enable` 필요).
  */
 export function context(cwd = process.cwd()) {
-  const root = git(['rev-parse', '--show-toplevel'], cwd);
+  const root = git(['rev-parse', '--show-toplevel'], { cwd });
   const mainRoot = listWorktrees(cwd)[0].path;
   const isMain = root === mainRoot;
   const info = isMain ? null : readInfo(root);

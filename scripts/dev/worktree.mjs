@@ -48,6 +48,7 @@ import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { createFail } from './cli.mjs';
 import { stackPortEnv, supabaseBin } from './local-env.mjs';
 import {
+  git,
   listWorktrees,
   MAX_SLOT,
   OVERRIDE_FILES,
@@ -66,10 +67,6 @@ const TEMP_DIRS = ['temp'];
 
 /** Supabase CLI 가 컨테이너·볼륨에 붙이는 프로젝트 ID 라벨 */
 const PROJECT_LABEL = 'com.supabase.cli.project';
-
-function git(args, options = {}) {
-  return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...options }).trim();
-}
 
 /** 'pipe-to-stderr' 이면 자식 프로세스의 stdout 을 stderr 로 돌린다(훅은 stdout 을 경로 전달에만 쓴다). */
 let childStdout = 'inherit';
