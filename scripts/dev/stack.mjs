@@ -27,6 +27,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { createFail } from './cli.mjs';
 import {
   formatBytes,
   imageDetails,
@@ -50,10 +51,7 @@ import { requireContext, WORKTREE_PROJECT_PREFIX } from './worktree-info.mjs';
  */
 const DEFAULT_MAX_RUNNING = 2;
 
-function fail(message) {
-  console.error(`[stack] ${message}`);
-  process.exit(1);
-}
+const fail = createFail('[stack]');
 
 const ctx = requireContext();
 const env = { ...process.env, ...stackEnv(ctx) };

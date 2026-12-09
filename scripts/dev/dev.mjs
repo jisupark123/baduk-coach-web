@@ -25,14 +25,12 @@
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 
+import { createFail } from './cli.mjs';
 import { appEnv, readStackStatus } from './local-env.mjs';
 import { isPortOpen } from './net.mjs';
 import { requireContext } from './worktree-info.mjs';
 
-function fail(message) {
-  console.error(`[dev] ${message}`);
-  process.exit(1);
-}
+const fail = createFail('[dev]');
 
 /** 포트를 잡고 있는 프로세스 설명(lsof). 못 찾으면 빈 문자열. */
 function portOwner(port) {

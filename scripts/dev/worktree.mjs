@@ -45,6 +45,7 @@ import {
 } from 'node:fs';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 
+import { createFail } from './cli.mjs';
 import { stackPortEnv, supabaseBin } from './local-env.mjs';
 import {
   listWorktrees,
@@ -82,10 +83,7 @@ function run(cmd, args, cwd, env = {}) {
   return result.status === 0;
 }
 
-function fail(message) {
-  console.error(`[worktree] ${message}`);
-  process.exit(1);
-}
+const fail = createFail('[worktree]');
 
 function parseArgs(argv) {
   const positional = [];
