@@ -12,10 +12,11 @@ import {
 } from 'react';
 import { toast } from 'sonner';
 
-import { rejectSgfUpload, submitSgfUpload } from '@/features/rooms/api/upload-actions';
+import { submitSgfUpload } from '@/features/rooms/api/upload-actions';
 import { useRoomState } from '@/features/rooms/realtime/RoomStateProvider';
 import { SGF_ERROR_MESSAGE, validateSgf } from '@/features/rooms/sgf';
-import { loadSgfIntoRoom, SGF_LOAD_ERROR_MESSAGE } from '@/features/rooms/upload/load-sgf';
+import { approveSgfUpload } from '@/features/rooms/upload/approve-sgf';
+import { SgfFileName } from '@/features/rooms/upload/SgfFileName';
 import { Button } from '@/shared/components/ui/button';
 import {
   Dialog,
@@ -84,15 +85,7 @@ export function SgfUploadProvider({
 
         if (selfApprove) {
           // 방장 본인 업로드 — 확인창을 이미 거쳤으므로 그대로 승인 · 적재한다
-          const loaded = await loadSgfIntoRoom({ roomId, requestId: result.requestId, boardSize });
-
-          if (loaded.ok) {
-            toast.success(`${fileName} 을 불러왔습니다. (${loaded.total}수)`);
-          } else {
-            // 적재하지 못한 요청을 pending 으로 남기면 다음 업로드가 막힌다
-            await rejectSgfUpload(roomId, result.requestId);
-            toast.error(SGF_LOAD_ERROR_MESSAGE[loaded.error]);
-          }
+          await approveSgfUpload({ roomId, requestId: result.requestId, boardSize, fileName });
         } else {
           toast.info('방장이 새 기보 승인 여부를 검토 중입니다…');
         }
@@ -169,10 +162,7 @@ export function SgfUploadProvider({
               <DialogDescription>올린 파일로 이 복기실의 기보를 설정합니다.</DialogDescription>
             </DialogHeader>
 
-            <div className='flex flex-col gap-1 rounded-lg border border-border bg-muted/40 p-3'>
-              <span className='text-xs text-muted-foreground'>파일명</span>
-              <span className='font-mono text-sm break-all'>{phase.file.name}</span>
-            </div>
+            <SgfFileName fileName={phase.file.name} />
 
             {hasExistingGame && (
               <p className='text-sm text-amber-500'>현재 복기가 중단되고 새 파일로 대체됩니다. 되돌릴 수 없습니다.</p>

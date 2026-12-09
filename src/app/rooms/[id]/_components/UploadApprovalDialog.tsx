@@ -1,10 +1,10 @@
 'use client';
 
 import { useTransition } from 'react';
-import { toast } from 'sonner';
 
 import { rejectSgfUpload } from '@/features/rooms/api/upload-actions';
-import { loadSgfIntoRoom, SGF_LOAD_ERROR_MESSAGE } from '@/features/rooms/upload/load-sgf';
+import { approveSgfUpload } from '@/features/rooms/upload/approve-sgf';
+import { SgfFileName } from '@/features/rooms/upload/SgfFileName';
 import { Button } from '@/shared/components/ui/button';
 import {
   Dialog,
@@ -47,17 +47,7 @@ export function UploadApprovalDialog({ roomId, boardSize, pending, hasExistingGa
   // 허용 = 승인 표시 + board_ops 적재. 둘이 갈라지면 "허용했는데 판이 그대로"가 된다
   const approve = () =>
     startTransition(async () => {
-      const loaded = await loadSgfIntoRoom({ roomId, requestId: pending.id, boardSize });
-
-      if (loaded.ok) {
-        toast.success(`${pending.fileName} 을 불러왔습니다. (${loaded.total}수)`);
-
-        return;
-      }
-
-      // 적재하지 못한 요청을 pending 으로 남기면 다음 업로드가 막힌다
-      await rejectSgfUpload(roomId, pending.id);
-      toast.error(SGF_LOAD_ERROR_MESSAGE[loaded.error]);
+      await approveSgfUpload({ roomId, requestId: pending.id, boardSize, fileName: pending.fileName });
     });
 
   return (
@@ -71,10 +61,7 @@ export function UploadApprovalDialog({ roomId, boardSize, pending, hasExistingGa
           </DialogDescription>
         </DialogHeader>
 
-        <div className='flex flex-col gap-1 rounded-lg border border-border bg-muted/40 p-3'>
-          <span className='text-xs text-muted-foreground'>파일명</span>
-          <span className='font-mono text-sm break-all'>{pending.fileName}</span>
-        </div>
+        <SgfFileName fileName={pending.fileName} />
 
         <p className='text-sm text-muted-foreground'>
           {hasExistingGame
