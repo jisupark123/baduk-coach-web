@@ -54,18 +54,26 @@ type RoomStateValue = {
 
 const RoomStateContext = createContext<RoomStateValue | null>(null);
 
-const toLiveRoom = (
-  row: Pick<
-    Room,
-    | 'locked'
-    | 'owner_id'
-    | 'edit_mode'
-    | 'view_index'
-    | 'variation_session_id'
-    | 'variation_started_by'
-    | 'variation_view_index'
-  >,
-): LiveRoom => ({
+/**
+ * `syncRoom` 이 읽는 `rooms` 컬럼이자 `notify_room_change()` 가 싣는 `room` broadcast 페이로드의 키.
+ * SQL 과 키 이름이 일치해야 한다. supabase-js 가 select 문자열에서 행 타입을 추론하므로 리터럴 상수로 둔다
+ */
+const LIVE_ROOM_COLUMNS =
+  'locked, owner_id, edit_mode, view_index, variation_session_id, variation_started_by, variation_view_index';
+
+/** `LIVE_ROOM_COLUMNS` 로 읽은 행 · `room` broadcast 페이로드 */
+type LiveRoomRow = Pick<
+  Room,
+  | 'locked'
+  | 'owner_id'
+  | 'edit_mode'
+  | 'view_index'
+  | 'variation_session_id'
+  | 'variation_started_by'
+  | 'variation_view_index'
+>;
+
+const toLiveRoom = (row: LiveRoomRow): LiveRoom => ({
   locked: row.locked,
   ownerId: row.owner_id,
   editMode: row.edit_mode,
@@ -74,17 +82,6 @@ const toLiveRoom = (
   variationStartedBy: row.variation_started_by,
   variationViewIndex: row.variation_view_index,
 });
-
-/** `notify_room_change()` 가 싣는 페이로드. SQL 과 키 이름이 일치해야 한다 */
-type RoomBroadcast = {
-  locked: boolean;
-  owner_id: string;
-  edit_mode: boolean;
-  view_index: number;
-  variation_session_id: string | null;
-  variation_started_by: string | null;
-  variation_view_index: number;
-};
 
 export function RoomStateProvider({
   room: initialRoom,
@@ -124,13 +121,7 @@ export function RoomStateProvider({
   }, []);
 
   const syncRoom = useCallback(async () => {
-    const { data, error } = await getSupabase()
-      .from('rooms')
-      .select(
-        'locked, owner_id, edit_mode, view_index, variation_session_id, variation_started_by, variation_view_index',
-      )
-      .eq('id', roomId)
-      .maybeSingle();
+    const { data, error } = await getSupabase().from('rooms').select(LIVE_ROOM_COLUMNS).eq('id', roomId).maybeSingle();
 
     // 네트워크 오류는 다음 재동기화 신호에 맡긴다
     if (error) return;
@@ -192,18 +183,8 @@ export function RoomStateProvider({
       if (active) void syncRoom();
     });
 
-    channel.on('broadcast', { event: 'room' }, ({ payload }: { payload: RoomBroadcast }) => {
-      if (!active) return;
-
-      applyServerRoom({
-        locked: payload.locked,
-        ownerId: payload.owner_id,
-        editMode: payload.edit_mode,
-        viewIndex: payload.view_index,
-        variationSessionId: payload.variation_session_id,
-        variationStartedBy: payload.variation_started_by,
-        variationViewIndex: payload.variation_view_index,
-      });
+    channel.on('broadcast', { event: 'room' }, ({ payload }: { payload: LiveRoomRow }) => {
+      if (active) applyServerRoom(toLiveRoom(payload));
     });
 
     return () => {
