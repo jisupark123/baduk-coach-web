@@ -31,3 +31,15 @@ export type SequenceButton = '처음으로' | '한 수 뒤로' | '한 수 앞으
 export async function moveSequence(page: Page, button: SequenceButton) {
   await page.getByRole('button', { name: button, exact: true }).click();
 }
+
+export type BoardModeBadge = '놓아보기 중' | '보기 전용';
+
+/** 반상 위에 뜨는 모드 배지(BoardStage.tsx) */
+export function boardModeBadge(page: Page, label: BoardModeBadge) {
+  return page.getByTestId('board-stage').getByText(label);
+}
+
+/** 놓아보기 버튼. 켜져 있으면 이름이 끄기 안내로 바뀐다(BoardModeTools.tsx) — `켜기`는 꺼진 버튼, `끄기`는 켜진 버튼이다 */
+export function variationToggle(page: Page, action: '켜기' | '끄기') {
+  return page.getByRole('button', { name: action === '켜기' ? '놓아보기' : '놓아보기 켜짐, 누르면 끕니다' });
+}
