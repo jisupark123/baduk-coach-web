@@ -132,10 +132,15 @@ function alive(pid) {
   }
 }
 
+/** check() 가 참인 동안 최대 5초(200ms 간격) 기다린다. */
+async function waitWhile(check) {
+  for (let i = 0; i < 25 && check(); i++) await new Promise((r) => setTimeout(r, 200));
+}
+
 /** SIGTERM 을 보내고 5초 안에 안 끝나면 SIGKILL 한다. */
 async function killAll(pids) {
   for (const pid of pids) if (alive(pid)) process.kill(pid, 'SIGTERM');
-  for (let i = 0; i < 25 && pids.some(alive); i++) await new Promise((r) => setTimeout(r, 200));
+  await waitWhile(() => pids.some(alive));
   for (const pid of pids) if (alive(pid)) process.kill(pid, 'SIGKILL');
 }
 
@@ -244,13 +249,7 @@ function signalGroup(signal) {
 }
 
 function groupAlive() {
-  try {
-    process.kill(-child.pid, 0);
-
-    return true;
-  } catch {
-    return false;
-  }
+  return alive(-child.pid);
 }
 
 function stop() {
@@ -287,7 +286,7 @@ for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => s
 child.on('exit', async (code) => {
   if (groupAlive()) {
     signalGroup('SIGTERM');
-    for (let i = 0; i < 25 && groupAlive(); i++) await new Promise((r) => setTimeout(r, 200));
+    await waitWhile(groupAlive);
     signalGroup('SIGKILL');
   }
 
