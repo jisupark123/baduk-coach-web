@@ -101,7 +101,7 @@ pnpm test:db                                   # supabase/tests/database/*.test.
 | `e2e/support/fixtures.ts` | `test`·`expect`. 기본 `page`는 방장(워커당 한 번 로그인한 세션), `room`(새 방), `newVisitor`(로그인 안 한 새 컨텍스트), `admitMember`(QA 계정을 초대·승인해 들인 참가자) |
 | `e2e/support/room.ts`     | 방 만들기, 초대 링크 복사(클립보드), 승인 대기·승인·입장 확인                                                                                                            |
 | `e2e/support/db.ts`       | 로컬 DB 에 postgres 로 SQL 실행(`docker exec … psql`) — 활동 시각 돌리기·정리 한 번 돌리기·방 존재 확인. 화면으로 만들 수 없는 시간 경과에만 쓴다                        |
-| `e2e/support/board.ts`    | 반상 교차점 클릭(`clickPoint`), 수순 표시 판정(`expectSequence`), 수순 이동 버튼                                                                                         |
+| `e2e/support/board.ts`    | 반상 교차점 클릭(`clickPoint`), 수순 표시 판정(`expectSequence`), 수순 이동 버튼, 모드 배지(`boardModeBadge`)·놓아보기 버튼(`variationToggle`)                           |
 | `e2e/*.e2e.ts`            | 시나리오. 첫 줄 주석에 판정하는 것과 §3 번호를 적는다                                                                                                                    |
 
 설계 기준:
