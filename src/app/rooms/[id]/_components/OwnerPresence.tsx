@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 
+import { startRoomTouch } from '@/features/rooms/activity';
 import { useRoomChannel } from '@/features/rooms/realtime/RoomChannelProvider';
 import { useRoomState } from '@/features/rooms/realtime/RoomStateProvider';
 import { CLAIM_RETRY_MS, OWNER_GRACE_MS, OWNER_HEARTBEAT_MS, pickSuccessor } from '@/features/rooms/succession';
@@ -34,21 +35,11 @@ export function OwnerPresence({ members }: { members: RoomMemberWithProfile[] })
   useEffect(() => {
     if (!isOwner || !connected) return;
 
-    const beat = () => {
-      // rpc 빌더는 then 이 불려야 실행된다. 실패는 다음 heartbeat 가 만회한다
-      void getSupabase()
-        .rpc('touch_room_owner', { p_room_id: roomId })
-        .then(
-          () => undefined,
-          () => undefined,
-        );
-    };
-
-    beat();
-
-    const timer = setInterval(beat, OWNER_HEARTBEAT_MS);
-
-    return () => clearInterval(timer);
+    return startRoomTouch({
+      // rpc 빌더는 then 이 불려야 실행된다 — startRoomTouch 가 then 을 불러 실행한다. 실패는 다음 heartbeat 가 만회한다
+      touch: () => getSupabase().rpc('touch_room_owner', { p_room_id: roomId }),
+      intervalMs: OWNER_HEARTBEAT_MS,
+    });
   }, [isOwner, connected, roomId, resyncToken]);
 
   // 2) 방장 부재 감지 → 승계 요청
