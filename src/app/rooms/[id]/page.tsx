@@ -4,6 +4,7 @@ import { BoardHint } from '@/app/rooms/[id]/_components/BoardHint';
 import { BoardStage } from '@/app/rooms/[id]/_components/BoardStage';
 import { ConnectionBanner } from '@/app/rooms/[id]/_components/ConnectionBanner';
 import { OwnerPresence } from '@/app/rooms/[id]/_components/OwnerPresence';
+import { RoomActivity } from '@/app/rooms/[id]/_components/RoomActivity';
 import { RoomShell } from '@/app/rooms/[id]/_components/RoomShell';
 import { RoomSidebar } from '@/app/rooms/[id]/_components/RoomSidebar';
 import { TruncateDialog } from '@/app/rooms/[id]/_components/TruncateDialog';
@@ -72,6 +73,7 @@ export default async function RoomPage({ params }: RoomPageProps) {
 
               <ConnectionBanner />
               <OwnerPresence members={members} />
+              <RoomActivity />
               <TruncateDialog />
               {pending && (
                 <UploadApprovalDialog

@@ -416,6 +416,7 @@ export type Database = {
         Returns: undefined;
       };
       room_topic: { Args: { p_room_id: string }; Returns: string };
+      touch_room: { Args: { p_room_id: string }; Returns: boolean };
       touch_room_owner: { Args: { p_room_id: string }; Returns: boolean };
       transfer_room_ownership: {
         Args: { p_new_owner: string; p_room_id: string };

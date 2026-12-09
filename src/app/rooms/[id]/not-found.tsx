@@ -12,7 +12,7 @@ export default function RoomNotFound() {
       <div className='flex flex-col gap-1'>
         <h1 className='text-xl font-bold'>복기실에 들어갈 수 없습니다</h1>
         <p className='text-sm text-muted-foreground'>
-          삭제되었거나 참가자가 아닙니다. 초대 링크로 다시 입장을 요청해 주세요.
+          참가자가 모두 떠나 종료된 복기실이거나, 이 방의 참가자가 아닙니다.
         </p>
       </div>
       <Button asChild variant='outline'>

@@ -57,6 +57,7 @@ pnpm dev
 | `pnpm typecheck`           | `tsc --noEmit`                                                                                 |
 | `pnpm test` / `pnpm test:watch` | Vitest 1회 실행 / watch                                                                   |
 | `pnpm test:e2e`            | Playwright e2e(`e2e/*.e2e.ts`). 이 체크아웃의 `pnpm dev` 서버에 붙는다([QA.md](QA.md))            |
+| `pnpm test:db`             | pgTAP DB 테스트(`supabase/tests/database/*.test.sql`)를 이 체크아웃의 로컬 스택에서 실행([QA.md](QA.md) §2) |
 | `pnpm check:all`           | lint·typecheck·test 동시 실행                                                                  |
 | `prepare` / `lint-staged`  | husky 설치·커밋 전 검사용(직접 부르지 않음)                                                    |
 
@@ -154,6 +155,7 @@ Docker 디스크를 비울 때 이 프로젝트가 내려받은 이미지만 지
   적용합니다.
 - 적용에 실패하면 경고만 남기고 넘어갑니다. 이미 적용한 마이그레이션 파일을 고쳤거나 브랜치를 바꿨다면 `pnpm db:reset`으로 처음부터 다시
   적용합니다.
+- pg_cron 작업(방치된 방 정리, 10분마다)은 로컬 스택에서도 돕니다. 10분 넘게 아무도 열어 두지 않은 로컬 방은 자동으로 지워집니다.
 
 ## 5. 로그인 (게스트 / Google)
 
