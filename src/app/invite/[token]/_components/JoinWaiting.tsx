@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import { getMyJoinStatus, type JoinRequestStatus } from '@/features/rooms/api/join-actions';
+import { StatusScreen } from '@/shared/components/StatusScreen';
 import { Button } from '@/shared/components/ui/button';
 
 // 요청자는 아직 멤버가 아니라 방 채널(realtime)을 구독할 수 없다.
@@ -38,33 +39,29 @@ export function JoinWaiting({ roomId }: { roomId: string }) {
 
   if (status === 'rejected') {
     return (
-      <div className='flex min-h-svh flex-col items-center justify-center gap-6 bg-background px-4 text-center text-foreground'>
-        <span className='flex size-20 items-center justify-center rounded-full bg-muted'>
-          <XCircle className='size-9 text-rose-400' />
-        </span>
-        <div className='flex flex-col gap-1'>
-          <h1 className='text-xl font-bold'>입장이 거부되었습니다</h1>
-          <p className='text-sm text-muted-foreground'>초대 링크를 다시 열면 새로 요청할 수 있습니다.</p>
-        </div>
-        <Button asChild variant='outline'>
-          <Link href='/'>홈으로</Link>
-        </Button>
-      </div>
+      <StatusScreen
+        icon={<XCircle className='size-9 text-rose-400' />}
+        title='입장이 거부되었습니다'
+        description='초대 링크를 다시 열면 새로 요청할 수 있습니다.'
+        actions={
+          <Button asChild variant='outline'>
+            <Link href='/'>홈으로</Link>
+          </Button>
+        }
+      />
     );
   }
 
   return (
-    <div className='flex min-h-svh flex-col items-center justify-center gap-6 bg-background px-4 text-center text-foreground'>
-      <span className='flex size-20 items-center justify-center rounded-full bg-muted'>
-        <Hourglass className='size-9 animate-pulse text-muted-foreground' />
-      </span>
-      <div className='flex flex-col gap-1'>
-        <h1 className='text-xl font-bold'>방장이 입장 승인 여부를 검토 중입니다…</h1>
-        <p className='text-sm text-muted-foreground'>승인되면 자동으로 복기실에 들어갑니다.</p>
-      </div>
-      <Button asChild variant='outline' size='sm'>
-        <Link href='/'>홈으로</Link>
-      </Button>
-    </div>
+    <StatusScreen
+      icon={<Hourglass className='size-9 animate-pulse text-muted-foreground' />}
+      title='방장이 입장 승인 여부를 검토 중입니다…'
+      description='승인되면 자동으로 복기실에 들어갑니다.'
+      actions={
+        <Button asChild variant='outline' size='sm'>
+          <Link href='/'>홈으로</Link>
+        </Button>
+      }
+    />
   );
 }

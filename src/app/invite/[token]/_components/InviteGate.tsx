@@ -8,6 +8,7 @@ import { JoinWaiting } from '@/app/invite/[token]/_components/JoinWaiting';
 import { signInAsGuest } from '@/features/auth/api/sign-in';
 import { GoogleLoginButton } from '@/features/auth/components/GoogleLoginButton';
 import { requestJoin } from '@/features/rooms/api/join-actions';
+import { joinRequestErrorMessage } from '@/features/rooms/api/join-errors';
 import { Alert, AlertDescription } from '@/shared/components/ui/alert';
 import { Button } from '@/shared/components/ui/button';
 import { Separator } from '@/shared/components/ui/separator';
@@ -45,11 +46,7 @@ export function InviteGate({ token }: { token: string }) {
     const result = await requestJoin(token);
 
     if (!result.ok) {
-      setError(
-        result.error.includes('invalid_invite')
-          ? '잘못된 초대 링크입니다. 방장에게 링크를 다시 받아 주세요.'
-          : '입장을 요청하지 못했습니다. 잠시 후 다시 시도해 주세요.',
-      );
+      setError(joinRequestErrorMessage(result.error));
       setLoading(false);
 
       return;

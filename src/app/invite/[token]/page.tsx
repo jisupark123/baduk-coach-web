@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { InviteGate } from '@/app/invite/[token]/_components/InviteGate';
 import { JoinWaiting } from '@/app/invite/[token]/_components/JoinWaiting';
 import { requestJoin } from '@/features/rooms/api/join-actions';
+import { joinRequestErrorMessage } from '@/features/rooms/api/join-errors';
 import { Alert, AlertDescription } from '@/shared/components/ui/alert';
 import { Button } from '@/shared/components/ui/button';
 import { getCurrentUser } from '@/shared/lib/supabase/server';
@@ -34,16 +35,10 @@ export default async function InvitePage({ params }: InvitePageProps) {
 
   if (result.ok) return <JoinWaiting roomId={result.room_id} />;
 
-  const invalid = result.error.includes('invalid_invite');
-
   return (
     <div className='flex min-h-svh flex-col items-center justify-center gap-6 bg-background px-4 text-foreground'>
       <Alert variant='destructive' className='max-w-sm'>
-        <AlertDescription>
-          {invalid
-            ? '잘못된 초대 링크입니다. 방장에게 링크를 다시 받아 주세요.'
-            : '입장을 요청하지 못했습니다. 잠시 후 다시 시도해 주세요.'}
-        </AlertDescription>
+        <AlertDescription>{joinRequestErrorMessage(result.error)}</AlertDescription>
       </Alert>
 
       <Button asChild variant='outline'>
