@@ -1,4 +1,4 @@
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, type Browser, expect, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
@@ -10,6 +10,11 @@ const OWNER_STATE = resolve(__dirname, '../.results/.auth/owner.json');
 
 /** 아무 세션도 없는 브라우저 상태 — 기본 `storageState`(방장)를 물려받지 않게 명시한다 */
 const EMPTY_STATE = { cookies: [], origins: [] };
+
+/** 세션 없이 시작하는 새 브라우저 컨텍스트 */
+function newEmptyContext(browser: Browser, baseURL: string | undefined) {
+  return browser.newContext({ ...(baseURL && { baseURL }), storageState: EMPTY_STATE });
+}
 
 interface WorkerFixtures {
   /** 워커가 이어 쓰는 방장 세션 파일 — QA 로그인은 워커당 한 번만 한다(로그인 리밋, docs/QA.md §5) */
@@ -29,7 +34,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   ownerState: [
     async ({ browser }, use, workerInfo) => {
       const { baseURL } = workerInfo.project.use;
-      const context = await browser.newContext({ ...(baseURL && { baseURL }), storageState: EMPTY_STATE });
+      const context = await newEmptyContext(browser, baseURL);
       const page = await context.newPage();
 
       await qaLogin(page, OWNER);
@@ -54,7 +59,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     const contexts: Awaited<ReturnType<typeof browser.newContext>>[] = [];
 
     await use(async () => {
-      const context = await browser.newContext({ ...(baseURL && { baseURL }), storageState: EMPTY_STATE });
+      const context = await newEmptyContext(browser, baseURL);
 
       contexts.push(context);
 
