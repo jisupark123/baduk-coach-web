@@ -9,11 +9,13 @@ import { RoomShell } from '@/app/rooms/[id]/_components/RoomShell';
 import { RoomSidebar } from '@/app/rooms/[id]/_components/RoomSidebar';
 import { TruncateDialog } from '@/app/rooms/[id]/_components/TruncateDialog';
 import { UploadApprovalDialog } from '@/app/rooms/[id]/_components/UploadApprovalDialog';
-import { getBoardPreferences } from '@/features/rooms/api/board-preferences';
 import { getRoomOps } from '@/features/rooms/api/board-queries';
-import { getPendingJoinRequests } from '@/features/rooms/api/join-actions';
-import { getRoomDetail } from '@/features/rooms/api/queries';
-import { getPendingUpload } from '@/features/rooms/api/upload-actions';
+import {
+  getBoardPreferences,
+  getPendingJoinRequests,
+  getPendingUpload,
+  getRoomDetail,
+} from '@/features/rooms/api/queries';
 import { BoardDisplayProvider } from '@/features/rooms/board/BoardDisplayProvider';
 import { BoardProvider } from '@/features/rooms/board/BoardProvider';
 import { RoomChannelProvider } from '@/features/rooms/realtime/RoomChannelProvider';

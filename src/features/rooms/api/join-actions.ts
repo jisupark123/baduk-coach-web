@@ -55,6 +55,7 @@ export async function getMyJoinStatus(roomId: string): Promise<JoinRequestStatus
   return (data?.status as JoinRequestStatus | undefined) ?? null;
 }
 
+/** 대기 중인 입장 요청 한 건. 조회는 `getPendingJoinRequests`(api/queries.ts) */
 export type PendingJoinRequest = {
   id: string;
   userId: string;
@@ -62,28 +63,6 @@ export type PendingJoinRequest = {
   avatarUrl: string | null;
   createdAt: string;
 };
-
-/** 방장이 처리해야 할 대기 중인 입장 요청 목록 (오래된 순) */
-export async function getPendingJoinRequests(roomId: string): Promise<PendingJoinRequest[]> {
-  const supabase = await createClient();
-
-  const { data } = await supabase
-    .from('room_join_requests')
-    .select('id, user_id, created_at, profiles!inner(nickname, avatar_url)')
-    .eq('room_id', roomId)
-    .eq('status', 'pending')
-    .order('created_at', { ascending: true });
-
-  return (
-    data?.map((row) => ({
-      id: row.id,
-      userId: row.user_id,
-      nickname: row.profiles.nickname,
-      avatarUrl: row.profiles.avatar_url,
-      createdAt: row.created_at,
-    })) ?? []
-  );
-}
 
 /** 입장 허용. 정원 검사는 RPC 안에서 이 시점에 이뤄진다. */
 export async function approveJoin(roomId: string, requestId: string) {

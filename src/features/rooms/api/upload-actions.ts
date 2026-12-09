@@ -45,28 +45,6 @@ export async function submitSgfUpload(roomId: string, fileName: string, sgfConte
   return { ok: true as const, requestId: data.id };
 }
 
-/** 대기 중인 요청 조회. 방장은 승인 다이얼로그, 나머지는 "검토 중" 안내에 쓴다. */
-export async function getPendingUpload(roomId: string) {
-  const supabase = await createClient();
-
-  const { data } = await supabase
-    .from('room_upload_requests')
-    .select('id, file_name, requester_id, created_at, profiles!inner(nickname)')
-    .eq('room_id', roomId)
-    .eq('status', 'pending')
-    .maybeSingle();
-
-  if (!data) return null;
-
-  return {
-    id: data.id,
-    fileName: data.file_name,
-    requesterId: data.requester_id,
-    requesterNickname: data.profiles.nickname,
-    createdAt: data.created_at,
-  };
-}
-
 /**
  * 업로드 요청 거부. 방장만.
  *
