@@ -19,6 +19,13 @@ export const MAIN_PROJECT_ID = 'baduk-coach-web';
 /** worktree 스택의 프로젝트 ID 접두사. 뒤에 slug 가 붙는다. */
 export const WORKTREE_PROJECT_PREFIX = `${MAIN_PROJECT_ID}-wt-`;
 /**
+ * Supabase CLI 가 컨테이너·볼륨 이름과 라벨에 쓰는 프로젝트 ID 길이 상한. 더 길면 CLI 가 뒤를 잘라 붙여,
+ * `.worktree.json`의 프로젝트 ID 와 실제 컨테이너·라벨이 어긋난다(docs/KNOWN_ISSUES.md).
+ */
+export const MAX_PROJECT_ID_LENGTH = 40;
+/** slug 길이 상한. slug 가 겹칠 때 붙이는 `_<slot>`(최대 3자) 자리를 남겨 프로젝트 ID 가 상한을 넘지 않게 한다. */
+export const MAX_SLUG_LENGTH = MAX_PROJECT_ID_LENGTH - WORKTREE_PROJECT_PREFIX.length - 3;
+/**
  * 메인 worktree 의 포트(= slot 0). web 은 Next dev 서버, 나머지는 supabase/config.toml 의 값과 같다.
  * 같은 머신의 doda(543xx·3000·5173·5555·8081, worktree 는 200xx)와 겹치지 않는 대역이다.
  */
@@ -41,7 +48,8 @@ export function portsForSlot(slot) {
 }
 
 /**
- * 브랜치명 → 프로젝트 ID·컨테이너 이름에 쓰는 slug(`[a-z0-9_]`). 길면 앞부분 + 해시 4자로 줄인다(컨테이너 이름 가독성).
+ * 브랜치명 → 프로젝트 ID·컨테이너 이름에 쓰는 slug(`[a-z0-9_]`). MAX_SLUG_LENGTH 를 넘으면 앞부분 + 해시 4자로 줄인다
+ * (프로젝트 ID 가 CLI 의 길이 상한을 넘지 않게 — 넘으면 잘린 이름으로 컨테이너가 만들어진다).
  */
 export function slugify(branch) {
   let slug = branch
@@ -51,10 +59,10 @@ export function slugify(branch) {
 
   if (!slug) slug = 'wt';
 
-  if (slug.length > 30) {
+  if (slug.length > MAX_SLUG_LENGTH) {
     const hash = createHash('sha1').update(branch).digest('hex').slice(0, 4);
 
-    slug = `${slug.slice(0, 25).replace(/_+$/, '')}_${hash}`;
+    slug = `${slug.slice(0, MAX_SLUG_LENGTH - 5).replace(/_+$/, '')}_${hash}`;
   }
 
   return slug;

@@ -139,6 +139,17 @@ chown .../supabase/snippets: permission denied` 로 스택 전체가 내려간�
   `scripts/dev/stack.mjs`). 버전 파일만 옮기므로 worktree 가 운영 프로젝트에 link 되지는 않는다. 이미 받은 다른 버전 이미지는
   `docker image prune -a` 로 정리한다(쓰는 중인 이미지는 지워지지 않는다).
 
+## 브랜치 이름이 긴 worktree 에서 스택을 찾지 못한다 — Supabase CLI 가 프로젝트 ID 를 40자에서 자른다
+
+- **증상**: 브랜치 이름이 긴 worktree(에이전트 worktree 등)에서 e2e 의 DB 조작이 `No such container: supabase_db_...`로 실패하고,
+  `pnpm wt rm`이 그 스택의 볼륨을 남기며, `pnpm wt gc`가 살아 있는 worktree 의 스택을 고아로 보고 지운다.
+  동시 스택 상한(`WT_MAX_RUNNING`)도 자기 스택을 다른 스택으로 센다.
+- **원인**: CLI 는 컨테이너·볼륨 이름과 `com.supabase.cli.project` 라벨에 프로젝트 ID 의 앞 40자만 쓴다. `.worktree.json`에는
+  잘리지 않은 ID(접두사 19자 + slug 최대 30자)가 적혀 있어, 그 값으로 컨테이너 이름을 만들거나 라벨과 비교하는 곳이 모두 어긋난다.
+- **해결**: slug 를 줄여 프로젝트 ID 가 처음부터 40자를 넘지 않게 한다(`MAX_PROJECT_ID_LENGTH`·`slugify`,
+  `scripts/dev/worktree-info.mjs`). 그 전에 만든 worktree 는 `.worktree.json`에 긴 ID 가 남아 있으므로 `pnpm db:destroy` 후
+  `.worktree.json`을 지우고 `pnpm wt enable`로 다시 붙인다.
+
 ## Playwright 가 `pnpm dev`를 직접 띄우면 테스트가 끝나도 종료되지 않는다 — 기본 종료 신호가 SIGKILL 이다
 
 - **증상**: 서버가 떠 있지 않은 상태에서 `pnpm test:e2e`를 돌리면 테스트는 모두 통과하는데 명령이 끝나지 않는다. next 프로세스가

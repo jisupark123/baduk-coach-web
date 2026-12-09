@@ -111,7 +111,8 @@ worktree 는 slot N(1~99)마다 `30000 + N*10` 블록을 씁니다(30010~30995).
   `SUPABASE_PROJECT_ID`, `SUPABASE_API_PORT`, `SUPABASE_DB_PORT`, `SUPABASE_DB_SHADOW_PORT`, `SUPABASE_STUDIO_PORT`,
   `SUPABASE_LOCAL_SMTP_PORT`, `SUPABASE_AUTH_SITE_URL`(`http://localhost:<웹 포트>`).
 - 프로젝트 ID 가 다르면 컨테이너·볼륨 이름이 달라져 스택이 서로 독립입니다. 메인은 `baduk-coach-web`, worktree 는
-  `baduk-coach-web-wt-<slug>`(slug 는 브랜치명에서 만든다)입니다.
+  `baduk-coach-web-wt-<slug>`(slug 는 브랜치명에서 만든다)입니다. CLI 가 프로젝트 ID 를 40자에서 자르므로 긴 브랜치명의 slug 는
+  앞부분 + 해시 4자로 줄여 40자 안에 맞춥니다(`slugify`, `scripts/dev/worktree-info.mjs`).
 - 꺼 둔 서비스:
   - `edge_runtime`: Edge Function 이 없고, inspector 포트 8083 이 doda 와 겹칩니다.
   - `analytics`(logflare + vector): 로컬 로그 수집을 쓰지 않는데 메모리만 차지합니다.
