@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 import { Check, Pencil, X } from 'lucide-react';
 import { toast } from 'sonner';
 
+import { MemberIcon } from '@/app/rooms/[id]/_components/MemberIcon';
 import { updateNickname } from '@/features/auth/api/profile-actions';
 import { NICKNAME_MAX_LENGTH } from '@/features/auth/constants';
 import { Button } from '@/shared/components/ui/button';
@@ -87,7 +88,7 @@ export function MyNameField({ roomId, nickname, color }: MyNameFieldProps) {
       ) : (
         <div className='flex items-center gap-2'>
           {/* 커서·아바타와 같은 색 — 반상에서 움직이는 게 나라는 걸 여기서 연결해 준다 */}
-          <span className='size-2 shrink-0 rounded-full' style={{ backgroundColor: color }} />
+          <MemberIcon color={color} size='sm' />
           <span className='min-w-0 truncate text-sm'>{nickname}</span>
           <span className='shrink-0 text-xs text-muted-foreground'>(나)</span>
           <span className='flex-1' />

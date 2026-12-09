@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { Check, X } from 'lucide-react';
 import { toast } from 'sonner';
 
+import { MemberIcon } from '@/app/rooms/[id]/_components/MemberIcon';
 import { approveJoin, rejectJoin, type PendingJoinRequest } from '@/features/rooms/api/join-actions';
-import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
 import { Button } from '@/shared/components/ui/button';
 
 type JoinRequestsProps = {
@@ -85,10 +85,8 @@ export function JoinRequests({ roomId, requests }: JoinRequestsProps) {
       {requests.map((request) => (
         <div key={request.id} className='flex items-center justify-between gap-2'>
           <div className='flex min-w-0 items-center gap-2'>
-            <Avatar size='sm'>
-              {request.avatarUrl && <AvatarImage src={request.avatarUrl} alt={request.nickname} />}
-              <AvatarFallback>{request.nickname.trim().charAt(0) || '기'}</AvatarFallback>
-            </Avatar>
+            {/* 아직 멤버가 아니라 색이 배정되지 않았다 — 중립색으로 그린다 */}
+            <MemberIcon />
             <span className='truncate text-sm'>{request.nickname}</span>
           </div>
 

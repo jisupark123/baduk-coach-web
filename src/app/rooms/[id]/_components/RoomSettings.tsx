@@ -4,6 +4,7 @@ import { useState, useTransition, type ReactNode } from 'react';
 import { Check, Copy, Crown, Lock, LockOpen, LogOut, Settings, Upload, UserMinus } from 'lucide-react';
 import { toast } from 'sonner';
 
+import { MemberIcon } from '@/app/rooms/[id]/_components/MemberIcon';
 import { MyNameField } from '@/app/rooms/[id]/_components/MyNameField';
 import { RoomExit } from '@/app/rooms/[id]/_components/RoomExit';
 import { kickMember, setRoomLocked, transferOwnership } from '@/features/rooms/api/actions';
@@ -208,7 +209,7 @@ export function RoomSettings({ roomId, locked, members, inviteToken, meId, isOwn
           .map((member) => (
             <div key={member.userId} className='flex items-center justify-between gap-2'>
               <div className='flex min-w-0 items-center gap-2'>
-                <span className='size-2 shrink-0 rounded-full' style={{ backgroundColor: member.color }} />
+                <MemberIcon color={member.color} size='sm' />
                 <span className='truncate text-sm'>{member.nickname}</span>
               </div>
               {isOwner && (
