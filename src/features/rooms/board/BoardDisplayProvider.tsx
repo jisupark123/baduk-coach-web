@@ -10,6 +10,7 @@ import { saveBoardPreferences, type BoardPreferences } from '@/features/rooms/ap
  * (`user_board_preferences`) 어느 방에 들어가도 같은 설정으로 보인다.
  *
  * 수순 표시는 원본 기보 · 놓아보기에서 따로 켜고 끈다. 둘 다 기본은 꺼져 있다 — 마지막 수 표식으로 충분하다.
+ * 놓아보기의 사용자 구분 테두리도 기본은 꺼 두고, 필요한 사람만 켠다.
  */
 type BoardDisplayValue = {
   /** 원본 기보에서 돌 위 수순 번호 */

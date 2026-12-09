@@ -123,7 +123,7 @@ export async function getPendingUpload(roomId: string) {
 const DEFAULT_PREFERENCES: BoardPreferences = {
   mainSequenceNumbers: false,
   variationSequenceNumbers: false,
-  variationActorColors: true,
+  variationActorColors: false,
 };
 
 /** 내 반상 표시 설정. 아직 바꾼 적이 없으면(행 없음) 기본값이다 */
