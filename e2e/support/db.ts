@@ -54,12 +54,17 @@ export function roomIdleSeconds(roomId: string): number {
   );
 }
 
+/** 방의 마지막 활동을 `minutes`분 전으로 돌리는 SQL 문 */
+function ageRoomStatement(roomId: string, minutes: number) {
+  return (
+    `update private.room_activity set last_active_at = now() - interval '${Math.trunc(minutes)} minutes' ` +
+    `where room_id = ${roomLiteral(roomId)}`
+  );
+}
+
 /** 방의 마지막 활동을 `minutes`분 전으로 돌린다 */
 export function ageRoom(roomId: string, minutes: number) {
-  sql(
-    `update private.room_activity set last_active_at = now() - interval '${Math.trunc(minutes)} minutes' ` +
-      `where room_id = ${roomLiteral(roomId)}`,
-  );
+  sql(ageRoomStatement(roomId, minutes));
 }
 
 /**
@@ -68,10 +73,7 @@ export function ageRoom(roomId: string, minutes: number) {
  * 두 문장 사이에 신호가 끼어들어 활동 시각을 되돌리지 못한다.
  */
 export function runCleanup(options: { roomId: string; ageMinutes: number } | null = null): number {
-  const age = options
-    ? `update private.room_activity set last_active_at = now() - interval '${Math.trunc(options.ageMinutes)} minutes' ` +
-      `where room_id = ${roomLiteral(options.roomId)}; `
-    : '';
+  const age = options ? `${ageRoomStatement(options.roomId, options.ageMinutes)}; ` : '';
 
   // psql -c 의 여러 문장은 한 트랜잭션으로 실행된다
   return Number(sql(`${age}select private.cleanup_idle_rooms()`).split('\n').at(-1));
