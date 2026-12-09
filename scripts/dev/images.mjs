@@ -1,6 +1,6 @@
 /**
  * 로컬 Supabase 스택이 쓰는 Docker 이미지 장부 — 이 프로젝트가 "새로 내려받은" 이미지만 골라 지우고 다시 받기 위한 판정을 맡는다.
- * stack.mjs(`pnpm db:start`·`pnpm db:images*`)가 가져다 쓴다. 규칙은 docs/LOCAL_DEV.md.
+ * stack.mjs(`pnpm db:start`·`pnpm db:images*`)가 가져다 쓴다(worktree.mjs 는 스택 라벨 조회에 PROJECT_LABEL 만 쓴다). 규칙은 docs/LOCAL_DEV.md.
  *
  * - 장부는 메인 체크아웃의 `supabase/.temp/local-images.json`(gitignored) 하나다. worktree 도 같은 파일을 쓴다.
  *   `{ "required": ["repo:tag", ...], "owned": ["repo:tag", ...] }`

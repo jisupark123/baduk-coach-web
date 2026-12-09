@@ -46,6 +46,7 @@ import {
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 
 import { createFail } from './cli.mjs';
+import { PROJECT_LABEL } from './images.mjs';
 import { stackPortEnv, supabaseBin } from './local-env.mjs';
 import {
   git,
@@ -64,9 +65,6 @@ const AGENT_FILES = ['.mcp.json', '.claude/settings.local.json'];
 
 /** 계획 문서 등 에이전트에게 넘기는 작업 파일 폴더. 메인에 없으면 만들어서 연결한다. */
 const TEMP_DIRS = ['temp'];
-
-/** Supabase CLI 가 컨테이너·볼륨에 붙이는 프로젝트 ID 라벨 */
-const PROJECT_LABEL = 'com.supabase.cli.project';
 
 /** 'pipe-to-stderr' 이면 자식 프로세스의 stdout 을 stderr 로 돌린다(훅은 stdout 을 경로 전달에만 쓴다). */
 let childStdout = 'inherit';
