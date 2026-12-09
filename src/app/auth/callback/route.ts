@@ -1,14 +1,14 @@
 import { NextResponse } from 'next/server';
 
+import { safeNextPath } from '@/features/auth/safe-next';
 import { createClient } from '@/shared/lib/supabase/server';
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get('code');
-  const next = searchParams.get('next') ?? '/';
 
   // open redirect 방지 — 내부 경로만 허용
-  const safeNext = next.startsWith('/') && !next.startsWith('//') ? next : '/';
+  const safeNext = safeNextPath(searchParams.get('next'));
 
   if (code) {
     const supabase = await createClient();

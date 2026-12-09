@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isQaLoginEnabled, qaAccount, safeNextPath } from '@/features/auth/qa-login';
+import { isQaLoginEnabled, qaAccount } from '@/features/auth/qa-login';
 
 describe('isQaLoginEnabled', () => {
   it('QA_LOGIN=1 이고 Supabase 가 로컬이면 연다', () => {
@@ -24,21 +24,6 @@ describe('isQaLoginEnabled', () => {
   it('Supabase URL 이 없거나 잘못됐으면 닫는다', () => {
     expect(isQaLoginEnabled({ QA_LOGIN: '1' })).toBe(false);
     expect(isQaLoginEnabled({ QA_LOGIN: '1', NEXT_PUBLIC_SUPABASE_URL: 'not a url' })).toBe(false);
-  });
-});
-
-describe('safeNextPath', () => {
-  it('내부 경로는 그대로 쓴다', () => {
-    expect(safeNextPath('/rooms/abc?x=1')).toBe('/rooms/abc?x=1');
-    expect(safeNextPath('/')).toBe('/');
-  });
-
-  it('없거나 외부로 나가는 경로는 홈으로 바꾼다', () => {
-    expect(safeNextPath(null)).toBe('/');
-    expect(safeNextPath('')).toBe('/');
-    expect(safeNextPath('//evil.example.com')).toBe('/');
-    expect(safeNextPath('https://evil.example.com')).toBe('/');
-    expect(safeNextPath('rooms/abc')).toBe('/');
   });
 });
 

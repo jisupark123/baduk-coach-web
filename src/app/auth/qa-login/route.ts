@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
-import { isQaLoginEnabled, QA_PASSWORD, qaAccount, safeNextPath } from '@/features/auth/qa-login';
+import { isQaLoginEnabled, QA_PASSWORD, qaAccount } from '@/features/auth/qa-login';
+import { safeNextPath } from '@/features/auth/safe-next';
 import { createClient } from '@/shared/lib/supabase/server';
 
 /**

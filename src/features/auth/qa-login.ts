@@ -38,11 +38,6 @@ export function isQaLoginEnabled(env: QaLoginEnv): boolean {
   }
 }
 
-/** 로그인 뒤 돌아갈 경로. 로그인 페이지와 같은 open redirect 방지 규칙 — `/`로 시작하고 `//`가 아닐 때만 */
-export function safeNextPath(next: string | null): string {
-  return next?.startsWith('/') && !next.startsWith('//') ? next : '/';
-}
-
 export type QaAccount = {
   name: string;
   email: string;
