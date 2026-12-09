@@ -4,6 +4,7 @@ import { Crown } from 'lucide-react';
 
 import { MemberIcon } from '@/app/rooms/[id]/_components/MemberIcon';
 import { useRoomChannel } from '@/features/rooms/realtime/RoomChannelProvider';
+import { useRoomState } from '@/features/rooms/realtime/RoomStateProvider';
 import type { RoomMemberWithProfile } from '@/features/rooms/types';
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
 import { cn } from '@/shared/utils/css';
@@ -19,9 +20,10 @@ function MemberAvatar({ member, online }: { member: RoomMemberWithProfile; onlin
   );
 }
 
-export function MemberStack({ members, meId }: { members: RoomMemberWithProfile[]; meId: string }) {
+export function MemberStack({ members }: { members: RoomMemberWithProfile[] }) {
   // 멤버 목록의 진실은 DB(room_members), 접속 여부의 진실은 Presence 다
   const { onlineIds } = useRoomChannel();
+  const { meId } = useRoomState();
 
   const visible = members.slice(0, MAX_VISIBLE);
   const hidden = members.slice(MAX_VISIBLE);

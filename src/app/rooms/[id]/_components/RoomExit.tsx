@@ -21,10 +21,7 @@ import {
 type RoomExitProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  roomId: string;
   members: RoomMemberWithProfile[];
-  meId: string;
-  isOwner: boolean;
 };
 
 const isRedirectError = (error: unknown) =>
@@ -43,9 +40,9 @@ const isRedirectError = (error: unknown) =>
  * 성공하면 서버 액션이 redirect('/') 를 던지므로 여기서 따로 이동하지 않는다.
  * 방장이 나가면 방장이 다른 멤버에게 넘어간다 — 온라인인 editor 를 우선하고 없으면 본인 외 첫 멤버.
  */
-export function RoomExit({ open, onOpenChange, roomId, members, meId, isOwner }: RoomExitProps) {
+export function RoomExit({ open, onOpenChange, members }: RoomExitProps) {
   const { onlineIds } = useRoomChannel();
-  const { setExiting } = useRoomState();
+  const { roomId, meId, isOwner, setExiting } = useRoomState();
   const [pending, startTransition] = useTransition();
 
   const others = members.filter((member) => member.userId !== meId);
