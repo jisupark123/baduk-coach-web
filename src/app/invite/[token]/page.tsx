@@ -6,7 +6,7 @@ import { JoinWaiting } from '@/app/invite/[token]/_components/JoinWaiting';
 import { requestJoin } from '@/features/rooms/api/join-actions';
 import { Alert, AlertDescription } from '@/shared/components/ui/alert';
 import { Button } from '@/shared/components/ui/button';
-import { createClient } from '@/shared/lib/supabase/server';
+import { getCurrentUser } from '@/shared/lib/supabase/server';
 
 type InvitePageProps = {
   params: Promise<{ token: string }>;
@@ -22,10 +22,7 @@ type InvitePageProps = {
 export default async function InvitePage({ params }: InvitePageProps) {
   const { token } = await params;
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
 
   // 비로그인 — 게스트로 참여할지 로그인할지 먼저 고르게 한다.
   // 여기서 바로 익명 계정을 만들면 링크 미리보기·봇 방문만으로도 계정이 쌓인다.

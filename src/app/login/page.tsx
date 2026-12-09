@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { getMyProfile } from '@/features/auth/api/profile';
 import { GoogleLoginButton } from '@/features/auth/components/GoogleLoginButton';
 import { Alert, AlertDescription } from '@/shared/components/ui/alert';
-import { createClient } from '@/shared/lib/supabase/server';
+import { getCurrentUser } from '@/shared/lib/supabase/server';
 
 type LoginPageProps = {
   searchParams: Promise<{ next?: string; error?: string }>;
@@ -13,10 +13,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const { next, error } = await searchParams;
   const safeNext = next?.startsWith('/') && !next.startsWith('//') ? next : '/';
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
 
   const profile = user ? await getMyProfile() : null;
   const isGuest = profile?.is_guest ?? false;

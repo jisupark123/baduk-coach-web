@@ -20,7 +20,7 @@ import { RoomChannelProvider } from '@/features/rooms/realtime/RoomChannelProvid
 import { RoomStateProvider } from '@/features/rooms/realtime/RoomStateProvider';
 import { SgfUploadProvider } from '@/features/rooms/upload/SgfUploadProvider';
 import { VariationProvider } from '@/features/rooms/variation/VariationProvider';
-import { createClient } from '@/shared/lib/supabase/server';
+import { getCurrentUser } from '@/shared/lib/supabase/server';
 
 type RoomPageProps = {
   params: Promise<{ id: string }>;
@@ -29,10 +29,7 @@ type RoomPageProps = {
 export default async function RoomPage({ params }: RoomPageProps) {
   const { id } = await params;
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
 
   if (!user) redirect(`/login?next=${encodeURIComponent(`/rooms/${id}`)}`);
 

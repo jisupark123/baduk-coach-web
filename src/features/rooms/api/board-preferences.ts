@@ -1,6 +1,6 @@
 'use server';
 
-import { createClient } from '@/shared/lib/supabase/server';
+import { createClient, getCurrentUser } from '@/shared/lib/supabase/server';
 
 /** 반상 표시 설정. DB 컬럼(`user_board_preferences`)과 1:1 이다 */
 export type BoardPreferences = {
@@ -18,12 +18,11 @@ const DEFAULT_PREFERENCES: BoardPreferences = {
 
 /** 내 반상 표시 설정. 아직 바꾼 적이 없으면(행 없음) 기본값이다 */
 export async function getBoardPreferences(): Promise<BoardPreferences> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
 
   if (!user) return DEFAULT_PREFERENCES;
+
+  const supabase = await createClient();
 
   const { data } = await supabase
     .from('user_board_preferences')

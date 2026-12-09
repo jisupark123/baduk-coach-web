@@ -1,7 +1,7 @@
 import 'server-only';
 
 import type { Room, RoomMemberWithProfile } from '@/features/rooms/types';
-import { createClient } from '@/shared/lib/supabase/server';
+import { createClient, getCurrentUser } from '@/shared/lib/supabase/server';
 
 export type RoomDetail = {
   room: Room;
@@ -20,12 +20,11 @@ const INVALID_UUID_CODE = '22P02';
  * 잘못된 uuid 도 null(not-found) 이지만, 그 밖의 쿼리 오류(네트워크 등)는 throw 해서 error.tsx 로 보낸다.
  */
 export async function getRoomDetail(roomId: string): Promise<RoomDetail | null> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
 
   if (!user) return null;
+
+  const supabase = await createClient();
 
   const { data: room, error: roomError } = await supabase.from('rooms').select('*').eq('id', roomId).maybeSingle();
 
