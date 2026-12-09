@@ -7,7 +7,7 @@ import { useBoardDisplay } from '@/features/rooms/board/BoardDisplayProvider';
 import { useRoomState } from '@/features/rooms/realtime/RoomStateProvider';
 import { useSgfUpload } from '@/features/rooms/upload/SgfUploadProvider';
 import { Button } from '@/shared/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/shared/components/ui/dialog';
 import { Separator } from '@/shared/components/ui/separator';
 import { Switch } from '@/shared/components/ui/switch';
 
@@ -73,6 +73,7 @@ export function RoomSettingsDialog({ open, onOpenChange, onExit }: RoomSettingsD
       <DialogContent className='sm:max-w-sm'>
         <DialogHeader>
           <DialogTitle>방 설정</DialogTitle>
+          <DialogDescription>내 화면에만 적용됩니다.</DialogDescription>
         </DialogHeader>
 
         {/* 원본 · 놓아보기 표시를 따로 켜고 끈다 */}
