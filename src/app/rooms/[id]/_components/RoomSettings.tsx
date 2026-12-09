@@ -14,21 +14,11 @@ import { useRoomState } from '@/features/rooms/realtime/RoomStateProvider';
 import { MAX_ROOM_MEMBERS, type RoomMemberWithProfile } from '@/features/rooms/types';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/utils/css';
+import { runAction } from '@/shared/utils/run-action';
 
 type RoomSettingsProps = {
   members: RoomMemberWithProfile[];
   inviteToken: string | null;
-};
-
-/** 서버 액션을 돌리고, 실패(결과 not ok · 예외)하면 토스트로 알린다 */
-const runAction = async (action: () => Promise<{ ok: boolean }>, failMessage: string) => {
-  try {
-    const result = await action();
-
-    if (!result.ok) toast.error(failMessage);
-  } catch {
-    toast.error(failMessage);
-  }
 };
 
 /**
@@ -120,7 +110,9 @@ export function RoomSettings({ members, inviteToken }: RoomSettingsProps) {
           }
           disabled={pending}
           onClick={() =>
-            startTransition(() => runAction(() => setRoomLocked(roomId, !locked), '제어권 잠금을 바꾸지 못했습니다.'))
+            startTransition(async () => {
+              await runAction(() => setRoomLocked(roomId, !locked), '제어권 잠금을 바꾸지 못했습니다.');
+            })
           }
         >
           {locked ? <Lock className='size-3.5 text-white' /> : <LockOpen className='size-3.5' />}

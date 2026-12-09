@@ -1,7 +1,6 @@
 'use client';
 
 import { useTransition } from 'react';
-import { toast } from 'sonner';
 
 import { kickMember, transferOwnership } from '@/features/rooms/api/actions';
 import { useRoomState } from '@/features/rooms/realtime/RoomStateProvider';
@@ -15,6 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/components/ui/dialog';
+import { runAction } from '@/shared/utils/run-action';
 
 /** 확인창을 거치는 위험한 참가자 관리 동작 */
 export type MemberAction = { type: 'transfer' | 'kick'; member: RoomMemberWithProfile };
@@ -23,17 +23,6 @@ type MemberActionDialogProps = {
   /** null 이면 닫혀 있다 */
   action: MemberAction | null;
   onClose: () => void;
-};
-
-/** 서버 액션을 돌리고, 실패(결과 not ok · 예외)하면 토스트로 알린다 */
-const runAction = async (action: () => Promise<{ ok: boolean }>, failMessage: string) => {
-  try {
-    const result = await action();
-
-    if (!result.ok) toast.error(failMessage);
-  } catch {
-    toast.error(failMessage);
-  }
 };
 
 /**

@@ -1,7 +1,6 @@
 'use client';
 
 import { useTransition } from 'react';
-import { toast } from 'sonner';
 
 import { leaveRoom } from '@/features/rooms/api/actions';
 import { useRoomChannel } from '@/features/rooms/realtime/RoomChannelProvider';
@@ -17,19 +16,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/components/ui/dialog';
+import { runAction } from '@/shared/utils/run-action';
 
 type RoomExitProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   members: RoomMemberWithProfile[];
 };
-
-const isRedirectError = (error: unknown) =>
-  typeof error === 'object' &&
-  error !== null &&
-  'digest' in error &&
-  typeof error.digest === 'string' &&
-  error.digest.startsWith('NEXT_REDIRECT');
 
 /**
  * 방 나가기 확인창. 되돌릴 수 없으므로 확인을 거친다. 여는 버튼은 설정 모달(`RoomSettings`)에 있다.
@@ -57,28 +50,15 @@ export function RoomExit({ open, onOpenChange, members }: RoomExitProps) {
       ? `방장은 ${successor.nickname}님에게 넘어갑니다.`
       : '혼자 남은 방이라 나가면 복기실과 기보가 모두 삭제됩니다.';
 
-  const failMessage = '방에서 나가지 못했습니다.';
-
   const confirm = () =>
     startTransition(async () => {
       // 나가는 동안 들어오는 members 이벤트가 "방이 사라졌다"로 해석돼 redirect 와 경합하지 않게 한다
       setExiting(true);
 
-      try {
-        const result = await leaveRoom(roomId, successorId ?? undefined);
+      // 성공이면 redirect 가 예외로 먼저 처리된다(runAction 이 다시 던진다). 여기서 결과를 받았다면 실패다
+      const ok = await runAction(() => leaveRoom(roomId, successorId ?? undefined), '방에서 나가지 못했습니다.');
 
-        // 성공이면 redirect 가 먼저 처리된다. 여기 도달했다면 실패다
-        if (result && !result.ok) {
-          setExiting(false);
-          toast.error(failMessage);
-        }
-      } catch (error) {
-        // 서버 액션의 redirect 는 예외로 전달된다. 삼키면 이동하지 못한다
-        if (isRedirectError(error)) throw error;
-
-        setExiting(false);
-        toast.error(failMessage);
-      }
+      if (!ok) setExiting(false);
     });
 
   return (

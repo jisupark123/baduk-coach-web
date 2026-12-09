@@ -14,6 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/components/ui/dialog';
+import { runAction } from '@/shared/utils/run-action';
 
 export type PendingUpload = {
   id: string;
@@ -40,13 +41,7 @@ export function UploadApprovalDialog({ roomId, boardSize, pending, hasExistingGa
 
   const reject = () =>
     startTransition(async () => {
-      try {
-        const result = await rejectSgfUpload(roomId, pending.id);
-
-        if (!result.ok) toast.error('요청을 거부하지 못했습니다.');
-      } catch {
-        toast.error('요청을 거부하지 못했습니다.');
-      }
+      await runAction(() => rejectSgfUpload(roomId, pending.id), '요청을 거부하지 못했습니다.');
     });
 
   // 허용 = 승인 표시 + board_ops 적재. 둘이 갈라지면 "허용했는데 판이 그대로"가 된다

@@ -2,13 +2,13 @@
 
 import { useState, useTransition } from 'react';
 import { Check, Pencil, X } from 'lucide-react';
-import { toast } from 'sonner';
 
 import { MemberIcon } from '@/app/rooms/[id]/_components/MemberIcon';
 import { updateNickname } from '@/features/auth/api/profile-actions';
 import { NICKNAME_MAX_LENGTH } from '@/features/auth/constants';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
+import { runAction } from '@/shared/utils/run-action';
 
 type MyNameFieldProps = {
   roomId: string;
@@ -38,22 +38,10 @@ export function MyNameField({ roomId, nickname, color }: MyNameFieldProps) {
     }
 
     startTransition(async () => {
-      try {
-        const result = await updateNickname(trimmed, roomId);
+      const ok = await runAction(() => updateNickname(trimmed, roomId), '이름을 바꾸지 못했습니다.');
 
-        if (!result.ok) {
-          // 입력을 남겨 두고 편집 상태를 유지한다 — 다시 시도할 수 있어야 한다
-          toast.error('이름을 바꾸지 못했습니다.');
-
-          return;
-        }
-      } catch {
-        toast.error('이름을 바꾸지 못했습니다.');
-
-        return;
-      }
-
-      setEditing(false);
+      // 실패하면 입력을 남겨 두고 편집 상태를 유지한다 — 다시 시도할 수 있어야 한다
+      if (ok) setEditing(false);
     });
   };
 
