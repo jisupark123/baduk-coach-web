@@ -29,6 +29,7 @@ import { join } from 'node:path';
 
 import { createFail } from './cli.mjs';
 import {
+  dockerLines,
   formatBytes,
   imageDetails,
   ledgerPath,
@@ -77,16 +78,9 @@ function requireDocker() {
 
 /** 떠 있는 worktree 스택의 프로젝트 ID 목록(DB 컨테이너 기준) */
 function runningWorktreeProjects() {
-  const out = execFileSync(
-    'docker',
-    ['ps', '--filter', `name=supabase_db_${WORKTREE_PROJECT_PREFIX}`, '--format', '{{.Names}}'],
-    { encoding: 'utf8' },
+  return dockerLines(['ps', '--filter', `name=supabase_db_${WORKTREE_PROJECT_PREFIX}`, '--format', '{{.Names}}']).map(
+    (name) => name.slice('supabase_db_'.length),
   );
-
-  return out
-    .split('\n')
-    .filter(Boolean)
-    .map((name) => name.slice('supabase_db_'.length));
 }
 
 /** 이미 떠 있는 다른 worktree 스택 수가 상한이면 멈춘다. */

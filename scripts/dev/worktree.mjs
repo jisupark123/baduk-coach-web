@@ -31,7 +31,7 @@
  * 스택(컨테이너·볼륨)은 여기서 만들지 않는다 — 그 worktree 에서 처음 `pnpm dev`(db:start)를 할 때 뜨고, 그 브랜치의
  * 마이그레이션으로 빈 DB 를 만든다. 지울 때(rm·hook-remove)는 그 스택의 컨테이너·볼륨을 함께 지운다.
  */
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import {
   existsSync,
   lstatSync,
@@ -46,7 +46,7 @@ import {
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 
 import { createFail } from './cli.mjs';
-import { PROJECT_LABEL } from './images.mjs';
+import { dockerLines, PROJECT_LABEL } from './images.mjs';
 import { stackPortEnv, supabaseBin } from './local-env.mjs';
 import {
   git,
@@ -282,13 +282,9 @@ function stackResources() {
     ['volume', 'ls'],
   ]) {
     try {
-      const out = execFileSync(
-        'docker',
-        [...kind, '--filter', `label=${PROJECT_LABEL}`, '--format', `{{.Label "${PROJECT_LABEL}"}}`],
-        { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
-      );
+      const ids = dockerLines([...kind, '--filter', `label=${PROJECT_LABEL}`, '--format', `{{.Label "${PROJECT_LABEL}"}}`]);
 
-      for (const id of out.split('\n')) if (id.startsWith(WORKTREE_PROJECT_PREFIX)) found.add(id);
+      for (const id of ids) if (id.startsWith(WORKTREE_PROJECT_PREFIX)) found.add(id);
     } catch {
       console.warn('[worktree] Docker 가 내려가 있어 스택은 확인하지 못했습니다.');
 
