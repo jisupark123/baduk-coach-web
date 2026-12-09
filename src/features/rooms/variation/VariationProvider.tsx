@@ -240,8 +240,9 @@ export function VariationProvider({ members, children }: { members: RoomMemberWi
 
       const message = error.message ?? '';
 
-      if (message.includes('stale_variation_index')) toast.error('다른 참가자가 먼저 두었습니다. 화면을 갱신했습니다.');
-      else if (message.includes('variation_closed')) toast.error('참고도가 종료되었습니다.');
+      // 동시 착수로 밀린 경우는 알리지 않는다 — 반상이 먼저 둔 사람의 수로 바로 바뀌는 것으로 충분하다
+      if (message.includes('stale_variation_index')) return;
+      if (message.includes('variation_closed')) toast.error('참고도가 종료되었습니다.');
       else if (message.includes('forbidden')) toast.error('지금은 판을 조작할 수 없습니다.');
       else toast.error('참고도에 두지 못했습니다.');
     },

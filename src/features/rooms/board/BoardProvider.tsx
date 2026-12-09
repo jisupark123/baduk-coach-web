@@ -197,8 +197,9 @@ export function BoardProvider({
 
       const message = error.message ?? '';
 
-      if (message.includes('stale_index')) toast.error('다른 참가자가 먼저 두었습니다. 화면을 갱신했습니다.');
-      else if (message.includes('edit_mode_off')) toast.error('보기 전용으로 바뀌어 둘 수 없습니다.');
+      // 동시 착수로 밀린 경우는 알리지 않는다 — 반상이 먼저 둔 사람의 수로 바로 바뀌는 것으로 충분하다
+      if (message.includes('stale_index')) return;
+      if (message.includes('edit_mode_off')) toast.error('보기 전용으로 바뀌어 둘 수 없습니다.');
       else if (message.includes('forbidden')) toast.error('지금은 판을 조작할 수 없습니다.');
       else toast.error('착수에 실패했습니다.');
     },
