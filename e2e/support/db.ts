@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 
+import { ROOM_ID_PATTERN } from './room';
 import { requireContext } from '../../scripts/dev/worktree-info.mjs';
 
 /**
@@ -36,7 +37,7 @@ export function sql(query: string): string {
 
 /** uuid 만 받는다 — 방 ID 를 SQL 에 그대로 넣으므로 다른 문자열이 섞이지 않게 막는다 */
 function roomLiteral(roomId: string) {
-  if (!/^[0-9a-f-]{36}$/.test(roomId)) throw new Error(`방 ID 가 uuid 가 아닙니다: ${roomId}`);
+  if (!new RegExp(`^${ROOM_ID_PATTERN}$`).test(roomId)) throw new Error(`방 ID 가 uuid 가 아닙니다: ${roomId}`);
 
   return `'${roomId}'::uuid`;
 }

@@ -1,5 +1,8 @@
 import { expect, type Page } from '@playwright/test';
 
+/** 방 ID(uuid) 패턴. 앵커 없이 두고 쓰는 쪽에서 위치를 정한다 */
+export const ROOM_ID_PATTERN = '[0-9a-f-]{36}';
+
 export interface Room {
   id: string;
   /** 판 줄 수 */
@@ -16,7 +19,7 @@ export async function createRoom(page: Page, size = 9): Promise<Room> {
   await dialog.getByLabel('판 크기').selectOption(String(size));
   await dialog.getByRole('button', { name: '만들기' }).click();
 
-  await page.waitForURL(/\/rooms\/[0-9a-f-]{36}$/);
+  await page.waitForURL(new RegExp(`/rooms/${ROOM_ID_PATTERN}$`));
   // 빈 판에서 시작한다
   await expect(page.getByTestId('sequence-counter')).toHaveText('0/0');
 
