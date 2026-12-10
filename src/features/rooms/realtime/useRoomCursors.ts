@@ -8,6 +8,7 @@ import {
   cursorPosition,
   encodeSamples,
   findStaleCursors,
+  hasCursorAudience,
   isCursorSettled,
   parseCursorPayload,
   roundCoord,
@@ -32,10 +33,15 @@ const PRUNE_INTERVAL_MS = 1000;
  * 쉬고 있다가 움직이기 시작한 첫 좌표는 기다리지 않고 바로 보낸다(leading edge).
  * 예약 전송은 예약 시점이 아니라 **전송 시점의 버퍼**를 보내므로 마지막 좌표가 항상 최신이다.
  *
+ * 방에 나 혼자면 아무것도 보내지 않는다 — 받는 사람이 없어도 보낸 메시지는 Realtime 쿼터에 잡힌다.
+ *
  * 상태를 두지 않으므로 마우스를 움직여도 리렌더가 일어나지 않는다.
  */
 export function useCursorBroadcast(stageRef: React.RefObject<HTMLElement | null>) {
-  const { channel, meId } = useRoomChannel();
+  const { channel, meId, onlineIds } = useRoomChannel();
+
+  // 접속자가 나뿐이면 샘플링 · 전송을 통째로 건너뛴다
+  const hasAudience = hasCursorAudience(onlineIds, meId);
 
   const bufferRef = useRef<CursorSample[]>([]);
   const timerRef = useRef<number | null>(null);
@@ -106,6 +112,8 @@ export function useCursorBroadcast(stageRef: React.RefObject<HTMLElement | null>
       // 커서는 데스크톱 전용이다. 터치는 손가락 위치를 커서로 보낼 이유가 없다
       if (event.pointerType === 'touch') return;
 
+      if (!hasAudience) return;
+
       const stage = stageRef.current;
 
       if (!stage) return;
@@ -131,7 +139,7 @@ export function useCursorBroadcast(stageRef: React.RefObject<HTMLElement | null>
       if (remaining <= 0) flush();
       else timerRef.current = window.setTimeout(flush, remaining);
     },
-    [flush, stageRef],
+    [flush, hasAudience, stageRef],
   );
 
   const handlePointerLeave = useCallback(
@@ -144,13 +152,13 @@ export function useCursorBroadcast(stageRef: React.RefObject<HTMLElement | null>
       // 다시 들어올 때는 레이아웃이 바뀌었을 수 있다 (사이드바 토글 등 크기 변화 없는 이동)
       rectRef.current = null;
 
-      if (channel?.state !== 'joined') return;
+      if (channel?.state !== 'joined' || !hasAudience) return;
 
       const payload: CursorLeavePayload = { u: meId };
 
       void channel.send({ type: 'broadcast', event: CURSOR_LEAVE_EVENT, payload });
     },
-    [channel, clearTimer, meId],
+    [channel, clearTimer, hasAudience, meId],
   );
 
   return { handlePointerMove, handlePointerLeave };

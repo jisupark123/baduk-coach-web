@@ -10,6 +10,9 @@
  * 비용은 같고 궤적 정보는 몇 배가 된다). 수신 측은 샘플을 버퍼에 쌓고, "지금보다
  * `CURSOR_PLAYBACK_DELAY_MS` 이전" 시점을 보간해 그린다 — 다음 패킷이 조금 늦게 와도 버퍼가
  * 흡수하므로 멈칫거리지 않는다.
+ *
+ * 재생 지연은 고정값이 아니다. 패킷이 버퍼가 바닥난 뒤에야 도착하면 그만큼 지연을 늘리고
+ * (`CURSOR_MAX_PLAYBACK_DELAY_MS` 까지), 네트워크가 나아지면 천천히 기본값으로 되돌린다.
  */
 
 /** 커서 이동. 좌표는 반상 영역 기준 정규화 실수(0~1) — 교차점으로 반올림하면 커서가 툭툭 끊긴다 */
@@ -17,28 +20,53 @@ export const CURSOR_EVENT = 'cursor';
 /** 커서가 반상 밖으로 나감 */
 export const CURSOR_LEAVE_EVENT = 'cursor_leave';
 
-/** 커서 전송 간격(ms, 약 30Hz). Supabase Realtime 메시지 한도 대비 여유를 둔다 */
-export const CURSOR_THROTTLE_MS = 33;
+/**
+ * 커서 전송 간격(ms, 약 15Hz). Supabase Realtime 메시지 한도 대비 여유를 둔다.
+ *
+ * 샘플을 시각과 함께 묶어 보내므로 간격을 늘려도 궤적은 그대로이고 재생 지연만 그만큼 늘어난다.
+ */
+export const CURSOR_THROTTLE_MS = 66;
 
-/** 샘플 간격(ms, 약 60Hz). 전송 한 번에 이 간격의 샘플 2~3개가 실린다 */
+/** 샘플 간격(ms, 약 60Hz). 전송 한 번에 이 간격의 샘플 4~5개가 실린다 */
 export const CURSOR_SAMPLE_MS = 16;
 
 /** 패킷 하나에 싣는 샘플 수 상한. 수신 측 검증에도 쓴다 */
-export const CURSOR_MAX_SAMPLES = 4;
+export const CURSOR_MAX_SAMPLES = 5;
 
 /**
- * 재생 지연(ms). 전송 간격 + 네트워크 지터 여유.
+ * 기본 재생 지연(ms). 전송 간격 + 네트워크 지터 여유. 재생 지연은 이 아래로 내려가지 않는다.
  *
  * 짧을수록 즉각적이지만 다음 패킷이 늦을 때 버퍼가 바닥나 커서가 잠깐 멈춘다.
  * 바닥나도 마지막 좌표에서 멈출 뿐 경로 밖으로 튀지는 않는다(외삽하지 않는다).
  */
-export const CURSOR_PLAYBACK_DELAY_MS = 50;
+export const CURSOR_PLAYBACK_DELAY_MS = 85;
+
+/** 재생 지연 상한(ms). 네트워크가 아무리 나빠도 커서를 이보다 늦게 그리지 않는다 — 그 이상은 멈칫거림을 감수한다 */
+export const CURSOR_MAX_PLAYBACK_DELAY_MS = 200;
+
+/** 버퍼가 바닥나지 않는 최소 지연 위에 얹는 여유(ms). 같은 만큼 늦는 패킷이 또 와도 멈추지 않게 한다 */
+const DELAY_HEADROOM_MS = 10;
+
+/**
+ * 재생 지연을 목표까지 올리는 속도(ms/ms). 그동안 재생이 0.9배속으로 느려질 뿐 뒤로 가지 않는다.
+ * 한 번에 올리면 재생 시각이 되감겨 커서가 지나온 길을 거슬러 간다.
+ */
+const DELAY_ATTACK = 0.1;
+
+/** 목표 지연을 기본값으로 되돌리는 속도(ms/ms). 지터가 사라진 뒤 초당 10ms 씩 줄어든다 */
+const DELAY_RELEASE = 0.01;
 
 /** 이 시간 동안 갱신이 없으면 커서를 지운다 (탭 종료·네트워크 단절로 leave 를 못 받은 경우) */
 export const CURSOR_STALE_MS = 10_000;
 
-/** 연속 샘플 간격이 이보다 길면 "멈춰 있다가 다시 출발"로 본다 */
-const IDLE_GAP_MS = CURSOR_THROTTLE_MS * 3;
+/** 연속 샘플 간격이 이보다 길면 "멈춰 있다가 다시 출발"로 본다. 움직이는 동안의 샘플 간격은 전송 간격과 무관하게 `CURSOR_SAMPLE_MS` 안팎이다 */
+const IDLE_GAP_MS = CURSOR_SAMPLE_MS * 6;
+
+/**
+ * 새 패킷의 첫 샘플이 직전 샘플과 이 간격 안이면 "끊김 없이 움직이는 중"으로 본다.
+ * 이때만 버퍼 여유를 잰다 — 사용자가 실제로 멈췄던 시간을 네트워크 지연으로 오해하지 않는다.
+ */
+const CONTINUOUS_GAP_MS = CURSOR_SAMPLE_MS * 3;
 
 /**
  * 시계 오프셋 추정치가 관측 없이 올라갈 수 있는 속도(ms/ms).
@@ -73,17 +101,41 @@ export type CursorState = {
   samples: CursorSample[];
   /** (수신 시각 − 발신 시각) 추정치. 관측 최솟값을 쓴다 — 지터로 늦게 온 패킷에 끌려가지 않는다 */
   offset: number;
-  /** 마지막 수신 시각 (수신 측 performance.now()). stale 판정용 */
+  /** 마지막 수신 시각 (수신 측 performance.now()). stale 판정 + 재생 지연 변화의 기준 시각 */
   lastUpdate: number;
+  /** `lastUpdate` 시점의 재생 지연(ms). 이후로는 `delayTarget` 까지 서서히 오른다 (`playbackDelay`) */
+  delay: number;
+  /** 재생 지연 목표(ms). 최근에 버퍼가 바닥나지 않으려면 필요했던 지연 + 여유 */
+  delayTarget: number;
 };
 
 function lerp(a: number, b: number, p: number): number {
   return a + (b - a) * p;
 }
 
+/** 현재 시각의 재생 지연(ms). 마지막 수신 시점의 값에서 목표까지 `DELAY_ATTACK` 속도로 오른다 */
+export function playbackDelay(
+  { delay, delayTarget, lastUpdate }: Pick<CursorState, 'delay' | 'delayTarget' | 'lastUpdate'>,
+  now: number,
+): number {
+  return Math.min(delayTarget, delay + Math.max(0, now - lastUpdate) * DELAY_ATTACK);
+}
+
 /** 지금 화면에 그려야 할 발신 측 시각 */
-function playbackTime({ offset }: Pick<CursorState, 'offset'>, now: number): number {
-  return now - offset - CURSOR_PLAYBACK_DELAY_MS;
+function playbackTime(
+  state: Pick<CursorState, 'offset' | 'delay' | 'delayTarget' | 'lastUpdate'>,
+  now: number,
+): number {
+  return now - state.offset - playbackDelay(state, now);
+}
+
+/**
+ * 내 커서를 받을 사람이 있는지. 접속자가 나뿐이면(또는 Presence 가 아직 동기화되지 않았으면) false.
+ *
+ * Broadcast 는 받는 사람이 없어도 보낸 1건이 메시지로 계산된다 — 혼자 있는 방에서 초당 15건을 버리지 않는다.
+ */
+export function hasCursorAudience(onlineIds: ReadonlySet<string>, meId: string): boolean {
+  return onlineIds.size > (onlineIds.has(meId) ? 1 : 0);
 }
 
 /** 정규화 좌표 반올림 */
@@ -170,7 +222,13 @@ export function applyCursorSamples(
 
   // 처음 보는 커서이거나 발신 측 시계가 되감겼으면(새로고침 등) 새로 시작한다
   if (!prev || !prevLast || latest.t < prevLast.t) {
-    return { samples: incoming, offset: observed, lastUpdate: now };
+    return {
+      samples: incoming,
+      offset: observed,
+      lastUpdate: now,
+      delay: CURSOR_PLAYBACK_DELAY_MS,
+      delayTarget: CURSOR_PLAYBACK_DELAY_MS,
+    };
   }
 
   const offset = Math.min(observed, prev.offset + (now - prev.lastUpdate) * OFFSET_DRIFT);
@@ -186,15 +244,32 @@ export function applyCursorSamples(
 
   samples.push(...fresh);
 
+  let delay = playbackDelay(prev, now);
+  // 지터가 사라지면 목표를 기본값 쪽으로 천천히 되돌린다
+  let delayTarget = Math.max(CURSOR_PLAYBACK_DELAY_MS, prev.delayTarget - (now - prev.lastUpdate) * DELAY_RELEASE);
+
+  if (firstFresh && firstFresh.t - prevLast.t <= CONTINUOUS_GAP_MS) {
+    // 이 패킷이 도착하는 순간 재생이 직전 샘플에 막 닿으려면 필요했던 지연
+    const required = now - offset - prevLast.t;
+
+    // 버퍼가 이미 바닥났다 — 화면은 직전 샘플 자리에 멈춰 있다. 재생 시각을 그 자리로 맞추면
+    // 밀린 구간을 건너뛰지 않고 멈춘 자리에서 그대로 이어서 움직인다
+    if (required > delay) delay = Math.min(required, CURSOR_MAX_PLAYBACK_DELAY_MS);
+
+    delayTarget = Math.max(delayTarget, Math.min(required + DELAY_HEADROOM_MS, CURSOR_MAX_PLAYBACK_DELAY_MS));
+  }
+
+  delay = Math.min(delay, delayTarget);
+
   // 재생이 끝난 샘플을 걷어낸다. 재생 시각 직전 샘플 하나는 보간 시작점으로 남긴다
-  const playback = playbackTime({ offset }, now);
+  const playback = playbackTime({ offset, delay, delayTarget, lastUpdate: now }, now);
   let start = 0;
 
   while (start < samples.length - 1 && samples[start + 1]!.t <= playback) start += 1;
 
   start = Math.max(start, samples.length - MAX_BUFFERED_SAMPLES);
 
-  return { samples: samples.slice(start), offset, lastUpdate: now };
+  return { samples: samples.slice(start), offset, lastUpdate: now, delay, delayTarget };
 }
 
 /** 현재 시각의 화면 위치. 재생 시각을 사이에 둔 두 샘플을 선형 보간한다(구간 경계에서 속도가 튀지 않도록 ease 를 넣지 않는다) */

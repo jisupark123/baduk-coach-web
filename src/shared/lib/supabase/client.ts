@@ -15,7 +15,7 @@ export function getSupabase() {
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
     {
       cookieOptions,
-      realtime: { params: { eventsPerSecond: 60 } }, // 커서 전송(30Hz)보다 여유를 둔 상한
+      realtime: { params: { eventsPerSecond: 60 } }, // 커서 전송(15Hz)보다 여유를 둔 상한
     },
   );
 

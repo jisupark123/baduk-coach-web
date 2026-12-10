@@ -6,17 +6,24 @@ import {
   cursorPosition,
   encodeSamples,
   findStaleCursors,
+  hasCursorAudience,
   isCursorSettled,
   parseCursorPayload,
+  playbackDelay,
   roundCoord,
+  CURSOR_MAX_PLAYBACK_DELAY_MS,
   CURSOR_MAX_SAMPLES,
   CURSOR_PLAYBACK_DELAY_MS,
   CURSOR_SAMPLE_MS,
+  CURSOR_THROTTLE_MS,
   type CursorSample,
   type CursorState,
 } from '@/features/rooms/realtime/cursor';
 
 const sample = (x: number, y: number, t: number): CursorSample => ({ x, y, t });
+
+/** 재생 지연이 기본값인 상태 */
+const baseDelay = { delay: CURSOR_PLAYBACK_DELAY_MS, delayTarget: CURSOR_PLAYBACK_DELAY_MS };
 
 describe('appendSample', () => {
   it('빈 버퍼에는 그대로 추가한다.', () => {
@@ -174,8 +181,152 @@ describe('applyCursorSamples', () => {
   });
 });
 
+describe('applyCursorSamples — 재생 지연 조절', () => {
+  /** 발신 시계 0 에서 시작해 x 가 1ms 당 0.001 씩 늘어나는 궤적의 패킷(끝 시각 `end`, 샘플 16ms 간격 4개) */
+  const packet = (end: number): CursorSample[] =>
+    [48, 32, 16, 0].map((back) => sample((end - back) / 1000, 0, end - back));
+
+  /** 첫 패킷이 지연 없이 도착한 상태. 오프셋 1000, 마지막 샘플 시각 0 */
+  const start = () => applyCursorSamples(undefined, [sample(0, 0, 0)], 1000)!;
+
+  it('첫 패킷의 재생 지연은 기본값이다.', () => {
+    const state = start();
+
+    expect(state.delay).toBe(CURSOR_PLAYBACK_DELAY_MS);
+    expect(state.delayTarget).toBe(CURSOR_PLAYBACK_DELAY_MS);
+  });
+
+  it('패킷이 제때 오면 재생 지연은 기본값에 머문다.', () => {
+    let state = start();
+
+    for (let end = CURSOR_THROTTLE_MS; end <= CURSOR_THROTTLE_MS * 20; end += CURSOR_THROTTLE_MS) {
+      state = applyCursorSamples(state, packet(end), 1000 + end)!;
+    }
+
+    expect(state.delay).toBe(CURSOR_PLAYBACK_DELAY_MS);
+    expect(state.delayTarget).toBe(CURSOR_PLAYBACK_DELAY_MS);
+  });
+
+  it('버퍼가 바닥난 뒤 도착한 패킷은 건너뛰지 않고 멈춘 자리에서 이어서 재생한다.', () => {
+    const first = start();
+    // 60ms 늦게 도착 — 기본 지연으로는 재생이 이미 직전 샘플(t=0)을 지나 멈춰 있다
+    const arrive = 1000 + CURSOR_THROTTLE_MS + 60;
+
+    expect(isCursorSettled(first, arrive)).toBe(true);
+
+    const second = applyCursorSamples(first, packet(CURSOR_THROTTLE_MS), arrive)!;
+
+    // 도착 직전과 같은 자리(직전 샘플)에서 다시 출발한다
+    expect(cursorPosition(second, arrive)).toEqual(cursorPosition(first, arrive));
+    expect(second.delay).toBeCloseTo(CURSOR_THROTTLE_MS + 60 - 0.01 * (CURSOR_THROTTLE_MS + 60));
+    expect(isCursorSettled(second, arrive)).toBe(false);
+  });
+
+  it('바닥난 뒤에는 목표 지연에 여유를 얹고, 재생 지연은 목표까지 서서히 오른다.', () => {
+    const arrive = 1000 + CURSOR_THROTTLE_MS + 60;
+    const state = applyCursorSamples(start(), packet(CURSOR_THROTTLE_MS), arrive)!;
+
+    expect(state.delayTarget).toBeCloseTo(state.delay + 10);
+    expect(playbackDelay(state, arrive)).toBe(state.delay);
+    expect(playbackDelay(state, arrive + 50)).toBeCloseTo(state.delay + 5);
+    // 목표를 넘지 않는다
+    expect(playbackDelay(state, arrive + 5000)).toBe(state.delayTarget);
+  });
+
+  it('재생 지연은 상한을 넘지 않는다.', () => {
+    const state = applyCursorSamples(start(), packet(CURSOR_THROTTLE_MS), 1000 + CURSOR_THROTTLE_MS + 1000)!;
+
+    expect(state.delay).toBe(CURSOR_MAX_PLAYBACK_DELAY_MS);
+    expect(state.delayTarget).toBe(CURSOR_MAX_PLAYBACK_DELAY_MS);
+  });
+
+  it('같은 만큼 늦는 패킷이 이어지면 두 번째부터는 멈추지 않는다.', () => {
+    const late = 60;
+    let state = start();
+    let stalls = 0;
+
+    for (let i = 1; i <= 30; i += 1) {
+      const end = CURSOR_THROTTLE_MS * i;
+      const arrive = 1000 + end + late;
+
+      // 다음 패킷이 도착하기 직전에 버퍼가 바닥나 있었는가
+      if (i > 2 && isCursorSettled(state, arrive)) stalls += 1;
+
+      state = applyCursorSamples(state, packet(end), arrive)!;
+    }
+
+    expect(stalls).toBe(0);
+  });
+
+  it('지터가 사라지면 목표 지연이 천천히 기본값으로 돌아가고, 그 아래로는 내려가지 않는다.', () => {
+    let state = applyCursorSamples(start(), packet(CURSOR_THROTTLE_MS), 1000 + CURSOR_THROTTLE_MS + 60)!;
+    const raised = state.delayTarget;
+
+    // 이후 1초 동안은 제때 도착한다
+    for (let i = 2; i <= 16; i += 1) {
+      state = applyCursorSamples(state, packet(CURSOR_THROTTLE_MS * i), 1000 + CURSOR_THROTTLE_MS * i)!;
+    }
+
+    expect(state.delayTarget).toBeLessThan(raised);
+    expect(state.delayTarget).toBeGreaterThan(CURSOR_PLAYBACK_DELAY_MS);
+
+    // 충분히 오래 지나면 기본값
+    for (let i = 17; i <= 400; i += 1) {
+      state = applyCursorSamples(state, packet(CURSOR_THROTTLE_MS * i), 1000 + CURSOR_THROTTLE_MS * i)!;
+    }
+
+    expect(state.delay).toBe(CURSOR_PLAYBACK_DELAY_MS);
+    expect(state.delayTarget).toBe(CURSOR_PLAYBACK_DELAY_MS);
+  });
+
+  it('멈췄다가 다시 움직인 패킷은 재생 지연을 늘리지 않는다.', () => {
+    // 사용자가 5초 멈췄다가 움직였다 — 네트워크는 늦지 않았다
+    const state = applyCursorSamples(start(), [sample(0.5, 0, 5000)], 6000)!;
+
+    expect(state.delay).toBe(CURSOR_PLAYBACK_DELAY_MS);
+    expect(state.delayTarget).toBe(CURSOR_PLAYBACK_DELAY_MS);
+  });
+
+  it('지터가 들쭉날쭉해도 커서는 뒤로 가지 않는다.', () => {
+    const lateness = [0, 70, 5, 120, 0, 40, 90, 0, 0, 150, 10, 0];
+    let state = start();
+    let now = 1000;
+    let prevX = -Infinity;
+
+    lateness.forEach((late, index) => {
+      const end = CURSOR_THROTTLE_MS * (index + 1);
+      const arrive = Math.max(now, 1000 + end + late);
+
+      for (; now < arrive; now += 4) {
+        const { x } = cursorPosition(state, now);
+
+        expect(x).toBeGreaterThanOrEqual(prevX);
+        prevX = x;
+      }
+
+      state = applyCursorSamples(state, packet(end), arrive)!;
+      now = arrive;
+    });
+
+    for (; now < 3000; now += 4) {
+      const { x } = cursorPosition(state, now);
+
+      expect(x).toBeGreaterThanOrEqual(prevX);
+      prevX = x;
+    }
+
+    // 끝까지 재생한다
+    expect(prevX).toBeCloseTo((CURSOR_THROTTLE_MS * lateness.length) / 1000);
+  });
+});
+
 describe('cursorPosition', () => {
-  const state: CursorState = { samples: [sample(0, 0, 0), sample(1, 1, 100)], offset: 1000, lastUpdate: 1100 };
+  const state: CursorState = {
+    samples: [sample(0, 0, 0), sample(1, 1, 100)],
+    offset: 1000,
+    lastUpdate: 1100,
+    ...baseDelay,
+  };
 
   it('재생 시각(now − offset − 지연)을 사이에 둔 두 샘플을 선형 보간한다.', () => {
     expect(cursorPosition(state, 1000 + CURSOR_PLAYBACK_DELAY_MS + 50)).toEqual({ x: 0.5, y: 0.5 });
@@ -217,7 +368,12 @@ describe('cursorPosition', () => {
 });
 
 describe('isCursorSettled', () => {
-  const state: CursorState = { samples: [sample(0, 0, 0), sample(1, 1, 100)], offset: 1000, lastUpdate: 1100 };
+  const state: CursorState = {
+    samples: [sample(0, 0, 0), sample(1, 1, 100)],
+    offset: 1000,
+    lastUpdate: 1100,
+    ...baseDelay,
+  };
 
   it('마지막 샘플을 재생하기 전에는 false 다.', () => {
     expect(isCursorSettled(state, 1000 + CURSOR_PLAYBACK_DELAY_MS + 50)).toBe(false);
@@ -229,7 +385,7 @@ describe('isCursorSettled', () => {
 });
 
 describe('findStaleCursors', () => {
-  const state: CursorState = { samples: [sample(0, 0, 0)], offset: 1000, lastUpdate: 1000 };
+  const state: CursorState = { samples: [sample(0, 0, 0)], offset: 1000, lastUpdate: 1000, ...baseDelay };
 
   it('오래 갱신되지 않은 커서는 걷어낼 목록에 들어가야 한다.', () => {
     expect(findStaleCursors(new Map([['a', state]]), 1000 + 10_001)).toEqual(['a']);
@@ -256,5 +412,16 @@ describe('findStaleCursors', () => {
     // a(lastUpdate 1000) 는 stale, b(lastUpdate 5000) 는 아직
     expect(findStaleCursors(cursors, 12_000)).toEqual(['a']);
     expect(cursors.size).toBe(2);
+  });
+});
+
+describe('hasCursorAudience', () => {
+  it.each([
+    ['Presence 가 아직 동기화되지 않았으면 받을 사람이 없다.', [], false],
+    ['접속자가 나뿐이면 받을 사람이 없다.', ['me'], false],
+    ['나 말고 접속자가 있으면 받을 사람이 있다.', ['me', 'other'], true],
+    ['내가 아직 Presence 에 잡히지 않았어도 다른 접속자가 있으면 받을 사람이 있다.', ['other'], true],
+  ])('%s', (_name, onlineIds, expected) => {
+    expect(hasCursorAudience(new Set(onlineIds), 'me')).toBe(expected);
   });
 });
