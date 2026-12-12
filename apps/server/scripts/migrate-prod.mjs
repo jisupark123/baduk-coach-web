@@ -8,8 +8,8 @@
  * project ref 로 읽혀 실패한다. 그래서 `db push`는 막아 두고(stack.mjs 의 `cli`, .claude/settings.json 훅) 운영 적용은 이 스크립트로만 한다.
  *
  * 동작:
- *   1. 메인 체크아웃인지, `supabase/.temp/project-ref`가 원격 project ref 형식인지 확인(worktree 는 link 되어 있지 않다)
- *   2. 현재 브랜치가 main 이 아니거나 supabase/migrations 에 커밋되지 않은 변경이 있으면 경고
+ *   1. 메인 체크아웃인지, `apps/server/supabase/.temp/project-ref`가 원격 project ref 형식인지 확인(worktree 는 link 되어 있지 않다)
+ *   2. 현재 브랜치가 main 이 아니거나 apps/server/supabase/migrations 에 커밋되지 않은 변경이 있으면 경고
  *   3. Management API 로 원격 적용 이력을 읽어 미적용 마이그레이션의 SQL·확인 토큰 출력
  *      (원격에만 있는 이력이 있으면 어긋난 상태라 멈춘다)
  *   4. 'deploy' 입력 또는 `--apply=<토큰>`이 맞아야 `supabase db push --linked` 실행
@@ -25,16 +25,17 @@
  *   pnpm db:migrate:prod --plan           확인만 한다(쓰기 없음)
  *   pnpm db:migrate:prod --apply=<토큰>   --plan 으로 확인한 내용을 입력 없이 적용
  *
- * `SUPABASE_ACCESS_TOKEN`은 셸 환경변수(direnv)를 쓰고, 없으면 메인 체크아웃의 `.envrc`에서 읽는다.
+ * `SUPABASE_ACCESS_TOKEN`은 셸 환경변수(direnv)를 쓰고, 없으면 메인 체크아웃 레포 루트의 `.envrc`에서 읽는다.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 
-import { supabaseBin } from './local-env.mjs';
+import { supabaseBin, supabaseCwd } from '../../../scripts/dev/local-env.mjs';
+import { requireContext, SERVER_DIR } from '../../../scripts/dev/worktree-info.mjs';
+
 import { diffMigrations, isProjectRef, planToken } from './migrate.mjs';
-import { requireContext } from './worktree-info.mjs';
 
 const MANAGEMENT_API = 'https://api.supabase.com/v1';
 
@@ -53,7 +54,7 @@ if (!ctx.isMain) {
   fail('worktree 는 운영 프로젝트에 link 되어 있지 않습니다. 메인 체크아웃에서 실행하세요.');
 }
 
-const refFile = join(ctx.root, 'supabase/.temp/project-ref');
+const refFile = join(ctx.root, SERVER_DIR, 'supabase/.temp/project-ref');
 const ref = existsSync(refFile) ? readFileSync(refFile, 'utf8').trim() : '';
 
 if (!isProjectRef(ref)) {
@@ -86,8 +87,8 @@ const branch = git('rev-parse', '--abbrev-ref', 'HEAD');
 if (branch !== 'main') {
   console.warn(`[migrate-prod] ⚠️  현재 브랜치가 '${branch}' 입니다. 보통은 main 에서 실행합니다.`);
 }
-if (git('status', '--porcelain', '--', 'supabase/migrations')) {
-  console.warn('[migrate-prod] ⚠️  supabase/migrations 에 커밋되지 않은 변경이 있습니다.');
+if (git('status', '--porcelain', '--', `${SERVER_DIR}/supabase/migrations`)) {
+  console.warn('[migrate-prod] ⚠️  apps/server/supabase/migrations 에 커밋되지 않은 변경이 있습니다.');
 }
 
 async function remoteMigrations() {
@@ -101,7 +102,7 @@ async function remoteMigrations() {
 }
 
 function localMigrations() {
-  const dir = join(ctx.root, 'supabase/migrations');
+  const dir = join(ctx.root, SERVER_DIR, 'supabase/migrations');
 
   return readdirSync(dir)
     .filter((file) => file.endsWith('.sql'))
@@ -156,7 +157,7 @@ const env = { ...process.env, SUPABASE_ACCESS_TOKEN: token };
 delete env.SUPABASE_PROJECT_ID;
 
 const { status } = spawnSync(supabaseBin(ctx), ['db', 'push', '--linked', '--yes'], {
-  cwd: ctx.root,
+  cwd: supabaseCwd(ctx),
   stdio: 'inherit',
   env,
 });

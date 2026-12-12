@@ -1,5 +1,5 @@
 /**
- * migrate.mjs 의 판정 함수 단위 테스트(Supabase·네트워크를 부르지 않는다). `pnpm test:scripts`로 돈다.
+ * migrate.mjs 의 판정 함수 단위 테스트(Supabase·네트워크를 부르지 않는다). apps/server 의 `pnpm test`로 돈다.
  * 최우선 제약: 확인한 뒤 대상이 바뀌면 토큰이 달라져야 하고, 원격과 이력이 어긋나면 그것을 드러내야 한다.
  */
 import assert from 'node:assert/strict';

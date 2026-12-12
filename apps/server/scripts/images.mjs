@@ -1,27 +1,31 @@
 /**
  * 로컬 Supabase 스택이 쓰는 Docker 이미지 장부 — 이 프로젝트가 "새로 내려받은" 이미지만 골라 지우고 다시 받기 위한 판정을 맡는다.
- * stack.mjs(`pnpm db:start`·`pnpm db:images*`)가 가져다 쓴다(worktree.mjs 는 스택 라벨 조회에 PROJECT_LABEL·dockerLines 만 쓴다). 규칙은 docs/LOCAL_DEV.md.
+ * stack.mjs(`pnpm db:start`·`pnpm db:images*`)가 가져다 쓴다. 스택 라벨(PROJECT_LABEL)·docker 호출(dockerLines)은 레포 루트의
+ * scripts/dev/worktree.mjs 도 쓰므로 scripts/dev/worktree-info.mjs 에 있다. 규칙은 docs/LOCAL_DEV.md(레포 루트).
  *
- * - 장부는 메인 체크아웃의 `supabase/.temp/local-images.json`(gitignored) 하나다. worktree 도 같은 파일을 쓴다.
+ * - 장부는 메인 체크아웃의 `apps/server/supabase/.temp/local-images.json`(gitignored) 하나다. worktree 도 같은 파일을 쓴다.
  *   `{ "required": ["repo:tag", ...], "owned": ["repo:tag", ...] }`
  *   - required: 마지막으로 성공한 기동에서 이 체크아웃 스택 컨테이너들이 쓴 이미지.
  *   - owned: 이 프로젝트의 스크립트가 새로 내려받은 이미지 누적 목록. 받기 직전에 로컬에 없었던 것만 넣는다 —
  *     받기 전부터 있던 이미지는 같은 머신의 다른 Supabase 프로젝트(doda 등) 것일 수 있다.
  * - 장부가 없거나 깨졌으면 `{ required: [], owned: [] }`로 본다(지울 수 있는 것이 없다 — 안전한 쪽으로 실패).
- * - 판정 함수(누락·owned 갱신·삭제 대상)는 docker 호출과 분리한 순수 함수다(images.spec.mjs, `pnpm test:scripts`).
+ * - 판정 함수(누락·owned 갱신·삭제 대상)는 docker 호출과 분리한 순수 함수다(images.spec.mjs, apps/server 의 `pnpm test`).
  */
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import { MAIN_PROJECT_ID, WORKTREE_PROJECT_PREFIX } from './worktree-info.mjs';
-
-/** Supabase CLI 가 스택의 컨테이너·볼륨에 붙이는 프로젝트 라벨 */
-export const PROJECT_LABEL = 'com.supabase.cli.project';
+import {
+  dockerLines,
+  MAIN_PROJECT_ID,
+  PROJECT_LABEL,
+  SERVER_DIR,
+  WORKTREE_PROJECT_PREFIX,
+} from '../../../scripts/dev/worktree-info.mjs';
 
 /** 장부 위치(메인 체크아웃 기준). */
 export function ledgerPath(ctx) {
-  return join(ctx.mainRoot, 'supabase/.temp/local-images.json');
+  return join(ctx.mainRoot, SERVER_DIR, 'supabase/.temp/local-images.json');
 }
 
 // ---------------------------------------------------------------------------
@@ -198,13 +202,6 @@ export function readLedger(path) {
 export function writeLedger(path, ledger) {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, serializeLedger(ledger));
-}
-
-/** docker 출력의 빈 줄을 뺀 줄 목록. 실패하면 throw(stderr 는 터미널에 내지 않고 오류에 담긴다). */
-export function dockerLines(args) {
-  return execFileSync('docker', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
-    .split('\n')
-    .filter(Boolean);
 }
 
 /** 로컬에 있는 이미지(`repo:tag`) */

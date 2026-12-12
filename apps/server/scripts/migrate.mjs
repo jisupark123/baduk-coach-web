@@ -1,5 +1,5 @@
 /**
- * 마이그레이션 판정 로직 — 파일·네트워크를 건드리지 않는 순수 함수만 둔다(migrate.spec.mjs 로 검증, `pnpm test:scripts`).
+ * 마이그레이션 판정 로직 — 파일·네트워크를 건드리지 않는 순수 함수만 둔다(migrate.spec.mjs 로 검증, apps/server 의 `pnpm test`).
  * 운영 적용은 migrate-prod.mjs, 로컬 적용은 stack.mjs 의 `migrate`가 이 결과대로 Supabase CLI 를 부른다.
  */
 import { createHash } from 'node:crypto';

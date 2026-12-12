@@ -1,11 +1,11 @@
 import { execFileSync } from 'node:child_process';
 
 import { ROOM_ID_PATTERN } from './room';
-import { requireContext } from '../../scripts/dev/worktree-info.mjs';
+import { requireContext } from '../../../../scripts/dev/worktree-info.mjs';
 
 /**
  * 이 체크아웃의 로컬 Supabase DB 에 postgres 로 SQL 을 실행한다 — 화면으로 만들 수 없는 상태(시간 경과 · cron 실행)를 흉내 낼 때만 쓴다.
- * 컨테이너 이름은 Supabase CLI 규칙(`supabase_db_<프로젝트 ID>`)이고, 프로젝트 ID 는 worktree 마다 다르다(docs/LOCAL_DEV.md).
+ * 컨테이너 이름은 Supabase CLI 규칙(`supabase_db_<프로젝트 ID>`)이고, 프로젝트 ID 는 worktree 마다 다르다(레포 루트의 docs/LOCAL_DEV.md).
  * 호스트에 psql 이 없어도 되도록 컨테이너 안의 psql 을 쓴다.
  */
 const { projectId } = requireContext();

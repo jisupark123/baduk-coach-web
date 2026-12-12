@@ -1,36 +1,40 @@
 #!/usr/bin/env node
 /**
- * 로컬 개발 환경을 한 번에 띄운다 — 로컬 Supabase 스택 준비, 앱 env 맞추기, Next dev 서버 실행.
+ * 로컬 개발 환경을 한 번에 띄운다 — 서버의 로컬 Supabase 스택 준비, 웹 env 맞추기, 웹(Next) dev 서버 실행.
  * 메인 worktree 와 전용 개발 환경이 있는 worktree 모두에서 같은 명령으로 동작하고, 포트는 그 worktree 의 slot 을 따른다
  * (scripts/dev/worktree-info.mjs, docs/LOCAL_DEV.md).
  *
- * 사용법:
- *   pnpm dev                 # 로컬 Supabase 스택 + Next dev 서버
- *   pnpm dev -- --turbo      # `--` 뒤는 `next dev`에 그대로 넘긴다
- *   pnpm dev:remote          # 스택 없이 `.env.local`의 운영 Supabase 를 보는 Next dev 서버(이 스크립트를 거치지 않는다)
+ * 사용법 (레포 어디서든):
+ *   pnpm -w dev                 # 로컬 Supabase 스택 + Next dev 서버
+ *   pnpm -w dev -- --turbo      # `--` 뒤는 `next dev`에 그대로 넘긴다
+ *   pnpm -w dev:web             # 스택 없이 `apps/web/.env.local`의 운영 Supabase 를 보는 Next dev 서버(이 스크립트를 거치지 않는다.
+ *                               # apps/web 의 `pnpm dev:remote`와 같다)
  *
  * 순서:
  *   1. 웹 포트가 비어 있는지 확인한다. 이 체크아웃에서 남은 프로세스가 잡고 있으면 정리하고, 아니면 멈춘다.
- *   2. scripts/dev/stack.mjs start — 로컬 Supabase 스택을 띄우고 미적용 마이그레이션을 적용한다.
- *   3. 스택의 주소·키를 읽어 `NEXT_PUBLIC_*` 환경변수로 실어 `next dev`를 띄운다(`.env.local`은 고치지 않는다 — local-env.mjs).
- *      QA 로그인(`/auth/qa-login`, docs/QA.md)을 여는 `QA_LOGIN=1`도 함께 넘긴다.
+ *   2. apps/server 의 `pnpm db:start`(scripts/stack.mjs start) — 로컬 Supabase 스택을 띄우고 미적용 마이그레이션을 적용한다.
+ *   3. 스택의 주소·키를 읽어 `NEXT_PUBLIC_*` 환경변수로 실어 웹 앱 폴더(apps/web)에서 `next dev`를 띄운다
+ *      (`.env.local`은 고치지 않는다 — local-env.mjs).
+ *      QA 로그인(`/auth/qa-login`, apps/web/docs/QA.md)을 여는 `QA_LOGIN=1`도 함께 넘긴다.
  *   4. 포트가 열리면 주소를 다시 정리해 출력한다.
  *
  * 실행 중 키 입력: `p` 포트 정보 다시 출력, `h` 도움말, `Ctrl+C` 종료. 로그가 쌓여 포트 표가 밀려 올라가도 다시 볼 수 있다.
  * 터미널(TTY)일 때만 받는다 — stdin 을 raw 모드로 두므로 Ctrl+C 도 여기서 받아 자식에게 전달한다.
  *
  * 종료: Next 를 별도 프로세스 그룹으로 띄우고, 끌 때 **그룹 전체**에 신호를 보낸다(next 가 띄운 워커가 고아로 남아 포트를 잡지 않게).
- * Supabase 스택은 내리지 않는다 — 다음 `pnpm dev`가 바로 뜨도록 둔다. 내릴 때는 `pnpm db:stop`.
+ * Supabase 스택은 내리지 않는다 — 다음 `pnpm dev`가 바로 뜨도록 둔다. 내릴 때는 apps/server 에서 `pnpm db:stop`.
  */
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 
-import { createFail } from './cli.mjs';
 import { appEnv, readStackStatus } from './local-env.mjs';
 import { isPortOpen } from './net.mjs';
-import { requireContext } from './worktree-info.mjs';
+import { requireContext, SERVER_DIR, WEB_DIR } from './worktree-info.mjs';
 
-const fail = createFail('[dev]');
+function fail(message) {
+  console.error(`[dev] ${message}`);
+  process.exit(1);
+}
 
 /** 포트를 잡고 있는 프로세스 설명(lsof). 못 찾으면 빈 문자열. */
 function portOwner(port) {
@@ -149,12 +153,12 @@ function summary(ctx) {
   const title = ctx.isMain ? '메인 (slot 0)' : `worktree ${ctx.info.slug} (slot ${ctx.info.slot})`;
   const rows = [
     ['웹', `http://localhost:${ports.web}`],
-    ['QA 로그인', `http://localhost:${ports.web}/auth/qa-login?as=owner  (docs/QA.md)`],
+    ['QA 로그인', `http://localhost:${ports.web}/auth/qa-login?as=owner  (apps/web/docs/QA.md)`],
     ['Supabase', `http://127.0.0.1:${ports.api}`],
     ['Studio', `http://127.0.0.1:${ports.studio}`],
     ['메일함', `http://127.0.0.1:${ports.mail}  (Mailpit — 로컬에서 보낸 메일)`],
     ['DB', `postgresql://postgres:postgres@127.0.0.1:${ports.db}/postgres`],
-    ['스택', `${ctx.projectId}  (내리기: pnpm db:stop)`],
+    ['스택', `${ctx.projectId}  (내리기: apps/server 에서 pnpm db:stop)`],
   ];
   // 한글은 터미널에서 두 칸을 차지한다 — 글자 수가 아니라 표시 폭으로 맞춘다
   const displayWidth = (text) => [...text].reduce((sum, char) => sum + (/[ㄱ-힝]/.test(char) ? 2 : 1), 0);
@@ -173,6 +177,7 @@ const ctx = requireContext();
 const port = ctx.ports.web;
 
 // 1. 포트 확인 — 이 체크아웃에서 남은 프로세스면 정리하고, 아니면 멈춘다
+//    next 는 웹 앱 폴더(apps/web)에서 돌지만 그 폴더도 체크아웃 루트 아래라 루트 기준으로 판별한다
 if (await isPortOpen(port)) {
   const table = processTable();
   const exclude = selfAndAncestors(table);
@@ -196,24 +201,25 @@ if (await isPortOpen(port)) {
   if (await isPortOpen(port)) fail(`웹 포트 ${port}가 아직 사용 중입니다: ${portOwner(port)}`);
 }
 
-// 2. 스택·DB
-const stack = spawnSync('node', [join(ctx.root, 'scripts/dev/stack.mjs'), 'start'], { cwd: ctx.root, stdio: 'inherit' });
+// 2. 스택·DB — 서버 프로젝트가 소유한다
+const stack = spawnSync('pnpm', ['db:start'], { cwd: join(ctx.root, SERVER_DIR), stdio: 'inherit' });
 
 if (stack.status !== 0) fail('로컬 Supabase 스택을 띄우지 못했습니다. 위 로그를 확인하세요.');
 
 // 3. 앱 env — 파일을 고치지 않고 환경변수로 넘긴다(Next 는 환경변수를 .env* 파일보다 우선한다)
 const status = readStackStatus(ctx);
 
-if (!status) fail('스택 상태를 읽지 못했습니다. `pnpm db:status`로 확인하세요.');
+if (!status) fail('스택 상태를 읽지 못했습니다. apps/server 에서 `pnpm db:status`로 확인하세요.');
 
-// QA_LOGIN: QA 로그인 경로(src/app/auth/qa-login/route.ts)를 연다. 로컬 스택을 보는 여기서만 넘긴다(`pnpm dev:remote`에는 없다)
+// QA_LOGIN: QA 로그인 경로(apps/web/src/app/auth/qa-login/route.ts)를 연다. 로컬 스택을 보는 여기서만 넘긴다(`pnpm dev:remote`에는 없다)
 const env = { ...process.env, ...appEnv(ctx, status), QA_LOGIN: '1' };
 
 console.log(`\n${summary(ctx)}\n`);
 
-// 4. Next dev 서버
-const child = spawn(join(ctx.root, 'node_modules/.bin/next'), ['dev', '-p', String(port), ...nextArgs], {
-  cwd: ctx.root,
+// 4. Next dev 서버 — next 는 웹 패키지의 의존성이고, 웹 앱 폴더에서 띄워야 `.env.local`·설정 파일을 읽는다
+const webRoot = join(ctx.root, WEB_DIR);
+const child = spawn(join(webRoot, 'node_modules/.bin/next'), ['dev', '-p', String(port), ...nextArgs], {
+  cwd: webRoot,
   env,
   // stdin 은 이 프로세스가 키 입력을 받으려고 가진다(자식에게 넘기지 않는다).
   // detached: 새 프로세스 그룹(pgid = child.pid)으로 띄워, 끌 때 next 아래 워커까지 그룹 단위로 신호를 보낸다.

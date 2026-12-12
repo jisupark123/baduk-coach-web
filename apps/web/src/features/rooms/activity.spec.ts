@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MEMBER_GRACE_MS, ROOM_IDLE_TTL_MS, ROOM_TOUCH_MS, startRoomTouch } from '@/features/rooms/activity';
 
-const MIGRATIONS_DIR = join(process.cwd(), 'supabase/migrations');
+// 테스트는 웹 프로젝트(apps/web)에서 돈다 — 마이그레이션은 서버 프로젝트(apps/server/supabase)가 소유한다
+const MIGRATIONS_DIR = join(process.cwd(), '../server/supabase/migrations');
 
 /** 가장 마지막에 private.<name>() 을 정의한 마이그레이션의 interval 값(ms) */
 function serverIntervalMs(name: string): number {

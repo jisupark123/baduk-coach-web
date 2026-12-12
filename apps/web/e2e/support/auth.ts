@@ -14,7 +14,7 @@ export async function qaLogin(page: Page, name: string, next = '/') {
   if (new URL(page.url()).pathname === '/auth/qa-login') {
     throw new Error(
       `QA 로그인 실패(${response?.status()}). 3100 등 웹 포트의 서버가 \`pnpm dev\`가 띄운 것(QA_LOGIN=1)인지 확인하세요 — ` +
-        `\`pnpm dev:remote\`나 예전에 띄운 서버면 내리고 \`pnpm dev\`로 다시 띄웁니다.`,
+        `\`pnpm dev:remote\`나 예전에 띄운 서버면 내리고 레포 루트에서 \`pnpm dev\`로 다시 띄웁니다.`,
     );
   }
 }

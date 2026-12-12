@@ -1,7 +1,7 @@
 /**
  * 방 활동 신호 — 방 화면을 연 멤버가 주기적으로 `touch_room` 을 보내 방을 살려 둔다.
  * 신호가 서버의 `private.room_idle_ttl()` 이상 끊기면 pg_cron 이 방을 지운다
- * (supabase/migrations/20261209150000_room_idle_cleanup.sql).
+ * (apps/server/supabase/migrations/20261209150000_room_idle_cleanup.sql).
  */
 
 /** 서버 `private.room_idle_ttl()` 과 같은 값이어야 한다 — activity.spec.ts 가 마이그레이션과 대조한다 */
@@ -9,7 +9,7 @@ export const ROOM_IDLE_TTL_MS = 10 * 60_000;
 
 /**
  * 멤버 유예 시간. 한 멤버의 신호가 이 시간 이상 끊기면 pg_cron 이 그 멤버를 방에서 내보낸다 — 방장이면 먼저
- * 남은 멤버에게 방장을 넘긴다 (supabase/migrations/20261209180000_room_member_expiry.sql).
+ * 남은 멤버에게 방장을 넘긴다 (apps/server/supabase/migrations/20261209180000_room_member_expiry.sql).
  * 그 안에서는 새로고침 · 잠깐의 끊김 뒤에도 승인 없이 다시 들어온다.
  * 서버 `private.member_grace()` 와 같은 값이어야 한다 — activity.spec.ts 가 마이그레이션과 대조한다
  */

@@ -1,5 +1,5 @@
 /**
- * images.mjs 의 판정 함수 단위 테스트(docker 를 부르지 않는다). `pnpm test:scripts`로 돈다.
+ * images.mjs 의 판정 함수 단위 테스트(docker 를 부르지 않는다). apps/server 의 `pnpm test`로 돈다.
  * 최우선 제약: 다른 Supabase 프로젝트와 함께 쓰는 이미지는 어떤 경우에도 삭제 대상이 되지 않는다.
  */
 import assert from 'node:assert/strict';

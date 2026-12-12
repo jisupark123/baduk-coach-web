@@ -1,5 +1,5 @@
 /**
- * worktree-info.mjs 의 이름 규칙 단위 테스트(git·Docker 를 부르지 않는다). `pnpm test:scripts`로 돈다.
+ * worktree-info.mjs 의 이름 규칙 단위 테스트(git·Docker 를 부르지 않는다). 레포 루트의 `pnpm test:scripts`로 돈다.
  * 최우선 제약: worktree 프로젝트 ID 가 Supabase CLI 의 길이 상한을 넘지 않아야 한다 — 넘으면 CLI 가 잘라 붙인 컨테이너·라벨과 어긋난다.
  */
 import assert from 'node:assert/strict';

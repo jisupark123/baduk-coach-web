@@ -336,7 +336,7 @@ skip_nonce_check = false
 email_optional = false
 
 # 로컬 Google 로그인. 기본은 꺼 두고, `.env.local` 에 SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID·SECRET 이 있으면
-# scripts/dev/stack.mjs 가 SUPABASE_AUTH_EXTERNAL_GOOGLE_ENABLED=true 로 켠다(docs/LOCAL_DEV.md).
+# scripts/stack.mjs 가 SUPABASE_AUTH_EXTERNAL_GOOGLE_ENABLED=true 로 켠다(레포 루트의 docs/LOCAL_DEV.md).
 [auth.external.google]
 enabled = false
 client_id = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)"

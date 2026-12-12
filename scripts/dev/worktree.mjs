@@ -3,14 +3,14 @@
  * 병렬 작업용 git worktree 를 만들고, 바로 작업·검사할 수 있는 상태까지 준비한다.
  *
  * 사용법:
- *   pnpm wt new <branch>                     # 브랜치 worktree 생성 + 로컬 파일 연결 + 전용 개발 환경 + 설치
- *   pnpm wt new <branch> --base <ref>        # 새 브랜치의 시작점 지정 (기본 main)
- *   pnpm wt new <branch> --no-install        # 설치 생략
- *   pnpm wt new <branch> --no-env            # 전용 개발 환경(포트·Supabase 스택)을 두지 않는다(그 worktree 에서는 `pnpm dev`를 못 쓴다)
- *   pnpm wt ls                               # worktree 목록 (slot·포트·스택)
- *   pnpm wt rm <branch|경로> [--force]       # worktree 제거 + 전용 스택(컨테이너·볼륨) 정리 (브랜치는 남긴다)
- *   pnpm wt enable [branch|경로]             # 전용 개발 환경을 붙이거나 env 오버라이드를 다시 만든다 (기본: 현재 worktree)
- *   pnpm wt gc                               # 어느 worktree 에도 속하지 않는 worktree 스택(컨테이너·볼륨) 정리
+ *   pnpm -w wt new <branch>                     # 브랜치 worktree 생성 + 로컬 파일 연결 + 전용 개발 환경 + 설치
+ *   pnpm -w wt new <branch> --base <ref>        # 새 브랜치의 시작점 지정 (기본 main)
+ *   pnpm -w wt new <branch> --no-install        # 설치 생략
+ *   pnpm -w wt new <branch> --no-env            # 전용 개발 환경(포트·Supabase 스택)을 두지 않는다(그 worktree 에서는 `pnpm dev`를 못 쓴다)
+ *   pnpm -w wt ls                               # worktree 목록 (slot·포트·스택)
+ *   pnpm -w wt rm <branch|경로> [--force]       # worktree 제거 + 전용 스택(컨테이너·볼륨) 정리 (브랜치는 남긴다)
+ *   pnpm -w wt enable [branch|경로]             # 전용 개발 환경을 붙이거나 env 오버라이드를 다시 만든다 (기본: 현재 worktree)
+ *   pnpm -w wt gc                               # 어느 worktree 에도 속하지 않는 worktree 스택(컨테이너·볼륨) 정리
  *
  * Claude Code 훅 전용 (.claude/settings.json 의 WorktreeCreate·WorktreeRemove 가 부른다):
  *   node scripts/dev/worktree.mjs hook-create   # stdin JSON 의 name 으로 생성, stdout 에 경로
@@ -23,7 +23,8 @@
  *
  * node_modules 는 공유하지 않고 worktree 마다 설치한다. pnpm 이 store 에서 APFS clone 으로 가져오므로 실제 증가량은 작다.
  *
- * gitignored 로컬 파일(.env*, 에이전트 설정, temp/)은 메인 worktree 의 파일을 symlink 로 연결한다.
+ * gitignored 로컬 파일(프로젝트별 .env*, 에이전트 설정, temp/)은 메인 worktree 의 파일을 symlink 로 연결한다.
+ * `.env*`는 프로젝트 폴더(ENV_DIRS — 웹이 읽는 apps/web/.env.local, 스택이 읽는 apps/server/.env.local)에서 찾는다.
  * 그래서 worktree 에서 고치면 메인의 파일이 바뀐다 — temp/ 의 계획 문서를 모든 worktree 가 같이 보는 것도 이 때문이다.
  * 단, worktree 전용 env 오버라이드(worktree-info.mjs 의 OVERRIDE_FILES)는 연결하지 않고 worktree 마다 실파일로 만든다.
  *
@@ -45,17 +46,19 @@ import {
 } from 'node:fs';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 
-import { createFail } from './cli.mjs';
-import { dockerLines, PROJECT_LABEL } from './images.mjs';
-import { stackPortEnv, supabaseBin } from './local-env.mjs';
+import { stackPortEnv, supabaseBin, supabaseCwd } from './local-env.mjs';
 import {
+  dockerLines,
   git,
   listWorktrees,
   MAX_SLOT,
   OVERRIDE_FILES,
   portsForSlot,
+  PROJECT_LABEL,
   readInfo,
+  SERVER_DIR,
   slugify,
+  WEB_DIR,
   WORKTREE_PROJECT_PREFIX,
   writeInfo,
 } from './worktree-info.mjs';
@@ -65,6 +68,12 @@ const AGENT_FILES = ['.mcp.json', '.claude/settings.local.json'];
 
 /** 계획 문서 등 에이전트에게 넘기는 작업 파일 폴더. 메인에 없으면 만들어서 연결한다. */
 const TEMP_DIRS = ['temp'];
+
+/**
+ * gitignored `.env*`를 찾는 프로젝트 폴더(레포 루트 기준). 레포 루트의 `.envrc`는 worktree 전용 오버라이드(OVERRIDE_FILES)라
+ * 여기서 찾지 않고 worktree 마다 실파일로 만든다(writeEnvrc).
+ */
+const ENV_DIRS = [WEB_DIR, SERVER_DIR];
 
 /** 'pipe-to-stderr' 이면 자식 프로세스의 stdout 을 stderr 로 돌린다(훅은 stdout 을 경로 전달에만 쓴다). */
 let childStdout = 'inherit';
@@ -78,7 +87,10 @@ function run(cmd, args, cwd, env = {}) {
   return result.status === 0;
 }
 
-const fail = createFail('[worktree]');
+function fail(message) {
+  console.error(`[worktree] ${message}`);
+  process.exit(1);
+}
 
 function parseArgs(argv) {
   const positional = [];
@@ -150,10 +162,16 @@ function linkLocalFiles(mainRoot, wtRoot) {
     link(mainRoot, wtRoot, relPath);
   }
 
-  for (const name of readdirSync(mainRoot)) {
-    // 추적되는 파일은 checkout 에 이미 있다. worktree 전용 오버라이드는 연결하지 않는다.
-    if (OVERRIDE_FILES.includes(name)) continue;
-    if (name.startsWith('.env') && !isTracked(mainRoot, name)) link(mainRoot, wtRoot, name);
+  for (const dir of ENV_DIRS) {
+    if (!existsSync(join(mainRoot, dir))) continue;
+
+    for (const name of readdirSync(join(mainRoot, dir))) {
+      const relPath = join(dir, name);
+
+      // 추적되는 파일은 checkout 에 이미 있다. worktree 전용 오버라이드(레포 루트 기준 경로)는 연결하지 않는다.
+      if (OVERRIDE_FILES.includes(relPath)) continue;
+      if (name.startsWith('.env') && !isTracked(mainRoot, relPath)) link(mainRoot, wtRoot, relPath);
+    }
   }
 }
 
@@ -202,9 +220,9 @@ function dropResources(mainRoot, projectId) {
   if (!projectId?.startsWith(WORKTREE_PROJECT_PREFIX)) return;
 
   const bin = supabaseBin({ root: mainRoot });
-  const ok = run(bin, ['stop', '--project-id', projectId, '--no-backup'], mainRoot);
+  const ok = run(bin, ['stop', '--project-id', projectId, '--no-backup'], supabaseCwd({ root: mainRoot }));
 
-  if (!ok) console.warn(`[worktree] ${projectId} 스택을 지우지 못했습니다. 나중에 \`pnpm wt gc\`로 정리하세요.`);
+  if (!ok) console.warn(`[worktree] ${projectId} 스택을 지우지 못했습니다. 나중에 \`pnpm -w wt gc\`로 정리하세요.`);
 }
 
 /**
@@ -214,7 +232,7 @@ function dropResources(mainRoot, projectId) {
 function writeEnvrc(mainRoot, wtRoot, info) {
   const env = stackPortEnv({ projectId: info.projectId, ports: portsForSlot(info.slot) });
   const lines = [
-    '# worktree 전용 오버라이드 — scripts/dev/worktree.mjs 가 생성한다. 직접 고치지 말고 `pnpm wt enable`로 다시 만든다.',
+    '# worktree 전용 오버라이드 — scripts/dev/worktree.mjs 가 생성한다. 직접 고치지 말고 `pnpm -w wt enable`로 다시 만든다.',
     '# 메인 .envrc 를 불러온 뒤 이 worktree 의 Supabase 프로젝트 ID·포트를 덮어쓴다. 규칙은 docs/LOCAL_DEV.md.',
     `source_env_if_exists ${JSON.stringify(join(mainRoot, '.envrc'))}`,
     ...Object.entries(env).map(([key, value]) => `export ${key}=${value}`),
@@ -222,7 +240,7 @@ function writeEnvrc(mainRoot, wtRoot, info) {
   ];
 
   writeFileSync(join(wtRoot, '.envrc'), lines.join('\n'));
-  // direnv 가 없으면 조용히 넘어간다 — `pnpm dev`·`pnpm supabase`는 .envrc 없이도 같은 값을 쓴다
+  // direnv 가 없으면 조용히 넘어간다 — `pnpm dev`·apps/server 의 `pnpm db:*`·`pnpm supabase`는 .envrc 없이도 같은 값을 쓴다
   spawnSync('direnv', ['allow', wtRoot], { stdio: 'ignore' });
 }
 
@@ -374,7 +392,7 @@ function createWorktree(branch, flags) {
 function cmdNew(positional, flags) {
   const branch = positional[0];
 
-  if (!branch) fail('브랜치 이름이 필요합니다: pnpm wt new <branch>');
+  if (!branch) fail('브랜치 이름이 필요합니다: pnpm -w wt new <branch>');
   createWorktree(branch, flags);
 }
 
@@ -441,14 +459,14 @@ function cmdList() {
     const info = readInfo(wt.path);
 
     if (info) row(wt.branch, `slot ${info.slot}`, fmt(portsForSlot(info.slot)), info.projectId, wt.path);
-    else row(wt.branch, '-', '(전용 개발 환경 없음 — pnpm wt enable)', '', wt.path);
+    else row(wt.branch, '-', '(전용 개발 환경 없음 — pnpm -w wt enable)', '', wt.path);
   }
 }
 
 function cmdRemove(positional, flags) {
   const key = positional[0];
 
-  if (!key) fail('브랜치 이름이나 경로가 필요합니다: pnpm wt rm <branch|경로>');
+  if (!key) fail('브랜치 이름이나 경로가 필요합니다: pnpm -w wt rm <branch|경로>');
 
   const [main, ...others] = listWorktrees();
   const target = matchWorktree(others, key);
@@ -492,5 +510,5 @@ switch (command) {
     hookRemove();
     break;
   default:
-    fail('사용법: pnpm wt <new|ls|rm|enable|gc> ... (scripts/dev/worktree.mjs 헤더 참고)');
+    fail('사용법: pnpm -w wt <new|ls|rm|enable|gc> ... (scripts/dev/worktree.mjs 헤더 참고)');
 }

@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
  * 이 체크아웃의 로컬 Supabase 스택을 다룬다. 메인과 worktree 는 프로젝트 ID·포트가 달라 스택이 서로 독립이다
- * (scripts/dev/worktree-info.mjs, docs/LOCAL_DEV.md).
+ * (레포 루트의 scripts/dev/worktree-info.mjs, docs/LOCAL_DEV.md).
  *
- * 사용법 (package.json 스크립트):
+ * 사용법 (apps/server 의 package.json 스크립트):
  *   pnpm db:start     스택을 띄우고(이미 떠 있으면 그대로) 미적용 마이그레이션을 적용한다
  *   pnpm db:stop      스택을 내린다(데이터 볼륨은 남는다)
  *   pnpm db:reset     DB 를 비우고 마이그레이션·seed 를 처음부터 다시 적용한다
@@ -27,9 +27,16 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { createFail } from './cli.mjs';
+import { stackEnv, supabaseBin, supabaseCwd } from '../../../scripts/dev/local-env.mjs';
 import {
   dockerLines,
+  requireContext,
+  SERVER_DIR,
+  WORKTREE_PROJECT_PREFIX,
+} from '../../../scripts/dev/worktree-info.mjs';
+
+import { createFail } from './cli.mjs';
+import {
   formatBytes,
   imageDetails,
   ledgerPath,
@@ -43,9 +50,7 @@ import {
   stackImages,
   writeLedger,
 } from './images.mjs';
-import { stackEnv, supabaseBin } from './local-env.mjs';
 import { isDbPush } from './migrate.mjs';
-import { requireContext, WORKTREE_PROJECT_PREFIX } from './worktree-info.mjs';
 
 /**
  * 동시에 띄워 둘 worktree 스택 수 상한. 스택 하나가 Docker 메모리를 약 850MB 쓰고 Docker VM 메모리는 4GB 안팎이다. `WT_MAX_RUNNING`으로 바꿀 수 있다.
@@ -61,7 +66,7 @@ function supabase(args, { check = true } = {}) {
   // stderr 로 낸다 — `pnpm --silent supabase gen types --local > 파일`처럼 stdout 을 받아 쓰는 경우에 섞이지 않게
   console.error(`\n$ supabase ${args.join(' ')}  (${ctx.projectId})`);
 
-  const { status } = spawnSync(supabaseBin(ctx), args, { cwd: ctx.root, stdio: 'inherit', env });
+  const { status } = spawnSync(supabaseBin(ctx), args, { cwd: supabaseCwd(ctx), stdio: 'inherit', env });
 
   if (check && status !== 0) process.exit(status ?? 1);
 
@@ -102,13 +107,13 @@ function checkRunningLimit() {
  * worktree 가 메인과 같은 서비스 이미지 버전을 쓰게 한다 — 메인의 `supabase/.temp/*-version` 파일을 worktree 로 맞춘다.
  * 이 파일들은 `supabase link`가 운영 프로젝트 버전으로 적어 두는 것이고, CLI 는 로컬 스택도 그 버전의 이미지로 띄운다.
  * worktree 에는 `.temp`가 없어 그대로 두면 CLI 기본 버전(다른 태그)을 새로 내려받는다 — 스택마다 이미지가 수 GB 씩 늘어
- * Docker 디스크가 가득 찬다(docs/KNOWN_ISSUES.md). 버전 파일만 옮기므로 worktree 가 운영 프로젝트에 link 되지는 않는다.
+ * Docker 디스크가 가득 찬다(apps/web/docs/KNOWN_ISSUES.md). 버전 파일만 옮기므로 worktree 가 운영 프로젝트에 link 되지는 않는다.
  */
 function syncPinnedVersions() {
   if (ctx.isMain) return;
 
-  const from = join(ctx.mainRoot, 'supabase/.temp');
-  const to = join(ctx.root, 'supabase/.temp');
+  const from = join(ctx.mainRoot, SERVER_DIR, 'supabase/.temp');
+  const to = join(ctx.root, SERVER_DIR, 'supabase/.temp');
   const isVersion = (name) => name.endsWith('-version');
   const wanted = existsSync(from) ? readdirSync(from).filter(isVersion) : [];
 
@@ -121,10 +126,10 @@ function syncPinnedVersions() {
 /**
  * `supabase link`가 남긴 `supabase/.temp/rest-version`의 PostgREST 이미지가 레지스트리에 없으면 그 파일을 치운다.
  * CLI 는 이 파일의 버전으로 이미지를 받는데, 운영 프로젝트가 아직 공개되지 않은 태그를 쓰면 `supabase start`가 실패한다
- * (docs/KNOWN_ISSUES.md). 파일이 없으면 CLI 기본 버전을 쓴다. `supabase link`를 다시 하면 파일이 돌아온다.
+ * (apps/web/docs/KNOWN_ISSUES.md). 파일이 없으면 CLI 기본 버전을 쓴다. `supabase link`를 다시 하면 파일이 돌아온다.
  */
 function dropUnavailableRestVersion() {
-  const file = join(ctx.root, 'supabase/.temp/rest-version');
+  const file = join(ctx.root, SERVER_DIR, 'supabase/.temp/rest-version');
 
   if (!existsSync(file)) return;
 
@@ -212,12 +217,12 @@ function start({ skipImageCheck = false } = {}) {
   syncPinnedVersions();
   dropUnavailableRestVersion();
   if (!skipImageCheck) checkRequiredImages();
-  // Studio 가 마운트하는 폴더. 없으면 Docker 가 만들다가 chown 에 실패해 첫 기동이 깨진다(docs/KNOWN_ISSUES.md).
-  mkdirSync(join(ctx.root, 'supabase/snippets'), { recursive: true });
+  // Studio 가 마운트하는 폴더. 없으면 Docker 가 만들다가 chown 에 실패해 첫 기동이 깨진다(apps/web/docs/KNOWN_ISSUES.md).
+  mkdirSync(join(ctx.root, SERVER_DIR, 'supabase/snippets'), { recursive: true });
 
   if (!env.SUPABASE_AUTH_EXTERNAL_GOOGLE_ENABLED) {
     console.warn(
-      '[stack] .env.local 에 SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID·SECRET 이 없어 로컬에서는 Google 로그인이 동작하지 않습니다' +
+      '[stack] apps/server/.env.local 에 SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID·SECRET 이 없어 로컬에서는 Google 로그인이 동작하지 않습니다' +
         '(게스트 로그인만 가능, docs/LOCAL_DEV.md §5).',
     );
   }
@@ -472,6 +477,6 @@ switch (command) {
     break;
   default:
     fail(
-      '사용법: node scripts/dev/stack.mjs <start|stop|reset|status|destroy|migrate|images|images-pull|images-rm|cli ...> (헤더 참고)',
+      '사용법: node scripts/stack.mjs <start|stop|reset|status|destroy|migrate|images|images-pull|images-rm|cli ...> (헤더 참고)',
     );
 }
