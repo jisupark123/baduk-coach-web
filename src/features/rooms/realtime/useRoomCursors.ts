@@ -21,7 +21,7 @@ import {
   type CursorState,
 } from '@/features/rooms/realtime/cursor';
 import { useRoomChannel } from '@/features/rooms/realtime/RoomChannelProvider';
-import { useRoomBroadcast } from '@/features/rooms/realtime/useRoomBroadcast';
+import { useCursorEvent, useCursorTransport } from '@/features/rooms/realtime/useCursorTransport';
 
 /** stale 정리 주기(ms). rAF 루프는 커서가 멈추면 쉬므로 정리는 별도 타이머로 돈다 */
 const PRUNE_INTERVAL_MS = 1000;
@@ -38,7 +38,8 @@ const PRUNE_INTERVAL_MS = 1000;
  * 상태를 두지 않으므로 마우스를 움직여도 리렌더가 일어나지 않는다.
  */
 export function useCursorBroadcast(stageRef: React.RefObject<HTMLElement | null>) {
-  const { channel, meId, onlineIds } = useRoomChannel();
+  const { meId, onlineIds } = useRoomChannel();
+  const transport = useCursorTransport();
 
   // 접속자가 나뿐이면 샘플링 · 전송을 통째로 건너뛴다
   const hasAudience = hasCursorAudience(onlineIds, meId);
@@ -67,15 +68,15 @@ export function useCursorBroadcast(stageRef: React.RefObject<HTMLElement | null>
 
     lastFlushRef.current = performance.now();
 
-    // 구독 전이면 supabase-js 가 HTTP 로 대신 쏜다 — 커서 몇 점에 요청 한 건은 낭비다
-    if (channel?.state !== 'joined') return;
+    // 통로가 아직 준비되지 않았으면 버린다 — 커서는 유실을 허용한다
+    if (!transport?.isReady()) return;
 
     const payload: CursorPayload = { u: meId, s: encodeSamples(samples) };
 
-    void channel.send({ type: 'broadcast', event: CURSOR_EVENT, payload });
-  }, [channel, meId]);
+    transport.send(CURSOR_EVENT, payload);
+  }, [transport, meId]);
 
-  // 채널이 바뀌거나 언마운트되면 예약 전송을 버린다
+  // 통로가 바뀌거나 언마운트되면 예약 전송을 버린다
   useEffect(
     () => () => {
       clearTimer();
@@ -152,13 +153,13 @@ export function useCursorBroadcast(stageRef: React.RefObject<HTMLElement | null>
       // 다시 들어올 때는 레이아웃이 바뀌었을 수 있다 (사이드바 토글 등 크기 변화 없는 이동)
       rectRef.current = null;
 
-      if (channel?.state !== 'joined' || !hasAudience) return;
+      if (!transport?.isReady() || !hasAudience) return;
 
       const payload: CursorLeavePayload = { u: meId };
 
-      void channel.send({ type: 'broadcast', event: CURSOR_LEAVE_EVENT, payload });
+      transport.send(CURSOR_LEAVE_EVENT, payload);
     },
-    [channel, clearTimer, hasAudience, meId],
+    [transport, clearTimer, hasAudience, meId],
   );
 
   return { handlePointerMove, handlePointerLeave };
@@ -180,6 +181,7 @@ export function useCursorBroadcast(stageRef: React.RefObject<HTMLElement | null>
  */
 export function useRemoteCursors() {
   const { onlineIds } = useRoomChannel();
+  const transport = useCursorTransport();
 
   const cursorsRef = useRef<Map<string, CursorState>>(new Map());
   const elementsRef = useRef<Map<string, HTMLElement>>(new Map());
@@ -281,7 +283,7 @@ export function useRemoteCursors() {
     return () => observer.disconnect();
   }, [paintAll]);
 
-  useRoomBroadcast<unknown>(CURSOR_EVENT, (payload) => {
+  useCursorEvent(transport, CURSOR_EVENT, (payload) => {
     const parsed = parseCursorPayload(payload);
 
     if (!parsed || parsed.samples.length === 0) return;
@@ -298,12 +300,14 @@ export function useRemoteCursors() {
     if (!prev) setUserIds((ids) => (ids.includes(userId) ? ids : [...ids, userId]));
   });
 
-  useRoomBroadcast<CursorLeavePayload>(CURSOR_LEAVE_EVENT, (payload) => {
-    if (typeof payload?.u !== 'string') return;
+  useCursorEvent(transport, CURSOR_LEAVE_EVENT, (payload) => {
+    const userId = (payload as Partial<CursorLeavePayload> | null)?.u;
 
-    cursorsRef.current.delete(payload.u);
-    elementsRef.current.delete(payload.u);
-    setUserIds((ids) => (ids.includes(payload.u) ? ids.filter((id) => id !== payload.u) : ids));
+    if (typeof userId !== 'string') return;
+
+    cursorsRef.current.delete(userId);
+    elementsRef.current.delete(userId);
+    setUserIds((ids) => (ids.includes(userId) ? ids.filter((id) => id !== userId) : ids));
   });
 
   // 커서가 하나도 없으면 정리 타이머도 돌리지 않는다
