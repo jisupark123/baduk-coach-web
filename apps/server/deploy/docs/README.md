@@ -40,6 +40,7 @@
   bin/bootstrap.sh      cloud-init 이 최초 부팅에 한 번 실행
 /etc/baduk-relay/
   env                   환경변수(root 600). HOST · PORT · SUPABASE_URL · SUPABASE_PUBLISHABLE_KEY · ALLOWED_ORIGINS
+                        (선택값 MAX_CONNECTIONS · RECHECK_INTERVAL_MS 는 operations.md "환경변수 변경")
   Caddyfile             Caddyfile 원본(→ /etc/caddy/Caddyfile)
 /etc/systemd/system/
   baduk-relay.service   relay 사용자로 실행. Restart=always · 메모리 상한 · 샌드박싱
