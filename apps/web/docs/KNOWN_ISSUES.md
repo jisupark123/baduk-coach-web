@@ -185,3 +185,20 @@ chown .../supabase/snippets: permission denied` 로 스택 전체가 내려간�
   최대 약 10초). 그 소켓은 `close` 이벤트를 기다리지 않고 핸들러를 떼어 버린 뒤 곧바로 재연결 절차로 넘어간다 —
   늦게 오는 이벤트가 새 소켓의 상태를 건드리지 않는다 (`src/features/rooms/realtime/cursor-relay.ts`,
   `src/features/rooms/realtime/CURSOR_TRANSPORT.md`).
+
+## Google 로그인 사용자가 커서 릴레이에 영영 붙지 못한다 — join 의 access token 이 프레임 크기 제한에 걸린다
+
+- **증상**: 게스트 · QA 계정은 릴레이로 커서가 오가는데, Google 로그인 사용자는 늘 Supabase 로만 보낸다. 오류 화면도 로그도 없이
+  릴레이 연결이 ready 없이 핸드셰이크 시간 초과(10초)와 재연결을 반복한다.
+- **원인**: 릴레이 프레임 상한(2048바이트)이 join 에도 걸려 있었다. join 에 싣는 Supabase access token 은 user_metadata(이름 · 아바타 URL 등)를
+  담아 Google 로그인 사용자면 1.5KB 를 넘기 쉽다. 웹은 넘치는 프레임을 보내지 않고 버리고(서버는 받으면 `1009`로 닫는다), ready 가 오지 않아
+  핸드셰이크 시간 초과 → 재연결만 반복했다. 짧은 토큰을 쓰는 단위 테스트 · 로컬 QA 계정으로는 드러나지 않는다.
+- **해결**: 계약을 나눴다 — msg 는 2048바이트, join 등 그 밖의 프레임은 8192바이트(`@baduk-coach/contracts`의 `RELAY_MAX_MSG_FRAME_BYTES` ·
+  `RELAY_MAX_FRAME_BYTES`). 서버는 ws `maxPayload`를 8192 로 두고 msg 만 따로 2048 로 거른다. 양쪽 테스트가 약 3KB 토큰의 join 을 확인한다.
+
+## e2e 를 돌린 뒤 `pnpm lint`가 한참 멈춘다 — Playwright 리포트의 trace 뷰어 번들을 검사한다
+
+- **증상**: e2e 가 한 번 실패한 뒤로 `pnpm lint`(· `pnpm check`)가 몇 분씩 끝나지 않는다.
+- **원인**: 실패한 시나리오가 있으면 HTML 리포트(`e2e/.results/report/`)에 trace 뷰어(압축된 JS 번들 수 MB)가 함께 담긴다. `e2e/.results`는
+  gitignore 되어 있지만 ESLint 는 `.gitignore`를 읽지 않아 그 번들까지 검사했다.
+- **해결**: `eslint.config.mjs`의 무시 목록에 `e2e/.results/**`를 넣었다. 생성물 폴더를 새로 만들면 무시 목록에도 더한다.
