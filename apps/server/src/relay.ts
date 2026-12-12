@@ -1,6 +1,6 @@
 /**
  * 커서 릴레이 서버(I/O 배선) — HTTP(`/healthz`)와 WebSocket(`/cursor`)을 받아 같은 방의 연결끼리 msg 를 전달한다.
- * 프로토콜은 protocol.ts, 동작 설명은 apps/server/docs/CURSOR_RELAY.md.
+ * 프로토콜은 @baduk-coach/contracts(packages/contracts), 동작 설명은 apps/server/docs/CURSOR_RELAY.md.
  *
  * 연결의 일생:
  *   awaiting_join ─join→ authenticating ─(user·멤버 확인 통과, 방 자리 있음)→ ready ─→ closed
@@ -11,6 +11,16 @@
  * - 이미 통과한 연결은 RECHECK 주기마다 멤버 여부를 다시 확인한다. Supabase 장애면 연결을 유지한다(fail-open).
  *   새 join 은 Supabase 장애면 1013 으로 거절한다(fail-closed).
  */
+import {
+  RELAY_CLOSE_CODE,
+  RELAY_JOIN_TIMEOUT_MS,
+  RELAY_MAX_FRAME_BYTES,
+  RELAY_MAX_MSG_FRAME_BYTES,
+  RELAY_MSG_BURST,
+  RELAY_MSG_RATE_PER_SECOND,
+  RELAY_PATH,
+  type RelayCloseCode,
+} from '@baduk-coach/contracts';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { Duplex } from 'node:stream';
@@ -18,20 +28,8 @@ import { WebSocket, WebSocketServer, type RawData } from 'ws';
 
 import type { Config } from '@/config';
 import { parseClientFrame, peersFrame, PONG_FRAME, readyFrame } from '@/frame';
+import { MAX_CONNECTIONS_PER_ROOM, MAX_CONNECTIONS_PER_USER_IN_ROOM, SLOW_RECEIVER_BUFFERED_BYTES } from '@/limits';
 import { silentLogger, type Logger } from '@/log';
-import {
-  CLOSE_CODE,
-  CURSOR_PATH,
-  JOIN_TIMEOUT_MS,
-  MAX_CONNECTIONS_PER_ROOM,
-  MAX_CONNECTIONS_PER_USER_IN_ROOM,
-  MAX_FRAME_BYTES,
-  MAX_MSG_FRAME_BYTES,
-  MSG_BURST,
-  MSG_RATE_PER_SECOND,
-  SLOW_RECEIVER_BUFFERED_BYTES,
-  type CloseCode,
-} from '@/protocol';
 import { TokenBucket } from '@/rate-limit';
 import { RoomRegistry } from '@/rooms';
 import type { AuthGateway } from '@/supabase';
@@ -114,7 +112,7 @@ function sendJson(res: ServerResponse, status: number, body: unknown, headOnly =
 export function createRelay(options: RelayOptions): Relay {
   const { config, gateway, version } = options;
   const log = options.logger ?? silentLogger;
-  const joinTimeoutMs = options.joinTimeoutMs ?? JOIN_TIMEOUT_MS;
+  const joinTimeoutMs = options.joinTimeoutMs ?? RELAY_JOIN_TIMEOUT_MS;
   const pingIntervalMs = options.pingIntervalMs ?? 30_000;
   const shutdownGraceMs = options.shutdownGraceMs ?? 1000;
 
@@ -132,7 +130,7 @@ export function createRelay(options: RelayOptions): Relay {
     clientTracking: false,
     perMessageDeflate: false,
     // 모든 프레임의 상한(join 토큰이 실리는 크기). msg 는 더 작은 상한을 onMessage 에서 따로 본다
-    maxPayload: MAX_FRAME_BYTES,
+    maxPayload: RELAY_MAX_FRAME_BYTES,
   });
 
   // ---------------------------------------------------------------------------
@@ -164,7 +162,7 @@ export function createRelay(options: RelayOptions): Relay {
     if (wasReady && conn.room && conn.userId) sendPeerUpdates(rooms.leave(conn.room, conn.userId, conn));
   }
 
-  function close(conn: Conn, code: CloseCode, reason: string): void {
+  function close(conn: Conn, code: RelayCloseCode, reason: string): void {
     if (conn.state === 'closed') return;
 
     const { state } = conn;
@@ -200,8 +198,8 @@ export function createRelay(options: RelayOptions): Relay {
     const result = await gateway.checkMembership(conn.token, conn.room, conn.userId);
 
     if (conn.state !== 'ready') return;
-    if (result.kind === 'not_member') return close(conn, CLOSE_CODE.FORBIDDEN, 'not_member');
-    if (result.kind === 'unauthorized') return close(conn, CLOSE_CODE.UNAUTHORIZED, 'unauthorized');
+    if (result.kind === 'not_member') return close(conn, RELAY_CLOSE_CODE.FORBIDDEN, 'not_member');
+    if (result.kind === 'unauthorized') return close(conn, RELAY_CLOSE_CODE.UNAUTHORIZED, 'unauthorized');
     // 이미 통과한 연결은 유지한다(fail-open). 다음 주기에 다시 확인한다
     if (result.kind === 'unavailable') log.warn('recheck_unavailable', { conn: conn.id, detail: result.detail });
 
@@ -214,17 +212,17 @@ export function createRelay(options: RelayOptions): Relay {
 
   async function authenticate(conn: Conn, room: string, token: string): Promise<void> {
     // 인증 전에 빈자리가 없는 방을 일찍 거른다(Supabase 호출을 아낀다). 최종 판정은 rooms.join 이 한다
-    if (rooms.canJoin(room) === 'room_full') return close(conn, CLOSE_CODE.TOO_MANY_CONNECTIONS, 'room_full');
+    if (rooms.canJoin(room) === 'room_full') return close(conn, RELAY_CLOSE_CODE.TOO_MANY_CONNECTIONS, 'room_full');
 
     const user = await gateway.getUser(token);
 
     if (conn.state !== 'authenticating') return;
-    if (user.kind === 'unauthorized') return close(conn, CLOSE_CODE.UNAUTHORIZED, 'unauthorized');
+    if (user.kind === 'unauthorized') return close(conn, RELAY_CLOSE_CODE.UNAUTHORIZED, 'unauthorized');
 
     if (user.kind === 'unavailable') {
       log.warn('auth_unavailable', { conn: conn.id, step: 'user', detail: user.detail });
 
-      return close(conn, CLOSE_CODE.TRY_AGAIN_LATER, 'unavailable');
+      return close(conn, RELAY_CLOSE_CODE.TRY_AGAIN_LATER, 'unavailable');
     }
 
     const membership = await gateway.checkMembership(token, room, user.userId);
@@ -236,24 +234,24 @@ export function createRelay(options: RelayOptions): Relay {
 
     switch (membership.kind) {
       case 'not_member':
-        return close(conn, CLOSE_CODE.FORBIDDEN, 'not_member');
+        return close(conn, RELAY_CLOSE_CODE.FORBIDDEN, 'not_member');
       case 'unauthorized':
-        return close(conn, CLOSE_CODE.UNAUTHORIZED, 'unauthorized');
+        return close(conn, RELAY_CLOSE_CODE.UNAUTHORIZED, 'unauthorized');
       case 'unavailable':
         log.warn('auth_unavailable', { conn: conn.id, step: 'membership', detail: membership.detail });
 
-        return close(conn, CLOSE_CODE.TRY_AGAIN_LATER, 'unavailable');
+        return close(conn, RELAY_CLOSE_CODE.TRY_AGAIN_LATER, 'unavailable');
       case 'member':
         break;
     }
 
     const joined = rooms.join(room, user.userId, conn);
 
-    if (!joined.ok) return close(conn, CLOSE_CODE.TOO_MANY_CONNECTIONS, joined.reason);
+    if (!joined.ok) return close(conn, RELAY_CLOSE_CODE.TOO_MANY_CONNECTIONS, joined.reason);
 
     conn.state = 'ready';
     conn.token = token;
-    conn.bucket = new TokenBucket(MSG_BURST, MSG_RATE_PER_SECOND, performance.now());
+    conn.bucket = new TokenBucket(RELAY_MSG_BURST, RELAY_MSG_RATE_PER_SECOND, performance.now());
     conn.ws.send(readyFrame(joined.peers));
     sendPeerUpdates(joined.updates);
     scheduleRecheck(conn);
@@ -278,7 +276,7 @@ export function createRelay(options: RelayOptions): Relay {
 
   function onMessage(conn: Conn, data: RawData, isBinary: boolean): void {
     if (conn.state === 'closed') return;
-    if (isBinary) return close(conn, CLOSE_CODE.PROTOCOL_ERROR, 'binary_frame');
+    if (isBinary) return close(conn, RELAY_CLOSE_CODE.PROTOCOL_ERROR, 'binary_frame');
 
     // binaryType 기본값(nodebuffer)이라 조각난 프레임도 Buffer 하나로 합쳐져 온다
     const buffer = data as Buffer;
@@ -286,9 +284,10 @@ export function createRelay(options: RelayOptions): Relay {
 
     switch (frame.kind) {
       case 'msg':
-        if (conn.state !== 'ready') return close(conn, CLOSE_CODE.PROTOCOL_ERROR, 'msg_before_ready');
+        if (conn.state !== 'ready') return close(conn, RELAY_CLOSE_CODE.PROTOCOL_ERROR, 'msg_before_ready');
         // ws 의 maxPayload 는 join 에 맞춘 상한이라 msg 의 상한은 여기서 본다
-        if (buffer.length > MAX_MSG_FRAME_BYTES) return close(conn, CLOSE_CODE.MESSAGE_TOO_BIG, 'msg_too_big');
+        if (buffer.length > RELAY_MAX_MSG_FRAME_BYTES)
+          return close(conn, RELAY_CLOSE_CODE.MESSAGE_TOO_BIG, 'msg_too_big');
         // 레이트 리밋을 넘은 msg 는 조용히 버린다(연결은 유지)
         if (!conn.bucket?.take(performance.now())) return;
 
@@ -298,18 +297,18 @@ export function createRelay(options: RelayOptions): Relay {
 
         return;
       case 'join':
-        if (conn.state !== 'awaiting_join') return close(conn, CLOSE_CODE.PROTOCOL_ERROR, 'duplicate_join');
+        if (conn.state !== 'awaiting_join') return close(conn, RELAY_CLOSE_CODE.PROTOCOL_ERROR, 'duplicate_join');
         if (conn.joinTimer) clearTimeout(conn.joinTimer);
         conn.joinTimer = null;
         conn.state = 'authenticating';
         authenticate(conn, frame.room, frame.token).catch((error: unknown) => {
           log.error('auth_error', { conn: conn.id, detail: error instanceof Error ? error.message : String(error) });
-          close(conn, CLOSE_CODE.TRY_AGAIN_LATER, 'unavailable');
+          close(conn, RELAY_CLOSE_CODE.TRY_AGAIN_LATER, 'unavailable');
         });
 
         return;
       case 'invalid':
-        return close(conn, CLOSE_CODE.PROTOCOL_ERROR, `bad_frame:${frame.reason}`);
+        return close(conn, RELAY_CLOSE_CODE.PROTOCOL_ERROR, `bad_frame:${frame.reason}`);
     }
   }
 
@@ -357,11 +356,11 @@ export function createRelay(options: RelayOptions): Relay {
     });
     ws.on('message', (data, isBinary) => onMessage(conn, data, isBinary));
 
-    if (conns.size > config.maxConnections) return close(conn, CLOSE_CODE.TOO_MANY_CONNECTIONS, 'server_full');
+    if (conns.size > config.maxConnections) return close(conn, RELAY_CLOSE_CODE.TOO_MANY_CONNECTIONS, 'server_full');
 
     conn.joinTimer = setTimeout(() => {
       conn.joinTimer = null;
-      if (conn.state === 'awaiting_join') close(conn, CLOSE_CODE.JOIN_TIMEOUT, 'join_timeout');
+      if (conn.state === 'awaiting_join') close(conn, RELAY_CLOSE_CODE.JOIN_TIMEOUT, 'join_timeout');
     }, joinTimeoutMs);
   }
 
@@ -384,7 +383,7 @@ export function createRelay(options: RelayOptions): Relay {
   function onUpgrade(req: IncomingMessage, socket: Duplex, head: Buffer): void {
     socket.on('error', () => socket.destroy());
 
-    if (pathOf(req.url) !== CURSOR_PATH) return rejectUpgrade(socket, 404, 'Not Found');
+    if (pathOf(req.url) !== RELAY_PATH) return rejectUpgrade(socket, 404, 'Not Found');
     if (shuttingDown) return rejectUpgrade(socket, 503, 'Service Unavailable');
 
     const { origin } = req.headers;
@@ -441,7 +440,7 @@ export function createRelay(options: RelayOptions): Relay {
 
       server.closeIdleConnections();
 
-      for (const conn of conns) close(conn, CLOSE_CODE.GOING_AWAY, 'server_shutdown');
+      for (const conn of conns) close(conn, RELAY_CLOSE_CODE.GOING_AWAY, 'server_shutdown');
 
       // close 핸드셰이크를 잠시 기다리고, 남은 소켓은 강제로 끊는다
       const deadline = Date.now() + shutdownGraceMs;

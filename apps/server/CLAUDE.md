@@ -15,9 +15,10 @@
 ## 커서 릴레이 서버
 
 - 동작·설계·환경변수는 [`docs/CURSOR_RELAY.md`](./docs/CURSOR_RELAY.md), 운영 배포(OCI VM)는 [`deploy/docs/README.md`](./deploy/docs/README.md)를 참고하세요.
-- 와이어 프로토콜(메시지 타입·종료 코드·제한값)의 정본은 `src/protocol.ts`이고 웹과 공유하는 계약입니다. 바꾸면 웹 코드와 함께 바꿉니다.
-  이 파일에는 import 를 두지 않습니다(웹이 타입 참조용으로 본다 — Node 전용 API·의존성 금지).
-- 순수 로직(`frame.ts`·`rooms.ts`·`rate-limit.ts`·`config.ts`)과 I/O(`relay.ts`·`supabase.ts`·`main.ts`)를 나눠 둡니다. 순수 로직은 옆의
+- 와이어 프로토콜(프레임 타입·종료 코드·크기 제한·타임아웃 등)의 정본은 웹과 공유하는 계약 패키지 `@baduk-coach/contracts`
+  (레포 루트의 `packages/contracts`)입니다. 바꾸면 웹 코드와 함께 바꿉니다(규칙은 그 패키지의 README). 서버만 쓰는 운영 한도(방당 연결 수 등)는
+  `src/limits.ts`에 둡니다.
+- 순수 로직(`frame.ts`·`rooms.ts`·`rate-limit.ts`·`config.ts`·`limits.ts`)과 I/O(`relay.ts`·`supabase.ts`·`main.ts`)를 나눠 둡니다. 순수 로직은 옆의
   `*.spec.ts`, 서버 전체는 `test/relay.spec.ts`(가짜 Supabase HTTP 서버 + ws 클라이언트)로 검사합니다.
 - VM 에서는 `npm install` 없이 번들 하나(`node server.mjs`)로 돕니다. 네이티브 모듈이나 번들에 넣을 수 없는 의존성을 더하지 마세요.
 - 토큰은 어떤 로그에도 남기지 않습니다.

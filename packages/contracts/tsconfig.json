@@ -1,0 +1,5 @@
+{
+  // 공통 컴파일 옵션은 @baduk-coach/tsconfig/library.json(packages/tsconfig)이 정한다 — 플랫폼 전역(DOM·Node) 없이 타입 검사만 한다
+  "extends": "@baduk-coach/tsconfig/library.json",
+  "include": ["src"]
+}

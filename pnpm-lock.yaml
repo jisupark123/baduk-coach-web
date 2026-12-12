@@ -53,6 +53,9 @@ importers:
 
   apps/server:
     dependencies:
+      '@baduk-coach/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       ws:
         specifier: ^8.23.2
         version: 8.23.2
@@ -99,6 +102,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@baduk-coach/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@dodagames/go':
         specifier: ^1.2.2
         version: 1.2.2
@@ -196,6 +202,30 @@ importers:
       vitest:
         specifier: ^4.0.18
         version: 4.0.18(@types/node@20.19.33)(jiti@2.6.1)(jsdom@28.1.0(@noble/hashes@1.8.0))(lightningcss@1.31.1)(msw@2.12.10(@types/node@20.19.33)(typescript@5.9.3))(tsx@4.23.15)(yaml@2.8.2)
+
+  packages/contracts:
+    devDependencies:
+      '@baduk-coach/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@baduk-coach/prettier-config':
+        specifier: workspace:*
+        version: link:../prettier-config
+      '@baduk-coach/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
+      concurrently:
+        specifier: 'catalog:'
+        version: 9.2.1
+      eslint:
+        specifier: 'catalog:'
+        version: 9.39.2(jiti@2.6.1)
+      prettier:
+        specifier: 'catalog:'
+        version: 3.8.1
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
 
   packages/eslint-config:
     dependencies:
@@ -3236,6 +3266,7 @@ packages:
   eslint@9.39.2:
     resolution: {integrity: sha512-LEyamqS7W5HB3ujJyvi0HQK/dtVINZvd5mAAp9eT5S/ujByGjiZLCzPcHVzuXbpJDJF/cxwHlfceVUDZ2lnSTw==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+    deprecated: This version is no longer supported. Please see https://eslint.org/version-support for other options.
     hasBin: true
     peerDependencies:
       jiti: '*'

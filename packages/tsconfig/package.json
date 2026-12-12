@@ -5,6 +5,7 @@
   "description": "baduk-coach 공통 tsconfig 프리셋",
   "files": [
     "base.json",
+    "library.json",
     "next.json",
     "node.json"
   ]

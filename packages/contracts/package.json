@@ -1,0 +1,34 @@
+{
+  "name": "@baduk-coach/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "description": "baduk-coach 서버·웹이 공유하는 계약(와이어 프로토콜 타입·상수)",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "lint": "eslint . --fix",
+    "lint:ci": "eslint .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "check": "concurrently -g --kill-others-on-fail --prefix '[{name}]' --names 'LINT,TYPE' --prefix-colors 'blue,green' \"pnpm lint\" \"pnpm typecheck\"",
+    "check:ci": "concurrently -g --prefix '[{name}]' --names 'LINT,TYPE' --prefix-colors 'blue,green' \"pnpm lint:ci\" \"pnpm typecheck\"",
+    "check:commit": "pnpm typecheck"
+  },
+  "lint-staged": {
+    "*.{ts,mjs}": "eslint --fix"
+  },
+  "devDependencies": {
+    "@baduk-coach/eslint-config": "workspace:*",
+    "@baduk-coach/prettier-config": "workspace:*",
+    "@baduk-coach/tsconfig": "workspace:*",
+    "concurrently": "catalog:",
+    "eslint": "catalog:",
+    "prettier": "catalog:",
+    "typescript": "catalog:"
+  }
+}

@@ -8,6 +8,7 @@
 | --------------------------- | --------------------------------------------------------------- | ------------------------------ |
 | `apps/web/`                 | Next.js 웹 앱                                                   | `baduk-coach-web`              |
 | `apps/server/`              | 서버. 커서 릴레이 서버(`src/`, 배포 `deploy/`)와 로컬 Supabase 스택·DB 마이그레이션(`supabase/`)·그 스크립트 | `baduk-coach-server`           |
+| `packages/contracts/`       | 서버·웹이 공유하는 계약(커서 릴레이 와이어 프로토콜 타입·상수)  | `@baduk-coach/contracts`       |
 | `packages/tsconfig/`        | 공통 tsconfig 프리셋                                            | `@baduk-coach/tsconfig`        |
 | `packages/eslint-config/`   | 공통 ESLint 프리셋                                              | `@baduk-coach/eslint-config`   |
 | `packages/prettier-config/` | 공통 Prettier 설정                                              | `@baduk-coach/prettier-config` |
@@ -25,7 +26,7 @@
 
 ### 검사 스크립트 규약
 
-모든 프로젝트가 같은 이름을 씁니다. pre-commit·레포 루트 `check`가 이 이름으로 워크스페이스를 고르므로 이름을 바꾸지 않습니다.
+모든 프로젝트(검사 스크립트가 있는 패키지 포함)가 같은 이름을 씁니다. pre-commit·레포 루트 `check`가 이 이름으로 워크스페이스를 고르므로 이름을 바꾸지 않습니다.
 
 | 스크립트       | 용도                                                                                     |
 | -------------- | ---------------------------------------------------------------------------------------- |
@@ -38,6 +39,7 @@
 | `check:commit` | pre-commit 검사. lint 를 빼고(lint-staged 가 한다) typecheck·test 만 돌린다              |
 
 - TypeScript 소스가 없는 프로젝트는 `typecheck`를 두지 않고 `check*`가 lint·test 만 부릅니다(지금은 모든 프로젝트에 있다).
+- 테스트할 로직이 없는 패키지는 `test`를 두지 않고 `check*`가 lint·typecheck 만 부릅니다(`packages/contracts`). `check:commit`은 `typecheck`입니다.
 - lint-staged 설정은 프로젝트마다 `package.json`에 두고 모두 `eslint --fix`를 씁니다.
 
 ## 3. 레포 루트
@@ -61,18 +63,30 @@
 
 | 프리셋                                  | 쓰는 곳                                                   |
 | --------------------------------------- | --------------------------------------------------------- |
-| `@baduk-coach/tsconfig/base.json`       | 엄격 검사 묶음. `next.json`·`node.json`이 상속한다        |
+| `@baduk-coach/tsconfig/base.json`       | 엄격 검사 묶음. `next.json`·`node.json`·`library.json`이 상속한다 |
 | `@baduk-coach/tsconfig/next.json`       | 웹(`apps/web/tsconfig.json`)                              |
 | `@baduk-coach/tsconfig/node.json`       | 서버(`apps/server/tsconfig.json`). 서버는 esbuild 로 번들하므로 모듈 해석을 `bundler`로 바꿔 쓴다 |
+| `@baduk-coach/tsconfig/library.json`    | 플랫폼 중립 패키지(`packages/contracts`). 플랫폼 전역(DOM·Node) 없이 타입 검사만 한다 |
 | `@baduk-coach/eslint-config/next`       | 웹(Next Core Web Vitals + TypeScript + 공통 규칙 + React·Tailwind) |
-| `@baduk-coach/eslint-config/node`       | 서버(`apps/server`), 레포 루트(`scripts/dev`, `packages/*`) |
+| `@baduk-coach/eslint-config/node`       | 서버(`apps/server`), 레포 루트(`scripts/dev`, `packages/*`), `packages/contracts`(자체 설정) |
 | `@baduk-coach/eslint-config/base`       | 공통 규칙(`baseRules`)과 import 제한 상수. 프리셋이 펼쳐 쓴다 |
 | `@baduk-coach/prettier-config`          | 모든 프로젝트·레포 루트. 플러그인(Tailwind 등)은 프로젝트의 `.prettierrc.mjs`가 더한다 |
 
 - ESLint 플러그인은 `@baduk-coach/eslint-config`의 의존성이므로 프로젝트에 직접 추가하지 않습니다.
 - 프리셋을 바꾸면 모든 워크스페이스의 검사를 돌립니다(레포 루트에서 `pnpm check`).
 
-## 5. 외부 의존성 버전
+## 5. 공통 패키지
+
+각 패키지의 규칙은 그 패키지의 README 가 기준입니다.
+
+- 서버와 웹이 주고받는 데이터의 모양(커서 릴레이 와이어 프로토콜의 프레임 타입)과, 양쪽이 같은 값으로 지켜야 하는 계약 상수(종료 코드·크기 제한·
+  타임아웃·이벤트 이름 형식 등)는 `packages/contracts`(`@baduk-coach/contracts`)가 정의합니다. 빌드하지 않고 TS 소스를 그대로 내보내며
+  서버는 esbuild·tsx·Vitest 가, 웹은 Next(`transpilePackages`)·Vitest 가 컴파일합니다. 규칙(의존성 없음, 플랫폼 API 금지, 빌드하지 않는 이유,
+  배포 순서)은 [`packages/contracts/README.md`](../packages/contracts/README.md)를 따릅니다.
+- 계약 패키지는 자체 `lint`·`typecheck`·`check*` 스크립트와 ESLint 설정을 가집니다. 레포 루트의 `pnpm lint`는 이 패키지를 건너뛰고,
+  레포 루트의 `pnpm check`가 워크스페이스 `check`로 돌립니다. 설정 프리셋(`packages/{tsconfig,eslint-config,prettier-config}`)은 §4 입니다.
+
+## 6. 외부 의존성 버전
 
 - 둘 이상의 패키지가 쓰는 외부 의존성의 버전은 `pnpm-workspace.yaml`의 `catalog:` 한 곳에서 정하고, 각 `package.json`은
   `"<이름>": "catalog:"`로 적습니다. `peerDependencies` 선언도 같습니다.

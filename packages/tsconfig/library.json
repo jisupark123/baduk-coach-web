@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  // 플랫폼 중립 라이브러리 패키지 프리셋(packages/contracts 등). 서버(Node)·웹(브라우저) 어디서든 그대로 돌아야 하므로
+  // 플랫폼 전역(DOM·Node)을 들이지 않는다. 산출물은 소비 프로젝트의 번들러가 만들므로 여기서는 타입 검사만 한다.
+  "extends": "./base.json",
+  "compilerOptions": {
+    "target": "es2022",
+    "lib": ["es2022"], // 플랫폼 전역 없이 언어 내장 라이브러리만 쓴다
+    "module": "preserve", // import/export 를 그대로 두고 해석은 소비 프로젝트의 번들러에 맡긴다
+    "moduleResolution": "bundler",
+    "noEmit": true,
+    "types": [] // @types/* 를 자동으로 포함하지 않는다
+  }
+}

@@ -1,12 +1,13 @@
 import {
-  parseRelayServerFrame,
   RELAY_CLOSE_CODE,
   RELAY_EVENT_PATTERN,
   RELAY_MAX_FRAME_BYTES,
   RELAY_MAX_MSG_FRAME_BYTES,
   type RelayClientFrame,
   type RelayServerFrame,
-} from '@/features/rooms/realtime/cursor-relay-protocol';
+} from '@baduk-coach/contracts';
+
+import { parseRelayServerFrame } from '@/features/rooms/realtime/cursor-relay-protocol';
 import type { CursorTransport } from '@/features/rooms/realtime/cursor-transport';
 
 /** 릴레이 통로. 커서 통로 약속에 릴레이 고유 기능(접속 구성 · 정리)을 더한다 */

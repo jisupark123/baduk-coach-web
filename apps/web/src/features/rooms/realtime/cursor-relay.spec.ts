@@ -1,3 +1,4 @@
+import { RELAY_MAX_FRAME_BYTES, RELAY_MAX_MSG_FRAME_BYTES } from '@baduk-coach/contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -13,11 +14,7 @@ import {
   type RelayOptions,
   type RelaySocket,
 } from '@/features/rooms/realtime/cursor-relay';
-import {
-  parseRelayServerFrame,
-  RELAY_MAX_FRAME_BYTES,
-  RELAY_MAX_MSG_FRAME_BYTES,
-} from '@/features/rooms/realtime/cursor-relay-protocol';
+import { parseRelayServerFrame } from '@/features/rooms/realtime/cursor-relay-protocol';
 
 const RELAY_URL = 'wss://relay.test/cursor';
 const ROOM = '11111111-1111-1111-1111-111111111111';

@@ -1,12 +1,12 @@
 /**
  * 릴레이 통합 테스트 — 서버를 임시 포트로 띄우고 가짜 Supabase(test/support/fake-supabase.ts)를 붙여 ws 클라이언트로 확인한다.
  */
+import { RELAY_CLOSE_CODE, RELAY_MAX_FRAME_BYTES, RELAY_MAX_MSG_FRAME_BYTES } from '@baduk-coach/contracts';
 import { connect, ORIGIN, sleep, type TestClient } from '@test/support/client';
 import { PUBLISHABLE_KEY, startFakeSupabase, type FakeSupabase } from '@test/support/fake-supabase';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
 
-import { CLOSE_CODE, MAX_FRAME_BYTES, MAX_MSG_FRAME_BYTES } from '@/protocol';
 import { createRelay, type Relay, type RelayOptions } from '@/relay';
 import { createSupabaseGateway } from '@/supabase';
 
@@ -196,7 +196,7 @@ describe('거절', () => {
     const client = await open();
 
     client.join(ROOM_A, 'token-unknown');
-    expect((await client.closed).code).toBe(CLOSE_CODE.UNAUTHORIZED);
+    expect((await client.closed).code).toBe(RELAY_CLOSE_CODE.UNAUTHORIZED);
   });
 
   it('방 멤버가 아니면 4403', async () => {
@@ -206,7 +206,7 @@ describe('거절', () => {
     const client = await open();
 
     client.join(ROOM_A, 'token-bob');
-    expect((await client.closed).code).toBe(CLOSE_CODE.FORBIDDEN);
+    expect((await client.closed).code).toBe(RELAY_CLOSE_CODE.FORBIDDEN);
   });
 
   it('join 이 제시간에 오지 않으면 4408', async () => {
@@ -214,7 +214,7 @@ describe('거절', () => {
 
     const client = await open();
 
-    expect((await client.closed).code).toBe(CLOSE_CODE.JOIN_TIMEOUT);
+    expect((await client.closed).code).toBe(RELAY_CLOSE_CODE.JOIN_TIMEOUT);
   });
 
   it('ready 전 msg 는 4400(join 전·인증 중 모두)', async () => {
@@ -223,7 +223,7 @@ describe('거절', () => {
     const before = await open();
 
     before.send({ t: 'msg', e: 'cursor', p: 1 });
-    expect((await before.closed).code).toBe(CLOSE_CODE.PROTOCOL_ERROR);
+    expect((await before.closed).code).toBe(RELAY_CLOSE_CODE.PROTOCOL_ERROR);
 
     supabase.mode = 'hang';
 
@@ -232,7 +232,7 @@ describe('거절', () => {
     pending.join(ROOM_A, 'token-alice');
     await sleep(50);
     pending.send({ t: 'msg', e: 'cursor', p: 1 });
-    expect((await pending.closed).code).toBe(CLOSE_CODE.PROTOCOL_ERROR);
+    expect((await pending.closed).code).toBe(RELAY_CLOSE_CODE.PROTOCOL_ERROR);
   });
 
   it('형식 오류는 4400', async () => {
@@ -252,19 +252,19 @@ describe('거절', () => {
 
       if (typeof frame === 'string') client.send(frame);
       else client.ws.send(frame, { binary: true });
-      expect((await client.closed).code, String(frame)).toBe(CLOSE_CODE.PROTOCOL_ERROR);
+      expect((await client.closed).code, String(frame)).toBe(RELAY_CLOSE_CODE.PROTOCOL_ERROR);
     }
 
     // ready 이후의 잘못된 이벤트 이름·두 번째 join
     const alice = await joined(ROOM_A, 'token-alice');
 
     alice.client.send({ t: 'msg', e: 'Bad-Name', p: 1 });
-    expect((await alice.client.closed).code).toBe(CLOSE_CODE.PROTOCOL_ERROR);
+    expect((await alice.client.closed).code).toBe(RELAY_CLOSE_CODE.PROTOCOL_ERROR);
 
     const bob = await joined(ROOM_A, 'token-bob');
 
     bob.client.join(ROOM_A, 'token-bob');
-    expect((await bob.client.closed).code).toBe(CLOSE_CODE.PROTOCOL_ERROR);
+    expect((await bob.client.closed).code).toBe(RELAY_CLOSE_CODE.PROTOCOL_ERROR);
   });
 
   it('msg 가 msg 상한을 넘으면 1009', async () => {
@@ -273,13 +273,13 @@ describe('거절', () => {
     const alice = await joined(ROOM_A, 'token-alice');
     const bob = await joined(ROOM_A, 'token-bob');
     const head = '{"t":"msg","e":"cursor","p":"';
-    const frame = `${head}${'x'.repeat(MAX_MSG_FRAME_BYTES - head.length - 1)}"}`;
+    const frame = `${head}${'x'.repeat(RELAY_MAX_MSG_FRAME_BYTES - head.length - 1)}"}`;
 
     // 전체 프레임 상한보다는 작다 — ws 가 아니라 릴레이가 msg 상한으로 거절한다
-    expect(Buffer.byteLength(frame)).toBe(MAX_MSG_FRAME_BYTES + 1);
-    expect(Buffer.byteLength(frame)).toBeLessThan(MAX_FRAME_BYTES);
+    expect(Buffer.byteLength(frame)).toBe(RELAY_MAX_MSG_FRAME_BYTES + 1);
+    expect(Buffer.byteLength(frame)).toBeLessThan(RELAY_MAX_FRAME_BYTES);
     alice.client.send(frame);
-    expect((await alice.client.closed).code).toBe(CLOSE_CODE.MESSAGE_TOO_BIG);
+    expect((await alice.client.closed).code).toBe(RELAY_CLOSE_CODE.MESSAGE_TOO_BIG);
     await sleep(100);
     expect(bob.client.frames.filter((f) => f.t === 'msg')).toEqual([]);
   });
@@ -290,9 +290,9 @@ describe('거절', () => {
     const alice = await joined(ROOM_A, 'token-alice');
     const bob = await joined(ROOM_A, 'token-bob');
     const head = '{"t":"msg","e":"cursor","p":"';
-    const frame = `${head}${'x'.repeat(MAX_MSG_FRAME_BYTES - head.length - 2)}"}`;
+    const frame = `${head}${'x'.repeat(RELAY_MAX_MSG_FRAME_BYTES - head.length - 2)}"}`;
 
-    expect(Buffer.byteLength(frame)).toBe(MAX_MSG_FRAME_BYTES);
+    expect(Buffer.byteLength(frame)).toBe(RELAY_MAX_MSG_FRAME_BYTES);
     alice.client.send(frame);
     expect(await bob.client.nextOfType('msg')).toBeTruthy();
   });
@@ -307,7 +307,7 @@ describe('거절', () => {
 
     const alice = await joined(ROOM_A, token);
 
-    expect(JSON.stringify({ t: 'join', room: ROOM_A, token }).length).toBeGreaterThan(MAX_MSG_FRAME_BYTES);
+    expect(JSON.stringify({ t: 'join', room: ROOM_A, token }).length).toBeGreaterThan(RELAY_MAX_MSG_FRAME_BYTES);
     expect(alice.peers).toEqual([]);
   });
 
@@ -316,8 +316,8 @@ describe('거절', () => {
 
     const client = await open();
 
-    client.join(ROOM_A, 'x'.repeat(MAX_FRAME_BYTES));
-    expect((await client.closed).code).toBe(CLOSE_CODE.MESSAGE_TOO_BIG);
+    client.join(ROOM_A, 'x'.repeat(RELAY_MAX_FRAME_BYTES));
+    expect((await client.closed).code).toBe(RELAY_CLOSE_CODE.MESSAGE_TOO_BIG);
     // 인증까지 가지 않는다
     expect(supabase.calls.user).toBe(0);
   });
@@ -338,7 +338,7 @@ describe('거절', () => {
 
     const third = await open();
 
-    expect((await third.closed).code).toBe(CLOSE_CODE.TOO_MANY_CONNECTIONS);
+    expect((await third.closed).code).toBe(RELAY_CLOSE_CODE.TOO_MANY_CONNECTIONS);
   });
 
   it('방 안의 같은 사용자 연결이 4개를 넘으면 4429', async () => {
@@ -349,7 +349,7 @@ describe('거절', () => {
     const fifth = await open();
 
     fifth.join(ROOM_A, 'token-alice');
-    expect((await fifth.closed).code).toBe(CLOSE_CODE.TOO_MANY_CONNECTIONS);
+    expect((await fifth.closed).code).toBe(RELAY_CLOSE_CODE.TOO_MANY_CONNECTIONS);
     // 다른 방에는 들어갈 수 있다
     await joined(ROOM_B, 'token-alice');
   });
@@ -369,7 +369,7 @@ describe('거절', () => {
     const extra = await open();
 
     extra.join(ROOM_A, 'token-d4');
-    expect((await extra.closed).code).toBe(CLOSE_CODE.TOO_MANY_CONNECTIONS);
+    expect((await extra.closed).code).toBe(RELAY_CLOSE_CODE.TOO_MANY_CONNECTIONS);
   });
 });
 
@@ -383,7 +383,7 @@ describe('Supabase 장애', () => {
       const client = await open();
 
       client.join(ROOM_A, 'token-alice');
-      expect((await client.closed).code, mode).toBe(CLOSE_CODE.TRY_AGAIN_LATER);
+      expect((await client.closed).code, mode).toBe(RELAY_CLOSE_CODE.TRY_AGAIN_LATER);
     }
   });
 
@@ -395,7 +395,7 @@ describe('Supabase 장애', () => {
     const client = await open();
 
     client.join(ROOM_A, 'token-alice');
-    expect((await client.closed).code).toBe(CLOSE_CODE.TRY_AGAIN_LATER);
+    expect((await client.closed).code).toBe(RELAY_CLOSE_CODE.TRY_AGAIN_LATER);
     expect(supabase.calls).toEqual({ user: 1, members: 1 });
   });
 });
@@ -409,7 +409,7 @@ describe('재확인', () => {
 
     await alice.client.nextOfType('peers');
     supabase.members.delete(`${ROOM_A}:${BOB}`);
-    expect((await bob.client.closed).code).toBe(CLOSE_CODE.FORBIDDEN);
+    expect((await bob.client.closed).code).toBe(RELAY_CLOSE_CODE.FORBIDDEN);
     expect((await alice.client.nextOfType('peers')).ids).toEqual([]);
   });
 
@@ -417,7 +417,7 @@ describe('재확인', () => {
     const alice = await joined(ROOM_A, 'token-alice');
 
     supabase.users.delete('token-alice');
-    expect((await alice.client.closed).code).toBe(CLOSE_CODE.UNAUTHORIZED);
+    expect((await alice.client.closed).code).toBe(RELAY_CLOSE_CODE.UNAUTHORIZED);
   });
 
   it('재확인 중 Supabase 장애면 연결을 유지하고 msg 도 계속 오간다', async () => {
@@ -438,7 +438,7 @@ describe('재확인', () => {
     // 복구된 뒤 멤버가 아니면 닫힌다
     supabase.mode = 'ok';
     supabase.members.delete(`${ROOM_A}:${ALICE}`);
-    expect((await alice.client.closed).code).toBe(CLOSE_CODE.FORBIDDEN);
+    expect((await alice.client.closed).code).toBe(RELAY_CLOSE_CODE.FORBIDDEN);
   });
 });
 
@@ -487,8 +487,8 @@ describe('HTTP·종료', () => {
     const pending = await open();
 
     await relay?.shutdown();
-    expect((await alice.client.closed).code).toBe(CLOSE_CODE.GOING_AWAY);
-    expect((await pending.closed).code).toBe(CLOSE_CODE.GOING_AWAY);
+    expect((await alice.client.closed).code).toBe(RELAY_CLOSE_CODE.GOING_AWAY);
+    expect((await pending.closed).code).toBe(RELAY_CLOSE_CODE.GOING_AWAY);
     await expect(open()).rejects.toBeTruthy();
   });
 

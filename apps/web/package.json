@@ -23,6 +23,7 @@
     "*.{js,ts,jsx,tsx}": "eslint --fix"
   },
   "dependencies": {
+    "@baduk-coach/contracts": "workspace:*",
     "@dodagames/go": "^1.2.2",
     "@supabase/ssr": "^0.12.4",
     "@supabase/supabase-js": "^2.112.3",

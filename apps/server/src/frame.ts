@@ -4,7 +4,7 @@
  * msg 는 검증만 하고 다시 직렬화하지 않는다 — 릴레이는 받은 프레임 바이트를 그대로 전달한다(relay.ts).
  * 그래서 여기서는 전달해도 되는지(형식·이벤트 이름)만 판단한다.
  */
-import { EVENT_NAME_PATTERN, type PeersFrame, type ReadyFrame } from '@/protocol';
+import { RELAY_EVENT_PATTERN, type RelayPeersFrame, type RelayReadyFrame } from '@baduk-coach/contracts';
 
 /** RFC 4122 형식 UUID(버전 무관). URL 에 넣기 전에 이것으로 걸러 쿼리 인젝션을 막는다 */
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -39,7 +39,8 @@ export function parseClientFrame(text: string): ParsedFrame {
 
   switch (frame.t) {
     case 'msg':
-      if (typeof frame.e !== 'string' || !EVENT_NAME_PATTERN.test(frame.e)) return { kind: 'invalid', reason: 'event' };
+      if (typeof frame.e !== 'string' || !RELAY_EVENT_PATTERN.test(frame.e))
+        return { kind: 'invalid', reason: 'event' };
 
       return { kind: 'msg' };
     case 'ping':
@@ -58,11 +59,11 @@ export function parseClientFrame(text: string): ParsedFrame {
 }
 
 export function readyFrame(peers: string[]): string {
-  return JSON.stringify({ t: 'ready', peers } satisfies ReadyFrame);
+  return JSON.stringify({ t: 'ready', peers } satisfies RelayReadyFrame);
 }
 
 export function peersFrame(ids: string[]): string {
-  return JSON.stringify({ t: 'peers', ids } satisfies PeersFrame);
+  return JSON.stringify({ t: 'peers', ids } satisfies RelayPeersFrame);
 }
 
 /** pong 은 내용이 늘 같아 미리 만들어 둔다 */

@@ -7,12 +7,15 @@
 | 파일                          | 역할                                                                                  |
 | ----------------------------- | ------------------------------------------------------------------------------------- |
 | `cursor-transport.ts`         | 통로 약속(`CursorTransport`: `isReady` · `send` · `subscribe`)과 Supabase broadcast 구현 |
-| `cursor-relay-protocol.ts`    | 릴레이 서버(`apps/server`)와 공유하는 와이어 프로토콜의 클라이언트 쪽 타입 · 상수       |
+| `cursor-relay-protocol.ts`    | 릴레이 서버가 보낸 프레임의 해석 · 검증(받는 방향)                                    |
 | `cursor-relay.ts`             | 릴레이 WebSocket 통로. 연결 · join · ready · 생존 확인 · 재연결                        |
 | `cursor-failover.ts`          | 릴레이 + Supabase 를 묶은 자동 전환 통로와 경로 선택 규칙(`chooseCursorRoute`)         |
 | `CursorTransportProvider.tsx` | 방 화면에 통로를 하나만 만든다. 커서 훅은 `useCursorTransport()` 로 이것을 읽는다       |
 
 커서 훅(`useRoomCursors.ts`)은 통로 약속만 본다. 어떤 통로를 쓰는지 모른다.
+
+릴레이 서버(`apps/server`)와 공유하는 와이어 프로토콜(프레임 타입 · 종료 코드 · 크기 제한 · 이벤트 이름 형식)은 계약 패키지
+`@baduk-coach/contracts`(레포 루트의 `packages/contracts`)에 있다. 바꾸면 서버도 함께 바뀐다.
 
 ## 2. 환경변수
 
