@@ -12,6 +12,7 @@ import {
   playbackDelay,
   roundCoord,
   CURSOR_MAX_PLAYBACK_DELAY_MS,
+  CURSOR_MAX_RECEIVED_SAMPLES,
   CURSOR_MAX_SAMPLES,
   CURSOR_PLAYBACK_DELAY_MS,
   CURSOR_SAMPLE_MS,
@@ -96,7 +97,7 @@ describe('parseCursorPayload', () => {
     expect(parseCursorPayload({ u: 'a', s: [[0, 0]] })).toBeNull();
     expect(parseCursorPayload({ u: 'a', s: [[0, Number.NaN, 0]] })).toBeNull();
     expect(
-      parseCursorPayload({ u: 'a', s: Array.from({ length: CURSOR_MAX_SAMPLES + 1 }, (_, i) => [0, 0, i]) }),
+      parseCursorPayload({ u: 'a', s: Array.from({ length: CURSOR_MAX_RECEIVED_SAMPLES + 1 }, (_, i) => [0, 0, i]) }),
     ).toBeNull();
   });
 
@@ -182,9 +183,14 @@ describe('applyCursorSamples', () => {
 });
 
 describe('applyCursorSamples — 재생 지연 조절', () => {
-  /** 발신 시계 0 에서 시작해 x 가 1ms 당 0.001 씩 늘어나는 궤적의 패킷(끝 시각 `end`, 샘플 16ms 간격 4개) */
+  /**
+   * 발신 시계 0 에서 시작해 x 가 1ms 당 0.001 씩 늘어나는 궤적의 패킷(끝 시각 `end`).
+   * 샘플 간격으로 전송 간격 하나를 채운다 — 품질 단계가 바뀌어도 직전 패킷과 끊김 없이 이어진다.
+   */
   const packet = (end: number): CursorSample[] =>
-    [48, 32, 16, 0].map((back) => sample((end - back) / 1000, 0, end - back));
+    Array.from({ length: Math.ceil(CURSOR_THROTTLE_MS / CURSOR_SAMPLE_MS) }, (_, i) => i * CURSOR_SAMPLE_MS)
+      .reverse()
+      .map((back) => sample((end - back) / 1000, 0, end - back));
 
   /** 첫 패킷이 지연 없이 도착한 상태. 오프셋 1000, 마지막 샘플 시각 0 */
   const start = () => applyCursorSamples(undefined, [sample(0, 0, 0)], 1000)!;

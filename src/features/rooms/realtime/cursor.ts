@@ -20,18 +20,53 @@ export const CURSOR_EVENT = 'cursor';
 /** 커서가 반상 밖으로 나감 */
 export const CURSOR_LEAVE_EVENT = 'cursor_leave';
 
-/**
- * 커서 전송 간격(ms, 약 15Hz). Supabase Realtime 메시지 한도 대비 여유를 둔다.
- *
- * 샘플을 시각과 함께 묶어 보내므로 간격을 늘려도 궤적은 그대로이고 재생 지연만 그만큼 늘어난다.
- */
-export const CURSOR_THROTTLE_MS = 66;
+/** 커서 전송 품질 단계. 높을수록 즉각적이고 Realtime 메시지를 많이 쓴다 */
+export type CursorQuality = 'high' | 'mid' | 'low';
 
-/** 샘플 간격(ms, 약 60Hz). 전송 한 번에 이 간격의 샘플 4~5개가 실린다 */
+type CursorQualityPreset = {
+  /** 전송 간격(ms) */
+  throttleMs: number;
+  /** 패킷 하나에 싣는 샘플 수 상한. 전송 간격 동안 쌓이는 샘플 수(`throttleMs / CURSOR_SAMPLE_MS`)보다 작으면 궤적이 잘린다 */
+  maxSamples: number;
+  /** 기본 재생 지연(ms). 전송 간격 + 네트워크 지터 여유 */
+  playbackDelayMs: number;
+};
+
+/**
+ * 품질 단계별 설정. 세 값은 서로 맞물려 있어 따로 바꾸지 않고 단계로 묶어 둔다.
+ *
+ * 샘플을 시각과 함께 묶어 보내므로 전송 간격을 늘려도 궤적은 그대로이고 재생 지연만 그만큼 늘어난다.
+ */
+const CURSOR_QUALITY_PRESETS: Record<CursorQuality, CursorQualityPreset> = {
+  /** 약 30Hz */
+  high: { throttleMs: 33, maxSamples: 4, playbackDelayMs: 50 },
+  /** 약 15Hz */
+  mid: { throttleMs: 66, maxSamples: 5, playbackDelayMs: 85 },
+  /** 약 10Hz */
+  low: { throttleMs: 100, maxSamples: 7, playbackDelayMs: 120 },
+};
+
+/** 현재 품질 단계. 전송 주기를 바꿀 때는 이 값만 바꾼다. Supabase Realtime 메시지 한도 대비 여유를 둔다 */
+export const CURSOR_QUALITY: CursorQuality = 'high';
+
+/** 커서 전송 간격(ms) */
+export const CURSOR_THROTTLE_MS = CURSOR_QUALITY_PRESETS[CURSOR_QUALITY].throttleMs;
+
+/** 샘플 간격(ms, 약 60Hz). 전송 한 번에 `CURSOR_THROTTLE_MS / CURSOR_SAMPLE_MS` 개 안팎의 샘플이 실린다 */
 export const CURSOR_SAMPLE_MS = 16;
 
-/** 패킷 하나에 싣는 샘플 수 상한. 수신 측 검증에도 쓴다 */
-export const CURSOR_MAX_SAMPLES = 5;
+/** 패킷 하나에 싣는 샘플 수 상한 */
+export const CURSOR_MAX_SAMPLES = CURSOR_QUALITY_PRESETS[CURSOR_QUALITY].maxSamples;
+
+/**
+ * 받는 패킷의 샘플 수 상한. 수신 측 검증에 쓴다.
+ *
+ * 내 단계가 아니라 모든 단계의 최댓값이다 — 배포 중에는 단계가 다른 클라이언트가 같은 방에 섞일 수 있고,
+ * 내 단계 기준으로 검증하면 더 낮은 단계에서 온 패킷을 통째로 버린다.
+ */
+export const CURSOR_MAX_RECEIVED_SAMPLES = Math.max(
+  ...Object.values(CURSOR_QUALITY_PRESETS).map((preset) => preset.maxSamples),
+);
 
 /**
  * 기본 재생 지연(ms). 전송 간격 + 네트워크 지터 여유. 재생 지연은 이 아래로 내려가지 않는다.
@@ -39,7 +74,7 @@ export const CURSOR_MAX_SAMPLES = 5;
  * 짧을수록 즉각적이지만 다음 패킷이 늦을 때 버퍼가 바닥나 커서가 잠깐 멈춘다.
  * 바닥나도 마지막 좌표에서 멈출 뿐 경로 밖으로 튀지는 않는다(외삽하지 않는다).
  */
-export const CURSOR_PLAYBACK_DELAY_MS = 85;
+export const CURSOR_PLAYBACK_DELAY_MS = CURSOR_QUALITY_PRESETS[CURSOR_QUALITY].playbackDelayMs;
 
 /** 재생 지연 상한(ms). 네트워크가 아무리 나빠도 커서를 이보다 늦게 그리지 않는다 — 그 이상은 멈칫거림을 감수한다 */
 export const CURSOR_MAX_PLAYBACK_DELAY_MS = 200;
@@ -132,7 +167,7 @@ function playbackTime(
 /**
  * 내 커서를 받을 사람이 있는지. 접속자가 나뿐이면(또는 Presence 가 아직 동기화되지 않았으면) false.
  *
- * Broadcast 는 받는 사람이 없어도 보낸 1건이 메시지로 계산된다 — 혼자 있는 방에서 초당 15건을 버리지 않는다.
+ * Broadcast 는 받는 사람이 없어도 보낸 1건이 메시지로 계산된다 — 혼자 있는 방에서 보낼 때마다 1건씩 버리지 않는다.
  */
 export function hasCursorAudience(onlineIds: ReadonlySet<string>, meId: string): boolean {
   return onlineIds.size > (onlineIds.has(meId) ? 1 : 0);
@@ -181,7 +216,8 @@ export function parseCursorPayload(payload: unknown): { userId: string; samples:
 
   const { u, s } = payload as Partial<CursorPayload>;
 
-  if (typeof u !== 'string' || !Array.isArray(s) || s.length === 0 || s.length > CURSOR_MAX_SAMPLES) return null;
+  if (typeof u !== 'string' || !Array.isArray(s) || s.length === 0 || s.length > CURSOR_MAX_RECEIVED_SAMPLES)
+    return null;
 
   const samples: CursorSample[] = [];
 
