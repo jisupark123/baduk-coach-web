@@ -32,10 +32,10 @@ export const MAX_PROJECT_ID_LENGTH = 40;
 /** slug 길이 상한. slug 가 겹칠 때 붙이는 `_<slot>`(최대 3자) 자리를 남겨 프로젝트 ID 가 상한을 넘지 않게 한다. */
 export const MAX_SLUG_LENGTH = MAX_PROJECT_ID_LENGTH - WORKTREE_PROJECT_PREFIX.length - 3;
 /**
- * 메인 worktree 의 포트(= slot 0). web 은 Next dev 서버, 나머지는 apps/server/supabase/config.toml 의 값과 같다.
- * 같은 머신의 doda(543xx·3000·5173·5555·8081, worktree 는 200xx)와 겹치지 않는 대역이다.
+ * 메인 worktree 의 포트(= slot 0). web 은 Next dev 서버, relay 는 커서 릴레이 서버(apps/server/src), 나머지는
+ * apps/server/supabase/config.toml 의 값과 같다. 같은 머신의 doda(543xx·3000·5173·5555·8081, worktree 는 200xx)와 겹치지 않는 대역이다.
  */
-export const MAIN_PORTS = { web: 3100, api: 55321, db: 55322, studio: 55323, mail: 55324, shadow: 55320 };
+export const MAIN_PORTS = { web: 3100, relay: 3101, api: 55321, db: 55322, studio: 55323, mail: 55324, shadow: 55320 };
 /** slot 상한. 포트 블록이 30010~30995 안에 들어간다. */
 export const MAX_SLOT = 99;
 /**
@@ -50,7 +50,7 @@ export function portsForSlot(slot) {
 
   const base = 30000 + slot * 10;
 
-  return { web: base, api: base + 1, db: base + 2, studio: base + 3, mail: base + 4, shadow: base + 5 };
+  return { web: base, api: base + 1, db: base + 2, studio: base + 3, mail: base + 4, shadow: base + 5, relay: base + 6 };
 }
 
 /**

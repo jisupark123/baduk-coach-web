@@ -8,7 +8,7 @@
     "prepare": "husky",
     "dev": "node scripts/dev/dev.mjs",
     "dev:web": "pnpm --filter baduk-coach-web dev:remote",
-    "dev:server": "pnpm --filter baduk-coach-server db:start",
+    "dev:server": "pnpm --filter baduk-coach-server dev",
     "dev:local-env": "node scripts/dev/local-env.mjs",
     "wt": "node scripts/dev/worktree.mjs",
     "lint": "eslint . --fix",

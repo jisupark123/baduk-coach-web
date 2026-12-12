@@ -1,31 +1,36 @@
 #!/usr/bin/env node
 /**
- * 로컬 개발 환경을 한 번에 띄운다 — 서버의 로컬 Supabase 스택 준비, 웹 env 맞추기, 웹(Next) dev 서버 실행.
+ * 로컬 개발 환경을 한 번에 띄운다 — 서버의 로컬 Supabase 스택 준비, 웹 env 맞추기, 웹(Next) dev 서버·커서 릴레이 서버 실행.
  * 메인 worktree 와 전용 개발 환경이 있는 worktree 모두에서 같은 명령으로 동작하고, 포트는 그 worktree 의 slot 을 따른다
  * (scripts/dev/worktree-info.mjs, docs/LOCAL_DEV.md).
  *
  * 사용법 (레포 어디서든):
- *   pnpm -w dev                 # 로컬 Supabase 스택 + Next dev 서버
+ *   pnpm -w dev                 # 로컬 Supabase 스택 + Next dev 서버 + 커서 릴레이 서버
  *   pnpm -w dev -- --turbo      # `--` 뒤는 `next dev`에 그대로 넘긴다
  *   pnpm -w dev:web             # 스택 없이 `apps/web/.env.local`의 운영 Supabase 를 보는 Next dev 서버(이 스크립트를 거치지 않는다.
  *                               # apps/web 의 `pnpm dev:remote`와 같다)
  *
  * 순서:
- *   1. 웹 포트가 비어 있는지 확인한다. 이 체크아웃에서 남은 프로세스가 잡고 있으면 정리하고, 아니면 멈춘다.
+ *   1. 웹·릴레이 포트가 비어 있는지 확인한다. 이 체크아웃에서 남은 프로세스가 잡고 있으면 정리한다. 다른 프로세스가 잡고 있으면
+ *      웹 포트는 멈추고, 릴레이 포트는 경고만 하고 릴레이 없이 진행한다.
  *   2. apps/server 의 `pnpm db:start`(scripts/stack.mjs start) — 로컬 Supabase 스택을 띄우고 미적용 마이그레이션을 적용한다.
  *   3. 스택의 주소·키를 읽어 `NEXT_PUBLIC_*` 환경변수로 실어 웹 앱 폴더(apps/web)에서 `next dev`를 띄운다
- *      (`.env.local`은 고치지 않는다 — local-env.mjs).
+ *      (`.env.local`은 고치지 않는다 — local-env.mjs). 릴레이 주소(`NEXT_PUBLIC_CURSOR_RELAY_URL`)도 함께 넘긴다.
  *      QA 로그인(`/auth/qa-login`, apps/web/docs/QA.md)을 여는 `QA_LOGIN=1`도 함께 넘긴다.
- *   4. 포트가 열리면 주소를 다시 정리해 출력한다.
+ *   4. apps/server 의 `pnpm dev:relay`(scripts/relay-dev.mjs)로 커서 릴레이 서버를 띄운다. 로그에는 `[relay]`를 붙인다.
+ *      릴레이가 죽어도 웹은 계속 돈다 — 웹은 릴레이에 붙지 못하면 Supabase Realtime 으로 커서를 보낸다.
+ *   5. 포트가 열리면 주소를 다시 정리해 출력한다.
  *
  * 실행 중 키 입력: `p` 포트 정보 다시 출력, `h` 도움말, `Ctrl+C` 종료. 로그가 쌓여 포트 표가 밀려 올라가도 다시 볼 수 있다.
  * 터미널(TTY)일 때만 받는다 — stdin 을 raw 모드로 두므로 Ctrl+C 도 여기서 받아 자식에게 전달한다.
  *
- * 종료: Next 를 별도 프로세스 그룹으로 띄우고, 끌 때 **그룹 전체**에 신호를 보낸다(next 가 띄운 워커가 고아로 남아 포트를 잡지 않게).
+ * 종료: Next·릴레이를 각각 별도 프로세스 그룹으로 띄우고, 끌 때 **그룹 전체**에 신호를 보낸다(next 가 띄운 워커·tsx 가 띄운 서버가
+ * 고아로 남아 포트를 잡지 않게). Next 가 끝나면 릴레이도 함께 내리고 끝난다.
  * Supabase 스택은 내리지 않는다 — 다음 `pnpm dev`가 바로 뜨도록 둔다. 내릴 때는 apps/server 에서 `pnpm db:stop`.
  */
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { join } from 'node:path';
+import { createInterface } from 'node:readline';
 
 import { appEnv, readStackStatus } from './local-env.mjs';
 import { isPortOpen } from './net.mjs';
@@ -99,7 +104,7 @@ function selfAndAncestors(table) {
  * 그 아래 전체를 돌려준다. 래퍼가 아닌 프로세스(셸 등)를 만나면 거기서 멈춘다.
  */
 function leftoverTree(table, owner, exclude) {
-  const WRAPPER = /pnpm|scripts\/dev\/dev\.mjs|node_modules\/\.bin\/next|next-server|next dev/;
+  const WRAPPER = /pnpm|scripts\/dev\/dev\.mjs|node_modules\/\.bin\/next|next-server|next dev|scripts\/relay-dev\.mjs|tsx/;
   let root = owner;
 
   for (;;) {
@@ -153,6 +158,7 @@ function summary(ctx) {
   const title = ctx.isMain ? '메인 (slot 0)' : `worktree ${ctx.info.slug} (slot ${ctx.info.slot})`;
   const rows = [
     ['웹', `http://localhost:${ports.web}`],
+    ['릴레이', `ws://localhost:${ports.relay}/cursor  (상태: http://localhost:${ports.relay}/healthz)`],
     ['QA 로그인', `http://localhost:${ports.web}/auth/qa-login?as=owner  (apps/web/docs/QA.md)`],
     ['Supabase', `http://127.0.0.1:${ports.api}`],
     ['Studio', `http://127.0.0.1:${ports.studio}`],
@@ -172,13 +178,14 @@ function summary(ctx) {
   ].join('\n');
 }
 
-const nextArgs = process.argv.slice(2).filter((arg) => arg !== '--');
-const ctx = requireContext();
-const port = ctx.ports.web;
+/**
+ * 포트를 비운다. 이 체크아웃에서 이전 실행이 남긴 프로세스(Next dev 서버·릴레이)가 잡고 있으면 정리하고 true,
+ * 다른 프로세스가 잡고 있거나 정리해도 비지 않으면 false. next·릴레이는 각자의 프로젝트 폴더(apps/*)에서 돌지만
+ * 그 폴더도 체크아웃 루트 아래라 루트 기준으로 판별한다.
+ */
+async function clearPort(port, label) {
+  if (!(await isPortOpen(port))) return true;
 
-// 1. 포트 확인 — 이 체크아웃에서 남은 프로세스면 정리하고, 아니면 멈춘다
-//    next 는 웹 앱 폴더(apps/web)에서 돌지만 그 폴더도 체크아웃 루트 아래라 루트 기준으로 판별한다
-if (await isPortOpen(port)) {
   const table = processTable();
   const exclude = selfAndAncestors(table);
   const owners = listenPids(port);
@@ -190,16 +197,32 @@ if (await isPortOpen(port)) {
       return cwd === ctx.root || cwd?.startsWith(`${ctx.root}/`);
     });
 
-  if (!ours) fail(`웹 포트 ${port}가 이미 사용 중입니다. 먼저 내리세요: ${portOwner(port) || '사용 중'}`);
+  if (!ours) return false;
 
   const leftovers = new Set();
 
   for (const owner of owners) for (const pid of leftoverTree(table, owner, exclude)) leftovers.add(pid);
-  console.log(`[dev] 이전 실행이 남긴 프로세스 ${leftovers.size}개를 정리합니다 (이 체크아웃의 Next dev 서버).`);
+  console.log(`[dev] 이전 실행이 남긴 프로세스 ${leftovers.size}개를 정리합니다 (이 체크아웃의 ${label}, 포트 ${port}).`);
   await killAll([...leftovers]);
 
-  if (await isPortOpen(port)) fail(`웹 포트 ${port}가 아직 사용 중입니다: ${portOwner(port)}`);
+  return !(await isPortOpen(port));
 }
+
+const nextArgs = process.argv.slice(2).filter((arg) => arg !== '--');
+const ctx = requireContext();
+const port = ctx.ports.web;
+const relayPort = ctx.ports.relay;
+
+// 1. 포트 확인 — 이 체크아웃에서 남은 프로세스면 정리하고, 아니면 멈춘다(릴레이는 경고만 하고 건너뛴다)
+if (!(await clearPort(port, 'Next dev 서버')))
+  fail(`웹 포트 ${port}가 이미 사용 중입니다. 먼저 내리세요: ${portOwner(port) || '사용 중'}`);
+
+const relayEnabled = await clearPort(relayPort, '릴레이');
+
+if (!relayEnabled)
+  console.warn(
+    `[dev] ⚠️  릴레이 포트 ${relayPort}가 이미 사용 중이라 릴레이 없이 띄웁니다(웹은 커서를 Supabase 로 보낸다): ${portOwner(relayPort) || '사용 중'}`,
+  );
 
 // 2. 스택·DB — 서버 프로젝트가 소유한다
 const stack = spawnSync('pnpm', ['db:start'], { cwd: join(ctx.root, SERVER_DIR), stdio: 'inherit' });
@@ -227,6 +250,60 @@ const child = spawn(join(webRoot, 'node_modules/.bin/next'), ['dev', '-p', Strin
   detached: true,
 });
 
+let stopping = false;
+
+/** 프로세스 그룹 전체에 신호를 보낸다. 이미 없으면 무시한다. */
+function signalGroup(pid, signal) {
+  try {
+    process.kill(-pid, signal);
+  } catch {
+    // 그룹이 이미 없다
+  }
+}
+
+function groupAlive(pid) {
+  return alive(-pid);
+}
+
+/** 그룹에 남은 프로세스를 SIGTERM 으로 끝내고, 5초 안에 안 끝나면 SIGKILL 한다. */
+async function endGroup(pid) {
+  if (!groupAlive(pid)) return;
+
+  signalGroup(pid, 'SIGTERM');
+  await waitWhile(() => groupAlive(pid));
+  signalGroup(pid, 'SIGKILL');
+}
+
+// 5. 커서 릴레이 — 서버 프로젝트의 `pnpm dev:relay`(스택 주소·키·웹 origin 은 그 스크립트가 스택에서 읽는다).
+//    Next 와 같은 이유로 별도 프로세스 그룹으로 띄운다(tsx watch 가 띄운 서버까지 그룹 단위로 끈다).
+//    로그는 줄마다 `[relay]`를 붙여 Next 로그와 구분한다. 릴레이가 끝나도 웹은 계속 돈다.
+function startRelay() {
+  const proc = spawn('pnpm', ['--silent', 'dev:relay'], {
+    cwd: join(ctx.root, SERVER_DIR),
+    stdio: ['ignore', 'pipe', 'pipe'],
+    detached: true,
+  });
+
+  createInterface({ input: proc.stdout }).on('line', (line) => console.log(`[relay] ${line}`));
+  createInterface({ input: proc.stderr }).on('line', (line) => console.error(`[relay] ${line}`));
+  proc.on('exit', async (code, signal) => {
+    // tsx 가 띄운 서버 등 그룹에 남은 프로세스를 정리한다
+    await endGroup(proc.pid);
+
+    if (!stopping)
+      console.warn(
+        `[dev] ⚠️  릴레이가 끝났습니다(${signal ?? `code ${code}`}). 웹은 계속 돌고 커서는 Supabase 로 보냅니다. ` +
+          '다시 띄우려면 pnpm dev 를 다시 실행하세요.',
+      );
+  });
+
+  return proc;
+}
+
+const relay = relayEnabled ? startRelay() : null;
+/** 끌 때 신호를 보낼 프로세스 그룹들(Next, 릴레이) */
+const groups = [child.pid, relay?.pid].filter(Boolean);
+
 // 포트가 열리면 주소를 다시 정리해 출력한다(로그에 묻히지 않게)
 const startedAt = Date.now();
 const timer = setInterval(async () => {
@@ -241,37 +318,36 @@ const timer = setInterval(async () => {
 
 timer.unref();
 
+if (relay) {
+  const relayTimer = setInterval(async () => {
+    if (await isPortOpen(relayPort)) {
+      clearInterval(relayTimer);
+      console.log(`[dev] ✅ 릴레이 준비됨 — ws://localhost:${relayPort}/cursor`);
+    } else if (relay.exitCode !== null || relay.signalCode !== null || Date.now() - startedAt > 60_000) {
+      clearInterval(relayTimer);
+    }
+  }, 500);
+
+  relayTimer.unref();
+}
+
 // 키 입력 — 로그에 묻힌 포트 정보를 다시 보거나 종료한다
 const HELP = '[dev] 키: p 포트 다시 보기 · h 도움말 · Ctrl+C 종료';
-let stopping = false;
-
-/** Next 프로세스 그룹 전체에 신호를 보낸다. 이미 없으면 무시한다. */
-function signalGroup(signal) {
-  try {
-    process.kill(-child.pid, signal);
-  } catch {
-    // 그룹이 이미 없다
-  }
-}
-
-function groupAlive() {
-  return alive(-child.pid);
-}
 
 function stop() {
   // 두 번째 Ctrl+C 는 자식이 정리하지 못하고 멈춘 경우다 — 강제로 끝낸다
   if (stopping) {
-    signalGroup('SIGKILL');
+    for (const pid of groups) signalGroup(pid, 'SIGKILL');
 
     return;
   }
 
   stopping = true;
   console.log('\n[dev] 종료 중... (멈추면 Ctrl+C 를 한 번 더 누르면 강제 종료)');
-  signalGroup('SIGINT');
+  for (const pid of groups) signalGroup(pid, 'SIGINT');
   // 신호를 무시하는 프로세스가 있어도 결국 끝나게 한다
-  setTimeout(() => signalGroup('SIGTERM'), 3000).unref();
-  setTimeout(() => signalGroup('SIGKILL'), 8000).unref();
+  setTimeout(() => groups.forEach((pid) => signalGroup(pid, 'SIGTERM')), 3000).unref();
+  setTimeout(() => groups.forEach((pid) => signalGroup(pid, 'SIGKILL')), 8000).unref();
 }
 
 if (process.stdin.isTTY) {
@@ -288,13 +364,10 @@ if (process.stdin.isTTY) {
 // 터미널을 닫으면(SIGHUP) 별도 그룹의 자식에게는 신호가 가지 않으므로 여기서 함께 끈다
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => stop());
 
-// next 가 끝나도 그 아래 프로세스가 남을 수 있다 — 그룹이 빌 때까지 정리한 뒤 나간다
+// next 가 끝나도 그 아래 프로세스가 남을 수 있다 — 그룹이 빌 때까지 정리하고, 릴레이도 함께 내린 뒤 나간다
 child.on('exit', async (code) => {
-  if (groupAlive()) {
-    signalGroup('SIGTERM');
-    await waitWhile(groupAlive);
-    signalGroup('SIGKILL');
-  }
+  stopping = true;
+  await Promise.all(groups.map(endGroup));
 
   if (process.stdin.isTTY) process.stdin.setRawMode(false);
   process.exit(code ?? 0);

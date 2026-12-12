@@ -5,7 +5,8 @@
  *
  * - stackEnv(ctx): Supabase CLI 에 넘기는 `SUPABASE_*` 오버라이드(프로젝트 ID·포트·site_url, 로컬 Google 로그인).
  * - readStackStatus(ctx): 떠 있는 스택의 주소·키(`supabase status -o json`).
- * - appEnv(ctx, status): Next 앱이 그 스택을 보게 하는 `NEXT_PUBLIC_*` 값.
+ * - appEnv(ctx, status): Next 앱이 그 스택과 이 체크아웃의 커서 릴레이를 보게 하는 `NEXT_PUBLIC_*` 값.
+ * - relayEnv(ctx, status): 커서 릴레이 서버(apps/server/src)가 그 스택으로 인증·멤버 확인을 하게 하는 환경변수.
  *
  * 웹의 `.env.local`(`apps/web/.env.local`, 운영 Supabase 를 가리킨다)은 고치지 않는다. Next 는 이미 있는 환경변수를 `.env*` 파일보다 우선하므로,
  * dev.mjs 가 appEnv 를 환경변수로 실어 `next dev`를 띄우는 것만으로 로컬 스택을 본다.
@@ -85,20 +86,40 @@ export function readStackStatus(ctx) {
   }
 }
 
+function publishableKey(status) {
+  const key = status.PUBLISHABLE_KEY ?? status.ANON_KEY;
+
+  if (!key) throw new Error('supabase status 결과에 PUBLISHABLE_KEY 가 없습니다.');
+
+  return key;
+}
+
 /**
  * Next 앱이 이 체크아웃의 로컬 스택을 보게 하는 값.
  * 쿠키 이름을 체크아웃마다 다르게 둔다 — 쿠키는 포트로 격리되지 않아(localhost 전체가 공유) 기본 이름(`sb-127-auth-token`)을 쓰면
  * 메인·worktree 가 서로의 세션을 덮어쓴다(apps/web/src/shared/lib/supabase/cookie-options.ts).
  */
 export function appEnv(ctx, status) {
-  const key = status.PUBLISHABLE_KEY ?? status.ANON_KEY;
-
-  if (!key) throw new Error('supabase status 결과에 PUBLISHABLE_KEY 가 없습니다.');
-
   return {
     NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${ctx.ports.api}`,
-    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: key,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: publishableKey(status),
     NEXT_PUBLIC_SUPABASE_COOKIE_NAME: ctx.isMain ? 'sb-baduk-local-auth-token' : `sb-baduk-wt${ctx.info.slot}-auth-token`,
+    // 커서 릴레이(dev.mjs 가 함께 띄운다). 연결하지 못하면 웹은 Supabase Realtime 으로 커서를 보낸다
+    NEXT_PUBLIC_CURSOR_RELAY_URL: `ws://localhost:${ctx.ports.relay}/cursor`,
+  };
+}
+
+/**
+ * 커서 릴레이 서버가 이 체크아웃의 스택을 보게 하는 환경변수(apps/server/src/config.ts). Origin 은 이 체크아웃의 웹만 허용한다.
+ * 운영 VM 의 값은 apps/server/deploy/cloud-init.yaml 이 정한다.
+ */
+export function relayEnv(ctx, status) {
+  return {
+    HOST: '127.0.0.1',
+    PORT: String(ctx.ports.relay),
+    SUPABASE_URL: `http://127.0.0.1:${ctx.ports.api}`,
+    SUPABASE_PUBLISHABLE_KEY: publishableKey(status),
+    ALLOWED_ORIGINS: `http://localhost:${ctx.ports.web}`,
   };
 }
 

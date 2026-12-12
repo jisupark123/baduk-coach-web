@@ -285,7 +285,7 @@ function enableEnv(mainRoot, wtRoot, branch) {
 
   console.log(
     `\n[worktree] 전용 개발 환경: slot ${info.slot}, 스택 ${info.projectId} (처음 \`pnpm dev\` 때 뜬다)\n` +
-      `           웹 ${ports.web} · Supabase ${ports.api} · DB ${ports.db} · Studio ${ports.studio} · 메일함 ${ports.mail}`,
+      `           웹 ${ports.web} · 릴레이 ${ports.relay} · Supabase ${ports.api} · DB ${ports.db} · Studio ${ports.studio} · 메일함 ${ports.mail}`,
   );
 
   return info;
@@ -451,7 +451,8 @@ function hookRemove() {
 function cmdList() {
   const [main, ...others] = listWorktrees();
   const row = (branch, slot, ports, stack, path) => console.log([branch ?? '', slot, ports, stack, path].join('\t'));
-  const fmt = (p) => `web ${p.web} · supabase ${p.api} · db ${p.db} · studio ${p.studio} · mail ${p.mail}`;
+  const fmt = (p) =>
+    `web ${p.web} · relay ${p.relay} · supabase ${p.api} · db ${p.db} · studio ${p.studio} · mail ${p.mail}`;
 
   row(main.branch, 'slot 0', fmt(portsForSlot(0)), '(메인 스택)', main.path);
 
