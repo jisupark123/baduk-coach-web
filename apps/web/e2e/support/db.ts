@@ -85,9 +85,12 @@ export function memberCount(roomId: string): number {
 }
 
 /**
- * pg_cron 이 1분마다 하는 멤버 정리를 지금 한 번 돌린다. 내보낸 멤버 수를 돌려준다.
+ * pg_cron 이 1분마다 하는 멤버 정리를 지금 한 번 돌린다. 이번 호출로 그 방에서 내보낸 멤버 수를 돌려준다.
  * 같은 트랜잭션에서 그 방의 방장(`owner`) 또는 방장이 아닌 멤버(`others`)의 마지막 활동을 `ageMinutes`분 전으로
  * 먼저 돌린다 — 화면이 열려 있는 멤버여도 두 문장 사이에 신호가 끼어들어 활동 시각을 되돌리지 못한다.
+ *
+ * 정리 함수는 모든 방을 훑으므로 반환값(전체 수)에는 앞선 실행이 남긴 다른 방 멤버가 섞인다.
+ * 그래서 그 방의 만료 기록 중 이번 트랜잭션에서 남긴 행(`expired_at = now()`, 트랜잭션 안에서 같은 값)만 센다.
  */
 export function runMemberExpiry({
   roomId,
@@ -103,6 +106,8 @@ export function runMemberExpiry({
     `update private.room_member_activity a set last_seen_at = now() - interval '${Math.trunc(ageMinutes)} minutes' ` +
     `from public.rooms r where r.id = ${room} and a.room_id = r.id and a.user_id ${who === 'owner' ? '=' : '<>'} r.owner_id`;
 
+  const expired = `select count(*) from private.room_member_expirations where room_id = ${room} and expired_at = now()`;
+
   // psql -c 의 여러 문장은 한 트랜잭션으로 실행된다
-  return Number(sql(`${age}; select private.expire_idle_members()`).split('\n').at(-1));
+  return Number(sql(`${age}; select private.expire_idle_members(); ${expired}`).split('\n').at(-1));
 }
