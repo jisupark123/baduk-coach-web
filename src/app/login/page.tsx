@@ -2,6 +2,8 @@ import { redirect } from 'next/navigation';
 
 import { getMyProfile } from '@/features/auth/api/profile';
 import { GoogleLoginButton } from '@/features/auth/components/GoogleLoginButton';
+import { QaLoginButton } from '@/features/auth/components/QaLoginButton';
+import { isQaLoginEnabled } from '@/features/auth/qa-login';
 import { safeNextPath } from '@/features/auth/safe-next';
 import { Alert, AlertDescription } from '@/shared/components/ui/alert';
 import { getCurrentUser } from '@/shared/lib/supabase/server';
@@ -21,6 +23,12 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
   // 게스트는 "로그인한 상태"지만 여기로 올 이유가 있다 — 정식 계정으로 올라서려는 참이다
   if (user && !isGuest) redirect(safeNext);
+
+  // QA 로그인 라우트(src/app/auth/qa-login/route.ts)와 같은 조건 — 라우트가 열려 있을 때만 버튼을 보인다
+  const qaLoginEnabled = isQaLoginEnabled({
+    QA_LOGIN: process.env.QA_LOGIN,
+    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+  });
 
   return (
     <div className='flex min-h-screen flex-col items-center justify-center bg-background px-4 text-foreground'>
@@ -49,6 +57,13 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         )}
 
         <GoogleLoginButton next={safeNext} />
+
+        {qaLoginEnabled && (
+          <div className='flex flex-col gap-2'>
+            <QaLoginButton next={safeNext} />
+            <p className='text-center text-xs text-muted-foreground'>로컬 개발 환경에서만 보입니다.</p>
+          </div>
+        )}
       </div>
     </div>
   );

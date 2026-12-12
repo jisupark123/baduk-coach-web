@@ -23,6 +23,7 @@ http://localhost:<웹 포트>/auth/qa-login?as=<이름>&next=<경로>
   `handle_new_user` 트리거가 닉네임으로 옮긴다), 있으면 로그인만 합니다. 비밀번호는 고정값입니다(`src/features/auth/qa-login.ts`).
 - 이미 다른 계정(게스트 포함)으로 로그인돼 있어도 그 브라우저의 세션을 QA 계정으로 바꿉니다.
 - 웹 포트는 `pnpm dev`의 주소 표에 `QA 로그인` 줄로 나옵니다(메인 3100, worktree 는 slot 별).
+- 로그인 페이지(`/login`)에도 아래 차단 조건을 만족할 때만 `테스트 계정으로 로그인 (QA)` 버튼이 보입니다. 이 버튼은 `as=owner`로, 로그인 페이지의 `next`를 그대로 넘깁니다.
 
 쓰는 방법:
 
