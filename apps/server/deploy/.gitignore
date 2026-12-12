@@ -1,0 +1,27 @@
+# Terraform 작업 디렉터리(프로바이더 바이너리·모듈 캐시)
+.terraform/
+
+# 상태 파일: 인스턴스 메타데이터(user_data)·IP 등 환경 정보가 그대로 들어 있다
+*.tfstate
+*.tfstate.*
+
+# 실제 변수 파일(OCID·키 등). 예시 파일만 커밋한다
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+
+# plan 결과 파일
+*.tfplan
+tfplan
+
+# 로컬 오버라이드
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# 크래시 로그
+crash.log
+crash.*.log
+
+# .terraform.lock.hcl 은 프로바이더 버전·해시를 고정하므로 커밋한다

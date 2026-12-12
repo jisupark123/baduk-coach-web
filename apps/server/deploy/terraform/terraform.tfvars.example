@@ -1,0 +1,34 @@
+# 이 파일을 terraform.tfvars 로 복사해 값을 채운다. terraform.tfvars 는 커밋하지 않는다(../.gitignore).
+#   cp terraform.tfvars.example terraform.tfvars
+
+# OCI 콘솔 > 프로필 > 테넌시 / Identity > Compartments 에서 확인
+tenancy_ocid     = "ocid1.tenancy.oc1..aaaaaaaaxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+compartment_ocid = "ocid1.compartment.oc1..aaaaaaaaxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+
+# 홈 리전(Always Free 컴퓨트는 홈 리전에서만 만들 수 있다)
+region = "ap-chuncheon-1"
+
+# ~/.oci/config 의 프로파일 이름
+oci_config_profile = "DEFAULT"
+
+# E2.1.Micro 를 만들 수 있는 가용 도메인 번호(1부터). 가용 도메인이 하나뿐인 리전이면 1.
+# 콘솔의 인스턴스 생성 화면에서 셰이프 선택 시 "Always Free-eligible" 표시가 뜨는 가용 도메인을 고른다.
+availability_domain_number = 1
+
+# 기본 사용자 ubuntu 에 등록할 SSH 공개키(cat ~/.ssh/id_ed25519.pub)
+ssh_public_key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx you@laptop"
+
+# SSH 를 허용할 관리자 공인 IP(curl -4 ifconfig.me 등으로 확인)
+admin_cidr = "203.0.113.10/32"
+
+# 릴레이 서버 도메인(A 레코드를 이 인스턴스 IP 로 등록)
+domain = "relay.example.com"
+
+# Supabase 프로젝트 URL 과 publishable 키(웹 앱의 NEXT_PUBLIC_ 값과 같다)
+supabase_url             = "https://xxxxxxxxxxxxxxxxxxxx.supabase.co"
+supabase_publishable_key = "sb_publishable_xxxxxxxxxxxxxxxxxxxxxx"
+
+# WebSocket 연결을 허용할 웹 origin
+allowed_origins = [
+  "https://example.com",
+]

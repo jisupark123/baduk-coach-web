@@ -1,0 +1,227 @@
+#cloud-config
+# ---------------------------------------------------------------------------
+# 이 파일이 인스턴스의 전부다. 여기 없는 건 인스턴스에도 없어야 한다.
+#
+# terraform/compute.tf 가 templatefile 로 아래 값을 채워 user_data 로 넘긴다.
+#   domain                    릴레이 서버 도메인(Caddy SITE_ADDRESS)
+#   supabase_url              SUPABASE_URL
+#   supabase_publishable_key  SUPABASE_PUBLISHABLE_KEY
+#   allowed_origins           ALLOWED_ORIGINS(쉼표 구분)
+#   caddyfile                 caddy/Caddyfile 원본 그대로(사본을 두면 원본과 소리 없이 갈라진다)
+# 템플릿이라 셸의 달러-중괄호 문법은 Terraform 보간으로 해석된다. 셸 변수는 $var 형태로만 쓴다.
+#
+# 최초 부팅에 한 번만 실행된다. 진행 상황·오류는 /var/log/cloud-init-output.log 에 남는다.
+# ---------------------------------------------------------------------------
+package_update: true
+package_upgrade: true
+packages:
+  - ca-certificates
+  - curl
+  - gnupg
+  - debian-keyring
+  - debian-archive-keyring
+  - apt-transport-https
+  - unattended-upgrades
+
+# 스왑 1GB — 메모리 1GB 인스턴스의 OOM 보험. 죽는 대신 느려진다
+swap:
+  filename: /swapfile
+  size: 1G
+  maxsize: 1G
+
+write_files:
+  # ---------------------------------------------------------------------
+  # 디렉토리 구조
+  #   /opt/baduk-relay/bin/         cloud-init 이 소유. 부트스트랩 스크립트
+  #   /opt/baduk-relay/server.mjs   deploy.sh 가 원자적으로 교체하는 실행 파일
+  #   /etc/baduk-relay/             환경 파일 · Caddyfile 원본
+  # ---------------------------------------------------------------------
+
+  # 릴레이 서버 환경변수. systemd 가 root 로 읽은 뒤 relay 사용자로 실행하므로 root 전용 600 으로 둔다
+  - path: /etc/baduk-relay/env
+    owner: root:root
+    permissions: '0600'
+    content: |
+      HOST=127.0.0.1
+      PORT=8080
+      SUPABASE_URL=${supabase_url}
+      SUPABASE_PUBLISHABLE_KEY=${supabase_publishable_key}
+      ALLOWED_ORIGINS=${allowed_origins}
+
+  # Caddyfile 원본. Caddy 패키지 설치 뒤 부트스트랩이 /etc/caddy/Caddyfile 로 복사한다
+  # (패키지 설치 전에 /etc/caddy/Caddyfile 을 만들어 두면 dpkg 설정 파일 충돌이 날 수 있어서)
+  - path: /etc/baduk-relay/Caddyfile
+    owner: root:root
+    permissions: '0644'
+    content: |
+      ${indent(6, chomp(caddyfile))}
+
+  # Caddyfile 의 {$SITE_ADDRESS} 값. 패키지의 caddy.service 에 drop-in 으로 넣는다
+  - path: /etc/systemd/system/caddy.service.d/site-address.conf
+    owner: root:root
+    permissions: '0644'
+    content: |
+      [Service]
+      Environment=SITE_ADDRESS=${domain}
+
+  - path: /etc/systemd/system/baduk-relay.service
+    owner: root:root
+    permissions: '0644'
+    content: |
+      [Unit]
+      Description=baduk-coach 커서 릴레이 서버
+      Wants=network-online.target
+      After=network-online.target
+      # 첫 배포 전(실행 파일 없음)에는 시작을 건너뛴다. 실패가 아니라 건너뜀으로 처리돼 재시작 루프가 생기지 않는다.
+      ConditionPathExists=/opt/baduk-relay/server.mjs
+      # 시작 횟수 제한으로 영영 멈추지 않게 끄고, 대신 아래 지수 백오프로 재시작 간격을 늘린다.
+      StartLimitIntervalSec=0
+
+      [Service]
+      Type=simple
+      User=relay
+      Group=relay
+      WorkingDirectory=/opt/baduk-relay
+      EnvironmentFile=/etc/baduk-relay/env
+      # V8 힙 상한. 아래 MemoryMax 보다 충분히 낮게 둬서 cgroup OOM kill 전에 GC 가 돌게 한다.
+      Environment=NODE_OPTIONS=--max-old-space-size=192
+      ExecStart=/usr/bin/node /opt/baduk-relay/server.mjs
+
+      Restart=always
+      # 1초에서 시작해 최대 60초까지 지수적으로 늘린다(systemd 254+, Ubuntu 24.04 는 255).
+      RestartSec=1s
+      RestartSteps=6
+      RestartMaxDelaySec=60s
+
+      # 메모리 상한(VM 전체 1GB 중 Caddy·OS 몫을 남긴다)
+      MemoryHigh=256M
+      MemoryMax=320M
+      TasksMax=128
+
+      # 샌드박싱. Node(V8 JIT)는 W+X 메모리가 필요하므로 MemoryDenyWriteExecute 는 켜지 않는다.
+      NoNewPrivileges=yes
+      CapabilityBoundingSet=
+      AmbientCapabilities=
+      ProtectSystem=strict
+      ProtectHome=yes
+      PrivateTmp=yes
+      PrivateDevices=yes
+      ProtectKernelTunables=yes
+      ProtectKernelModules=yes
+      ProtectKernelLogs=yes
+      ProtectControlGroups=yes
+      ProtectClock=yes
+      ProtectHostname=yes
+      RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+      RestrictNamespaces=yes
+      RestrictRealtime=yes
+      RestrictSUIDSGID=yes
+      LockPersonality=yes
+      SystemCallArchitectures=native
+      UMask=0077
+
+      [Install]
+      WantedBy=multi-user.target
+
+  - path: /etc/sysctl.d/90-baduk-relay.conf
+    owner: root:root
+    permissions: '0644'
+    content: |
+      # 스왑은 비상용. 평소에는 RAM 을 우선 쓴다
+      vm.swappiness = 10
+
+  # 자동 보안 업데이트(unattended-upgrades). 우분투 기본값(20auto-upgrades)보다 뒤에 읽혀 우선한다.
+  # 커널 업데이트 후 자동 재부팅은 하지 않는다(docs/operations.md "OS 업데이트와 재부팅")
+  - path: /etc/apt/apt.conf.d/52baduk-relay-auto-upgrades
+    owner: root:root
+    permissions: '0644'
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+      APT::Periodic::AutocleanInterval "7";
+
+  - path: /opt/baduk-relay/bin/bootstrap.sh
+    owner: root:root
+    permissions: '0750'
+    content: |
+      #!/usr/bin/env bash
+      # cloud-init runcmd 에서 한 번 실행된다. 다시 실행해도 같은 결과가 되도록 작성했다.
+      set -euo pipefail
+      export DEBIAN_FRONTEND=noninteractive
+      # 첫 부팅에는 unattended-upgrades 가 apt 잠금을 쥐고 있을 수 있다. 실패하지 말고 기다린다
+      APT="apt-get -y -o DPkg::Lock::Timeout=600"
+
+      log() { printf '\n[baduk-relay] %s\n' "$*"; }
+
+      log "방화벽(iptables) 포트 열기"
+      # OCI Ubuntu 이미지는 /etc/iptables/rules.v4 로 22 번 외 인바운드를 REJECT 한다.
+      # UFW 는 OCI 필수 규칙을 지울 수 있어 쓰지 않는다. REJECT 앞에 ACCEPT 를 끼워 넣고 rules.v4 에 저장한다.
+      if ! command -v netfilter-persistent >/dev/null 2>&1; then
+        echo "iptables-persistent iptables-persistent/autosave_v4 boolean false" | debconf-set-selections
+        echo "iptables-persistent iptables-persistent/autosave_v6 boolean false" | debconf-set-selections
+        $APT install iptables-persistent
+      fi
+      open_port() {
+        local proto=$1 port=$2 pos
+        if iptables -C INPUT -p "$proto" -m state --state NEW -m "$proto" --dport "$port" -j ACCEPT 2>/dev/null; then
+          return 0
+        fi
+        pos=$(iptables -L INPUT --line-numbers -n | awk '$2 == "REJECT" { print $1; exit }')
+        if [ -n "$pos" ]; then
+          iptables -I INPUT "$pos" -p "$proto" -m state --state NEW -m "$proto" --dport "$port" -j ACCEPT
+        else
+          iptables -A INPUT -p "$proto" -m state --state NEW -m "$proto" --dport "$port" -j ACCEPT
+        fi
+      }
+      open_port tcp 80
+      open_port tcp 443
+      open_port udp 443
+      # 재부팅 후에도 유지되도록 /etc/iptables/rules.v4 에 저장
+      netfilter-persistent save
+
+      log "sysctl 적용"
+      sysctl --system >/dev/null
+
+      log "Node.js 24 설치(NodeSource)"
+      if ! grep -q '^v24\.' <<< "$(node --version 2>/dev/null || true)"; then
+        curl -fsSL -o /tmp/nodesource_setup.sh https://deb.nodesource.com/setup_24.x
+        bash /tmp/nodesource_setup.sh
+        rm -f /tmp/nodesource_setup.sh
+        $APT install nodejs
+      fi
+      node --version
+
+      log "Caddy 설치(공식 apt 저장소)"
+      if ! command -v caddy >/dev/null 2>&1; then
+        curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | gpg --dearmor --yes -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
+        curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' > /etc/apt/sources.list.d/caddy-stable.list
+        chmod o+r /usr/share/keyrings/caddy-stable-archive-keyring.gpg /etc/apt/sources.list.d/caddy-stable.list
+        $APT update
+        $APT install caddy
+      fi
+      install -o root -g root -m 0644 /etc/baduk-relay/Caddyfile /etc/caddy/Caddyfile
+      SITE_ADDRESS=$(sed -n 's/^Environment=SITE_ADDRESS=//p' /etc/systemd/system/caddy.service.d/site-address.conf) \
+        caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      systemctl daemon-reload
+      systemctl enable caddy
+      systemctl restart caddy
+
+      log "relay 사용자·디렉토리·서비스"
+      if ! id relay >/dev/null 2>&1; then
+        useradd --system --user-group --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin relay
+      fi
+      install -d -o root -g root -m 0755 /opt/baduk-relay
+      chown root:root /etc/baduk-relay /etc/baduk-relay/env
+      chmod 0755 /etc/baduk-relay
+      chmod 0600 /etc/baduk-relay/env
+      systemctl daemon-reload
+      # 실행 파일이 없으면 ConditionPathExists 로 시작이 건너뛰어진다. 첫 배포(deploy.sh)에서 재시작된다
+      systemctl enable baduk-relay.service
+      systemctl start baduk-relay.service || true
+
+      log "부트스트랩 완료"
+
+runcmd:
+  - [bash, /opt/baduk-relay/bin/bootstrap.sh]
+
+final_message: "baduk-relay cloud-init 완료 ($UPTIME 초)"

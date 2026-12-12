@@ -1,0 +1,10 @@
+{$SITE_ADDRESS} {
+	# WebSocket(/cursor) 업그레이드 요청도 reverse_proxy 가 그대로 넘긴다. 별도 설정이 필요 없다.
+	reverse_proxy 127.0.0.1:8080 {
+		# 배포(deploy.sh)로 서버가 재시작되는 1~2초 동안 Caddy 는 연결 거부를 받는다.
+		# 기본 동작은 즉시 502 를 돌려주는 것이다. 대신 업스트림이 살아날 때까지 붙잡아 재시도한다.
+		# 재시도되는 건 연결 자체가 실패한 경우뿐이라 요청이 서버에 도달한 적이 없다.
+		lb_try_duration 10s
+		lb_try_interval 500ms
+	}
+}
