@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  // Node 런타임 프리셋 (서버). Node 가 ESM 으로 바로 실행하거나 tsc 로 내보내는 프로젝트용이다.
+  // 산출물 위치(outDir·rootDir)와 include 는 설정 파일 위치 기준이라 소비 프로젝트가 정한다.
+  "extends": "./base.json",
+  "compilerOptions": {
+    "target": "es2023",
+    "lib": ["es2023"],
+    "module": "nodenext", // package.json 의 type 에 맞춰 ESM/CommonJS 를 고른다
+    "moduleResolution": "nodenext",
+    "resolveJsonModule": true, // .json 파일을 모듈로 import 허용
+    "types": ["node"], // Node 전역만 들인다(DOM 없음)
+    "sourceMap": true
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  // Next.js 웹 프리셋. 경로 별칭(baseUrl·paths)과 include·exclude 는 설정 파일 위치 기준이라 소비 프로젝트가 정한다.
+  "extends": "./base.json",
+  "compilerOptions": {
+    "target": "es2022",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "jsx": "react-jsx", // JSX 코드 생성 방식 (React 17+ 변환 방식 사용)
+    "useDefineForClassFields": true, // 클래스 필드를 Object.defineProperty 방식으로 정의 (ES 표준 준수)
+
+    /* 모듈 설정 (Modules) */
+    "module": "ESNext", // 모듈 코드 생성 방식
+    "moduleResolution": "bundler", // 모듈 해석 전략 (번들러 사용 시 권장)
+    "resolveJsonModule": true, // .json 파일을 모듈로 import 허용
+    "allowImportingTsExtensions": false, // .ts/.tsx 확장자를 import 경로에 명시 금지
+
+    /* 상호 운용성 (Interop) */
+    "allowJs": true, // .js/.jsx 파일도 컴파일 대상에 포함
+
+    /* 빌드 및 출력 (Emit & Build) */
+    "noEmit": true, // 컴파일 결과 파일(.js)을 생성하지 않음 (Next.js가 처리)
+    "incremental": true, // 이전 컴파일 정보를 디스크에 저장하여 재컴파일 속도 향상
+    "plugins": [
+      // Next.js 통합을 위한 플러그인
+      {
+        "name": "next"
+      }
+    ]
+  }
+}

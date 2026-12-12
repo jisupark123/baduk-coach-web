@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  // 엄격 검사 묶음. 웹(next.json)·서버(node.json)가 함께 쓴다.
+  "compilerOptions": {
+    "erasableSyntaxOnly": true, // 런타임에 제거 가능한 문법(enum 등 제외)만 사용하도록 강제 (최적화)
+
+    /* 모듈 설정 (Modules) */
+    "verbatimModuleSyntax": true, // import/export 구문을 명시적으로 유지하거나 제거 (최적화)
+    "moduleDetection": "force", // 모든 파일을 모듈로 감지하여 처리
+    "isolatedModules": true, // 각 파일을 독립적인 모듈로 변환 (Next.js/Babel/SWC 사용 시 필수)
+
+    /* 상호 운용성 (Interop) */
+    "esModuleInterop": true, // CommonJS 모듈을 ES 모듈처럼 import 허용
+    "forceConsistentCasingInFileNames": true, // 파일 이름의 대소문자 일관성 강제
+    "skipLibCheck": true, // 정의 파일(.d.ts)의 타입 검사 건너뛰기 (빌드 속도 향상)
+
+    /* 타입 검사 (Type Checking) */
+    "strict": true, // 모든 엄격한 타입 검사 옵션 활성화
+    "strictNullChecks": true, // null과 undefined를 엄격하게 체크
+    "exactOptionalPropertyTypes": true, // 옵셔널 속성에 undefined 할당 금지
+    "noFallthroughCasesInSwitch": true, // switch 문에서 break 없이 다음 case로 넘어가는 것 방지
+    "noUncheckedSideEffectImports": true // 부작용만 있는 import가 유효한 모듈인지 검사
+  }
+}

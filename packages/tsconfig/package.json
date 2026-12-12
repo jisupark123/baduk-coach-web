@@ -1,0 +1,11 @@
+{
+  "name": "@baduk-coach/tsconfig",
+  "version": "0.0.0",
+  "private": true,
+  "description": "baduk-coach 공통 tsconfig 프리셋",
+  "files": [
+    "base.json",
+    "next.json",
+    "node.json"
+  ]
+}

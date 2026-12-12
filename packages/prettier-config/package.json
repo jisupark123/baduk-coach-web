@@ -1,0 +1,16 @@
+{
+  "name": "@baduk-coach/prettier-config",
+  "version": "0.0.0",
+  "private": true,
+  "description": "baduk-coach 공통 Prettier 설정",
+  "type": "module",
+  "exports": {
+    ".": "./index.js"
+  },
+  "files": [
+    "index.js"
+  ],
+  "peerDependencies": {
+    "prettier": "catalog:"
+  }
+}

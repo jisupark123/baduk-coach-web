@@ -1,0 +1,33 @@
+{
+  "name": "@baduk-coach/eslint-config",
+  "version": "0.0.0",
+  "private": true,
+  "description": "baduk-coach 공통 ESLint flat config (base + 플랫폼별 프리셋)",
+  "type": "module",
+  "exports": {
+    "./base": "./base.js",
+    "./next": "./next.js",
+    "./node": "./node.js"
+  },
+  "files": [
+    "base.js",
+    "next.js",
+    "node.js"
+  ],
+  "dependencies": {
+    "@eslint/js": "^9.39.2",
+    "eslint-config-next": "16.1.6",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-better-tailwindcss": "^4.3.0",
+    "eslint-plugin-import": "^2.32.0",
+    "eslint-plugin-prettier": "^5.5.5",
+    "eslint-plugin-react": "^7.37.5",
+    "globals": "^16.4.0",
+    "typescript-eslint": "^8.56.0"
+  },
+  "peerDependencies": {
+    "eslint": "catalog:",
+    "prettier": "catalog:",
+    "typescript": "catalog:"
+  }
+}
