@@ -109,6 +109,19 @@ const CONTINUOUS_GAP_MS = CURSOR_SAMPLE_MS * 3;
  */
 const OFFSET_DRIFT = 0.01;
 
+/**
+ * 새 패킷의 마지막 샘플이 이미 받은 마지막 샘플보다 이를 때, 이 폭(ms) 이하면 "순서가 뒤바뀌어 늦게 온 패킷"으로 보고
+ * 버리고, 넘으면 "발신 측 시계가 되감겼다(새로고침 등)"로 보고 새로 시작한다.
+ *
+ * 커서 통로가 바뀌는 순간(릴레이 ↔ Supabase, `cursor-failover.ts`)에는 통로마다 지연이 달라 먼저 보낸 패킷이 나중에
+ * 도착한다. 그 차이는 두 통로의 지연 차(수십~수백 ms)라 1초면 넉넉하다. 새로고침은 새 페이지의 `performance.now()` 가
+ * 0 부터 다시 시작하므로 보통 이보다 훨씬 크게 되감긴다.
+ *
+ * 트레이드오프: 새로고침 직후 새 시계가 이전 마지막 샘플보다 이 폭 이내로만 작으면(페이지를 연 지 1초 안에 새로고침한
+ * 경우 등) 새 시계가 이전 마지막 샘플을 따라잡을 때까지 그 커서의 갱신이 무시된다. 최대 이 폭만큼이고 그 뒤로는 정상이다.
+ */
+const CURSOR_REORDER_TOLERANCE_MS = 1000;
+
 /** 수신 버퍼에 남기는 샘플 수 상한 (재생이 끝난 샘플은 그 전에 걷어낸다) */
 const MAX_BUFFERED_SAMPLES = 32;
 
@@ -255,6 +268,10 @@ export function applyCursorSamples(
 
   const observed = now - latest.t;
   const prevLast = prev?.samples.at(-1);
+
+  // 순서가 뒤바뀌어 늦게 온 옛 패킷은 버린다. 반영하면 커서가 지나온 자리로 되돌아간다.
+  // 오프셋 · 지연 · 수신 시각도 건드리지 않는다 — 늦게 온 패킷의 관측값은 이 발신자의 지연을 대표하지 않는다
+  if (prev && prevLast && latest.t < prevLast.t && prevLast.t - latest.t <= CURSOR_REORDER_TOLERANCE_MS) return prev;
 
   // 처음 보는 커서이거나 발신 측 시계가 되감겼으면(새로고침 등) 새로 시작한다
   if (!prev || !prevLast || latest.t < prevLast.t) {

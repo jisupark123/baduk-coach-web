@@ -157,6 +157,16 @@ describe('applyCursorSamples', () => {
     expect(second.offset).toBe(101_000 - 20);
   });
 
+  it('발신 측 시계가 1초보다 적게 되감긴 패킷은 순서가 뒤바뀐 늦은 패킷으로 보고 버린다.', () => {
+    const first = applyCursorSamples(undefined, [sample(0.1, 0.1, 5000), sample(0.2, 0.2, 5016)], 6016)!;
+
+    expect(applyCursorSamples(first, [sample(0.05, 0.05, 4983)], 6100)).toBe(first);
+    // 경계(정확히 1초)까지는 버린다
+    expect(applyCursorSamples(first, [sample(0.05, 0.05, 4016)], 6100)).toBe(first);
+    // 넘으면 새로 시작한다
+    expect(applyCursorSamples(first, [sample(0.05, 0.05, 4015)], 6100)!.samples).toEqual([sample(0.05, 0.05, 4015)]);
+  });
+
   it('이미 받은 시각 이하의 샘플은 다시 넣지 않는다.', () => {
     const first = applyCursorSamples(undefined, [sample(0, 0, 100), sample(0.1, 0.1, 116)], 1116)!;
     const second = applyCursorSamples(first, [sample(0.1, 0.1, 116), sample(0.2, 0.2, 132)], 1132)!;
@@ -323,6 +333,43 @@ describe('applyCursorSamples — 재생 지연 조절', () => {
 
     // 끝까지 재생한다
     expect(prevX).toBeCloseTo((CURSOR_THROTTLE_MS * lateness.length) / 1000);
+  });
+});
+
+describe('applyCursorSamples — 통로 전환으로 순서가 뒤바뀐 패킷', () => {
+  it('먼저 보낸 패킷 A 가 다음 패킷 B 보다 늦게 도착해도 커서는 뒤로 가지 않는다.', () => {
+    const t = CURSOR_THROTTLE_MS;
+    // 0 ~ t 구간 패킷이 정상 도착
+    let state = applyCursorSamples(undefined, [sample(0, 0, 0), sample(0.1, 0, t)], 1000 + t)!;
+    // A(t ~ 2t, 느린 통로)보다 B(2t ~ 3t, 빠른 통로)가 먼저 도착
+    const packetA = [sample(0.15, 0, t + CURSOR_SAMPLE_MS), sample(0.2, 0, 2 * t)];
+    const packetB = [sample(0.25, 0, 2 * t + CURSOR_SAMPLE_MS), sample(0.3, 0, 3 * t)];
+    const arriveB = 1000 + 3 * t;
+    const arriveA = arriveB + 40;
+    let prevX = -Infinity;
+
+    const sweep = (from: number, to: number) => {
+      for (let now = from; now < to; now += 2) {
+        const { x } = cursorPosition(state, now);
+
+        expect(x).toBeGreaterThanOrEqual(prevX - 1e-9);
+        prevX = x;
+      }
+    };
+
+    sweep(1000 + t, arriveB);
+    state = applyCursorSamples(state, packetB, arriveB)!;
+    sweep(arriveB, arriveA);
+
+    const beforeA = state;
+
+    state = applyCursorSamples(state, packetA, arriveA)!;
+
+    expect(state).toBe(beforeA);
+
+    sweep(arriveA, arriveA + 1000);
+
+    expect(prevX).toBeCloseTo(0.3);
   });
 });
 
