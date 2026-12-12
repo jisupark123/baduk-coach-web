@@ -173,3 +173,15 @@ chown .../supabase/snippets: permission denied` 로 스택 전체가 내려간�
   (`CursorOverlay`)이 같은 영역을 쓴다 (`src/app/rooms/[id]/_components/BoardStage.tsx`). 화살표 끝 보정은
   `POINTER_TIP` 하나로 모아 원격 커서의 당김 값과 내 커서의 CSS hotspot 이 같은 값을 쓴다
   (`src/features/rooms/realtime/cursor-icon.ts`). 커서 좌표계에 쓰는 상자를 바꿀 때는 양쪽을 함께 바꾼다.
+
+## 커서 릴레이 서버가 조용히 죽으면 브라우저가 한참 모른다 — WebSocket close 이벤트는 TCP 단절을 기다린다
+
+- **증상**: 릴레이 서버 VM 이 꺼지거나 네트워크에서 떨어져도 브라우저의 WebSocket 은 열린 상태(`OPEN`)로 남고,
+  그동안 릴레이로 보낸 커서가 전부 사라진다. Supabase 로의 자동 전환도 일어나지 않는다.
+- **원인**: 상대가 FIN/RST 없이 사라지면 브라우저는 TCP 재전송 시간 초과(수 분)까지 단절을 모른다.
+  `send()` 는 버퍼에 쌓기만 해서 실패하지 않고, 이때 `close()` 를 불러도 닫는 핸드셰이크가 끝나지 않아
+  `close` 이벤트가 한참 뒤에야 온다.
+- **해결**: ready 상태에서 응용 계층 `ping` 을 5초마다 보내고 5초 안에 `pong` 이 없으면 죽은 연결로 본다(감지까지
+  최대 약 10초). 그 소켓은 `close` 이벤트를 기다리지 않고 핸들러를 떼어 버린 뒤 곧바로 재연결 절차로 넘어간다 —
+  늦게 오는 이벤트가 새 소켓의 상태를 건드리지 않는다 (`src/features/rooms/realtime/cursor-relay.ts`,
+  `src/features/rooms/realtime/CURSOR_TRANSPORT.md`).
