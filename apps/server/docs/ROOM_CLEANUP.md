@@ -23,7 +23,7 @@
 | `private.cleanup_idle_rooms()` + pg_cron(10분마다) | 활동이 10분 넘게 없는 방을 지운다. 한 번에 200개, 잠긴 방은 건너뜀              |
 
 - 하위 데이터(멤버·수순·변화도·초대·요청·멤버 활동·만료 기록)는 `on delete cascade`로 함께 지워진다.
-- 클라이언트는 `RoomActivity`(`src/app/rooms/[id]/_components/`)가 신호를 보낸다. 탭 복귀·네트워크 복구 시 즉시 한 번 더 보낸다.
+- 클라이언트는 `RoomActivity`(`apps/web/src/app/rooms/[id]/_components/`)가 신호를 보낸다. 탭 복귀·네트워크 복구 시 즉시 한 번 더 보낸다.
 - 방이 지워지면 열어 둔 탭과 다시 들어온 사람은 방 not-found 화면("종료된 복기실")을 본다.
 - 실제 삭제는 마지막 신호 후 약 10~20분 사이다. 모바일 백그라운드로 10분 넘게 멈추면 방이 지워질 수 있다(의도된 동작).
 
@@ -61,17 +61,17 @@ SQL 쪽 값은 이미 적용한 마이그레이션을 고치지 않고 새 마�
 
 | 값                 | 위치                                                                                                                                            |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| 유휴 판정 10분     | `private.room_idle_ttl()` + `ROOM_IDLE_TTL_MS`(`src/features/rooms/activity.ts`) — 둘을 함께 바꾼다. `activity.spec.ts`가 대조한다              |
+| 유휴 판정 10분     | `private.room_idle_ttl()` + `ROOM_IDLE_TTL_MS`(`apps/web/src/features/rooms/activity.ts`) — 둘을 함께 바꾼다. `activity.spec.ts`가 대조한다              |
 | 신호 간격 60초     | `ROOM_TOUCH_MS` — 유휴 판정 시간의 1/5 이하여야 한다(spec 이 검사)                                                                              |
 | 정리 주기 10분     | `cron.schedule('cleanup-idle-rooms', …)`                                                                                                        |
-| 멤버 유예 5분      | `private.member_grace()` + `MEMBER_GRACE_MS`(`src/features/rooms/activity.ts`) — 둘을 함께 바꾼다. 유휴 판정 시간보다 짧아야 한다(spec 이 검사) |
+| 멤버 유예 5분      | `private.member_grace()` + `MEMBER_GRACE_MS`(`apps/web/src/features/rooms/activity.ts`) — 둘을 함께 바꾼다. 유휴 판정 시간보다 짧아야 한다(spec 이 검사) |
 | 접속 중 판정 2분   | `private.member_online_window()` — 방장을 넘길 때만 쓴다. 신호 간격의 두 배                                                                     |
 | 멤버 정리 주기 1분 | `cron.schedule('expire-idle-members', …)`                                                                                                       |
 
 ## 테스트
 
 - DB: `pnpm test:db` — `supabase/tests/database/room_idle_cleanup.test.sql`, `room_member_expiry.test.sql`
-- e2e: `e2e/room-cleanup.e2e.ts`, `e2e/member-expiry.e2e.ts` ([QA.md](QA.md) §3 시나리오 6·7)
+- e2e: `apps/web/e2e/room-cleanup.e2e.ts`, `apps/web/e2e/member-expiry.e2e.ts` ([QA.md](../../web/docs/QA.md) §3 시나리오 6·7)
 - 로컬 스택에서도 cron이 돌아서, 10분 넘게 아무도 열어 두지 않은 로컬 방은 지워지고 5분 넘게 열어 두지 않은 멤버는 빠진다.
 
 ## 범위 밖

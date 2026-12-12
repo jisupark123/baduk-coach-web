@@ -105,7 +105,7 @@
   (public.ecr.aws, ghcr.io, docker.io)에 태그가 없다.
 - **해결**: `pnpm db:start` 때 `dropUnavailableRestVersion()` 이 그 버전의 이미지가 로컬에 없고 레지스트리에도 태그가 없다고
   확인되면(네트워크 오류 등은 건드리지 않는다) 파일을 `rest-version.unavailable` 로 치워 CLI 기본 버전으로 띄운다
-  (`scripts/dev/stack.mjs`). `supabase link` 를 다시 하면 파일이 돌아오지만 다음 `db:start` 가 다시 처리한다. `supabase start` 를
+  (`apps/server/scripts/stack.mjs`). `supabase link` 를 다시 하면 파일이 돌아오지만 다음 `db:start` 가 다시 처리한다. `supabase start` 를
   직접 부르다 만나면 그 파일을 치운다.
 
 ## 첫 supabase start 에서 Studio 컨테이너가 mount 오류로 실패한다 — supabase/snippets 폴더가 없다
@@ -114,7 +114,7 @@
 chown .../supabase/snippets: permission denied` 로 스택 전체가 내려간다. 다시 실행하면 성공한다.
 - **원인**: Studio 가 `supabase/snippets` 를 마운트하는데, 폴더가 없으면 Docker 가 만들면서 chown 을 시도하다 실패한다
   (macOS Docker Desktop). 폴더 자체는 만들어지므로 두 번째 실행은 통과한다.
-- **해결**: `start()` 가 `supabase start` 전에 폴더를 미리 만든다 (`scripts/dev/stack.mjs`).
+- **해결**: `start()` 가 `supabase start` 전에 폴더를 미리 만든다 (`apps/server/scripts/stack.mjs`).
 
 ## 로컬에서 메인·worktree 를 동시에 띄우면 서로 로그인이 풀린다 — 세션 쿠키는 포트로 격리되지 않는다
 
@@ -136,7 +136,7 @@ chown .../supabase/snippets: permission denied` 로 스택 전체가 내려간�
   `.temp` 는 gitignored 라 worktree 에는 없고, 없으면 CLI 기본 버전(다른 태그)을 쓴다. 메인과 worktree 가 서로 다른 이미지
   세트(수 GB)를 받게 되어 Docker VM 디스크가 찬다.
 - **해결**: worktree 의 `db:start` 가 메인의 `*-version` 파일을 자기 `supabase/.temp` 로 맞춘다(`syncPinnedVersions()`,
-  `scripts/dev/stack.mjs`). 버전 파일만 옮기므로 worktree 가 운영 프로젝트에 link 되지는 않는다. 이미 받은 다른 버전 이미지는
+  `apps/server/scripts/stack.mjs`). 버전 파일만 옮기므로 worktree 가 운영 프로젝트에 link 되지는 않는다. 이미 받은 다른 버전 이미지는
   `docker image prune -a` 로 정리한다(쓰는 중인 이미지는 지워지지 않는다).
 
 ## 브랜치 이름이 긴 worktree 에서 스택을 찾지 못한다 — Supabase CLI 가 프로젝트 ID 를 40자에서 자른다

@@ -2,18 +2,20 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
-First, run the development server (starts a local Supabase stack too — Docker Desktop must be running):
+This is a pnpm workspace monorepo: the Next.js web app lives in `apps/web`, and the local Supabase stack and DB migrations live in `apps/server` (see [docs/MONOREPO.md](docs/MONOREPO.md)).
+
+First, run the development server from the repository root (starts a local Supabase stack too — Docker Desktop must be running):
 
 ```bash
 pnpm install
 pnpm dev
 ```
 
-Open [http://localhost:3100](http://localhost:3100) with your browser to see the result. To use the production Supabase from `.env.local` instead, run `pnpm dev:remote`.
+Open [http://localhost:3100](http://localhost:3100) with your browser to see the result. To use the production Supabase from `apps/web/.env.local` instead, run `pnpm dev:web`.
 
 See [docs/LOCAL_DEV.md](docs/LOCAL_DEV.md) for ports, login, and worktree setup.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+You can start editing the page by modifying `apps/web/src/app/page.tsx`. The page auto-updates as you edit the file.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 

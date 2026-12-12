@@ -2,12 +2,12 @@
 
 > **묻는 것:** 복기방의 필수 흐름(방 만들기 → 착수·수순 이동 → 초대·승인 → 실시간 동기화)이 **끝까지 이어지는가**.
 
-로컬 스택(`pnpm dev`, [LOCAL_DEV.md](LOCAL_DEV.md))에서 사람·브라우저 자동화 에이전트·Playwright 가 같은 방법으로 로그인하고,
+로컬 스택(레포 루트의 `pnpm dev`, [LOCAL_DEV.md](../../../docs/LOCAL_DEV.md))에서 사람·브라우저 자동화 에이전트·Playwright 가 같은 방법으로 로그인하고,
 필수 흐름은 Playwright 시나리오(`e2e/`)로 다시 돌린다.
 
 ## 1. QA 로그인
 
-로컬 스택은 Google 로그인이 없으면 게스트만 되고, 게스트는 방을 만들 수 없습니다(LOCAL_DEV.md §5). QA 로그인은 Google 없이
+로컬 스택은 Google 로그인이 없으면 게스트만 되고, 게스트는 방을 만들 수 없습니다([LOCAL_DEV.md](../../../docs/LOCAL_DEV.md) §5). QA 로그인은 Google 없이
 **방을 만들 수 있는 정식 회원**으로 로그인합니다.
 
 ```
@@ -37,10 +37,10 @@ http://localhost:<웹 포트>/auth/qa-login?as=<이름>&next=<경로>
 
 둘 다 만족할 때만 열리고, 아니면 404 입니다(`src/app/auth/qa-login/route.ts`).
 
-1. 서버 환경변수 `QA_LOGIN=1` — `pnpm dev`(scripts/dev/dev.mjs)가 로컬 스택용 `next dev`에만 넘깁니다. `pnpm dev:remote`·운영에는 없습니다.
+1. 서버 환경변수 `QA_LOGIN=1` — 레포 루트의 `pnpm dev`(`scripts/dev/dev.mjs`)가 로컬 스택용 `next dev`에만 넘깁니다. `pnpm dev:remote`·운영에는 없습니다.
 2. `NEXT_PUBLIC_SUPABASE_URL` 호스트가 `127.0.0.1`·`localhost` — 1번이 잘못 켜져도 운영 Supabase 에 QA 계정을 만들지 않습니다.
 
-예전에 띄운 서버(QA 로그인을 넣기 전)나 `pnpm dev:remote`에서는 404 가 납니다. `pnpm dev`로 다시 띄웁니다.
+예전에 띄운 서버(QA 로그인을 넣기 전)나 `pnpm dev:remote`에서는 404 가 납니다. 레포 루트에서 `pnpm dev`로 다시 띄웁니다.
 
 ## 2. e2e 실행
 
@@ -52,26 +52,28 @@ pnpm test:e2e --debug                          # 한 단계씩 실행(Inspector)
 ```
 
 - 준비물은 Docker(로컬 스택)와 **설치된 Chrome**입니다(`channel: 'chrome'`). Playwright 브라우저는 내려받지 않습니다.
-- 웹 서버는 `pnpm dev`입니다. 이 체크아웃의 웹 포트에 서버가 떠 있으면 그대로 쓰고, 없으면 Playwright 가 `pnpm dev`를 띄웁니다
-  (스택이 내려가 있으면 띄우는 데 몇 분 걸릴 수 있습니다). 주소는 `scripts/dev/worktree-info.mjs`에서 얻으므로 worktree 에서도 그대로 돕니다.
+- 웹 서버는 레포 루트의 `pnpm dev`입니다. 이 체크아웃의 웹 포트에 서버가 떠 있으면 그대로 쓰고, 없으면 Playwright 가 레포 루트에서 `pnpm dev`를 띄웁니다
+  (스택이 내려가 있으면 띄우는 데 몇 분 걸릴 수 있습니다). 주소는 레포 루트의 `scripts/dev/worktree-info.mjs`에서 얻으므로 worktree 에서도 그대로 돕니다.
 - 결과는 `e2e/.results/`(gitignore)에 남습니다 — `report/`(HTML, `pnpm exec playwright show-report e2e/.results/report`),
   실패한 시나리오의 `artifacts/`(스크린샷·trace, `pnpm exec playwright show-trace <trace.zip>`), `.auth/owner.json`(방장 세션).
-- `pnpm test`(Vitest)·`pnpm check:all`은 시나리오를 돌리지 않습니다.
+- `pnpm test`(Vitest)·`pnpm check`은 시나리오를 돌리지 않습니다.
 
 ### DB 테스트 (pgTAP)
+
+`apps/server`에서 실행합니다.
 
 ```bash
 pnpm test:db                                   # supabase/tests/database/*.test.sql
 ```
 
-- 화면으로 만들기 어려운 경계(시간 경계·권한·cascade·한도)는 SQL 로 직접 판정합니다. 이 체크아웃의 로컬 스택(`pnpm db:start`)에 붙고,
+- 화면으로 만들기 어려운 경계(시간 경계·권한·cascade·한도)는 SQL 로 직접 판정합니다. 이 체크아웃의 로컬 스택(`apps/server`의 `pnpm db:start`)에 붙고,
   파일마다 트랜잭션 안에서 돌고 롤백하므로 개발 DB 에 데이터를 남기지 않습니다.
-- 처음 실행할 때 Supabase CLI 가 `supabase/pg_prove` 이미지를 받습니다. 이 이미지는 이미지 장부(LOCAL_DEV.md §4)에 들어가지 않습니다.
+- 처음 실행할 때 Supabase CLI 가 `supabase/pg_prove` 이미지를 받습니다. 이 이미지는 이미지 장부([LOCAL_DEV.md](../../../docs/LOCAL_DEV.md) §4)에 들어가지 않습니다.
 
 | 파일                                                  | 판정                                                                                                                                                                |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `supabase/tests/database/room_idle_cleanup.test.sql`  | 방치된 방 정리 — 활동 신호 기록(방 생성·멤버·viewer·게스트, throttle, 비멤버 거부), 10분 경계, 활동 행 없는 방, cascade, 한도, 권한, cron 예약                      |
-| `supabase/tests/database/room_member_expiry.test.sql` | 떠난 참가자 정리 — 멤버 활동 기록(입장·신호·throttle·비멤버), 5분 경계, 방장 넘기기(접속 중·editor·입장 순, 넘길 사람 없음), 재입장 요청 자격·승인, 권한, cron 예약 |
+| `apps/server/supabase/tests/database/room_idle_cleanup.test.sql`  | 방치된 방 정리 — 활동 신호 기록(방 생성·멤버·viewer·게스트, throttle, 비멤버 거부), 10분 경계, 활동 행 없는 방, cascade, 한도, 권한, cron 예약                      |
+| `apps/server/supabase/tests/database/room_member_expiry.test.sql` | 떠난 참가자 정리 — 멤버 활동 기록(입장·신호·throttle·비멤버), 5분 경계, 방장 넘기기(접속 중·editor·입장 순, 넘길 사람 없음), 재입장 요청 자격·승인, 권한, cron 예약 |
 
 ## 3. 시나리오
 
@@ -121,8 +123,8 @@ pnpm test:db                                   # supabase/tests/database/*.test.
 
 - **테스트 데이터는 이 체크아웃의 로컬 개발 DB 에 쌓입니다.** 실행마다 새 방이 생깁니다. 방은 아무도 열어 두지 않은 지 10분이 지나면
   pg_cron 이 지웁니다(시나리오 6과 같은 정리). QA 계정(`qa-owner`·`qa-member`)과 게스트 익명 계정은
-  남습니다. 비우려면 `pnpm db:reset`(DB 전체를 비운다 — 개발 중 데이터도 사라진다).
-- **로컬 GoTrue 리밋**(supabase/config.toml `[auth.rate_limit]`): 이메일 로그인·가입은 IP 당 5분에 30회, 익명 가입은 시간당 30회입니다.
+  남습니다. 비우려면 `apps/server`에서 `pnpm db:reset`(DB 전체를 비운다 — 개발 중 데이터도 사라진다).
+- **로컬 GoTrue 리밋**(`apps/server/supabase/config.toml` `[auth.rate_limit]`): 이메일 로그인·가입은 IP 당 5분에 30회, 익명 가입은 시간당 30회입니다.
   그래서 방장은 워커당 한 번만 로그인해 세션을 이어 쓰고, 게스트 UI 는 시나리오 3 에서만 쓰며 나머지 참가자는 QA 계정(`member`)으로
   들입니다. 전체를 연달아 수십 번 돌리면 리밋에 걸릴 수 있습니다 — 잠시 뒤 다시 돌립니다.
 - 워커는 하나입니다. 같은 머신의 다른 작업과 Docker 자원을 나눠 쓰므로 병렬로 돌리지 않습니다.
