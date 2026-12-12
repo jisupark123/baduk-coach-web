@@ -86,13 +86,16 @@ pnpm test:db                                   # supabase/tests/database/*.test.
 | 5   | 보기 전용: 판 클릭이 수순 넘기기가 되고 참가자에게 배지, 그 위에서 놓아보기 가능(그동안 보기 전용 버튼 비활성). 놓아보기: 전원이 분기로 들어가고 끝내면 원본 수순 그대로                                                                                                                             | `e2e/board-mode.e2e.ts`    |
 | 6   | 방치된 방 정리: 방 화면이 활동 신호를 보낸다, 열어 둔 방은 정리되지 않는다, 모두 탭을 닫고 10분이 지나면 정리돼 다시 열면 종료 안내, 열어 둔 탭도 방이 정리되면 종료 안내로 바뀐다. 시간 경과는 DB 에서 활동 시각을 돌려 흉내 낸다(`e2e/support/db.ts`)                                              | `e2e/room-cleanup.e2e.ts`  |
 | 7   | 떠난 참가자 정리: 탭을 닫아도 5분 안에는 멤버로 남아 승인 없이 돌아온다, 5분이 지나면 방에서 빠지고 재입장 요청 → 방장 승인으로 돌아온다, 열어 둔 탭도 내보내지면 재입장 안내로 바뀐다, 방장의 신호가 5분 넘게 끊기면 남은 참가자가 방장이 된다. 시간 경과는 DB 에서 멤버 활동 시각을 돌려 흉내 낸다 | `e2e/member-expiry.e2e.ts` |
+| 8   | 커서 통로: 두 브라우저가 같은 방에서 릴레이에 붙으면 방장의 커서가 **릴레이 소켓**으로 나가 참가자 화면에서 움직인다. 릴레이 프로세스를 죽이면 **Supabase Realtime 소켓**으로 넘어가 계속 보이고, 다시 띄우면(재연결 백오프 뒤) 다시 릴레이로 나간다. 릴레이를 SIGSTOP 으로 멈추면(TCP 는 살아 있다) ping 타임아웃으로 11초 안에 Supabase 로 넘어가고, 되살리면 릴레이로 돌아온다. 전환 · 복구 시간을 로그(`[cursor-relay]`)와 리포트 annotation 에 남긴다(§6) | `e2e/cursor-relay.e2e.ts`  |
 
 미포함(수동 확인):
 
 - SGF 업로드·업로드 승인, 수순 중간 착수(잘라내기 확인창)
 - 방장 위임·추방·제어권 잠금·방 나가기(마지막 사람이 나가면 방 자동 삭제), 내 표시 이름 변경
 - 입장 거부, 정원(5명) 초과
-- 실시간 커서, 참가자 접속 표시(Presence), 오프라인·재연결 배너
+- 커서 통로 중 상대 한 명만 릴레이에 못 붙은 경우(Supabase 로 보내는지), 릴레이 서버의 인증 · 멤버 확인 거절(`4401` · `4403`) — 서버 테스트(`apps/server/test/relay.spec.ts`)와
+  웹 단위 테스트(`cursor-failover.spec.ts` · `cursor-relay.spec.ts`)가 본다
+- 참가자 접속 표시(Presence), 오프라인·재연결 배너
 - 실제 Google 로그인(외부 서비스), 게스트 → 회원 전환
 - 돌·표식이 맞게 그려졌는지(canvas 그림) — 판정은 수순 표시로만 한다(§4)
 - 모바일 세로 레이아웃·터치
@@ -106,13 +109,16 @@ pnpm test:db                                   # supabase/tests/database/*.test.
 | `e2e/support/fixtures.ts` | `test`·`expect`. 기본 `page`는 방장(워커당 한 번 로그인한 세션), `room`(새 방), `newVisitor`(로그인 안 한 새 컨텍스트), `admitMember`(QA 계정을 초대·승인해 들인 참가자) |
 | `e2e/support/room.ts`     | 방 만들기, 초대 링크 복사(클립보드), 승인 대기·승인·입장 확인                                                                                                            |
 | `e2e/support/db.ts`       | 로컬 DB 에 postgres 로 SQL 실행(`docker exec … psql`) — 활동 시각 돌리기·방 정리·멤버 정리 한 번 돌리기·방 존재·멤버 수 확인. 화면으로 만들 수 없는 시간 경과에만 쓴다   |
+| `e2e/support/cursor.ts`   | 커서 통로 판정 — 방장이 보낸 커서 메시지가 어느 소켓(릴레이 `/cursor` · Supabase `/realtime/v1/websocket`)으로 나갔는지 모으고(`watchSentCursors`), 마우스를 움직여 통로가 바뀔 때까지 기다리고(`moveUntilRoute`), 상대 화면 커서 위치 판정(`expectCursorVia`) |
+| `e2e/support/relay.ts`    | `pnpm dev`가 띄운 릴레이 죽이기(SIGKILL) · 멈추기(SIGSTOP/SIGCONT) · 다시 띄우기(dev.mjs 에 SIGUSR2). fixture `relay`가 테스트 뒤 되살린다(§6)            |
 | `e2e/support/board.ts`    | 반상 교차점 클릭(`clickPoint`), 수순 표시 판정(`expectSequence`), 수순 이동 버튼, 모드 배지(`boardModeBadge`)·놓아보기 버튼(`variationToggle`)                           |
 | `e2e/*.e2e.ts`            | 시나리오. 첫 줄 주석에 판정하는 것과 §3 번호를 적는다                                                                                                                    |
 
 설계 기준:
 
 - **선택자**: 역할·이름(`getByRole`·`getByLabel`·`getByText`)으로 잡는다. 이름이 없어 잡을 수 없는 곳만 앱에 `data-testid`를 붙였다 —
-  `board-stage`(반상, `BoardStage.tsx`), `sequence-counter`(수순 "현재 / 전체", `SequenceControls.tsx`). 클래스 이름·DOM 구조에 기대지 않는다.
+  `board-stage`(반상, `BoardStage.tsx`), `sequence-counter`(수순 "현재 / 전체", `SequenceControls.tsx`), `remote-cursor`(다른 참가자의 커서,
+  `CursorOverlay.tsx`). 클래스 이름·DOM 구조에 기대지 않는다.
 - **반상**: canvas 라 교차점마다 요소가 없다. `clickPoint`가 `@dodagames/go` CanvasBoard 와 같은 식(여백 `폭 × 0.7 / 줄 수`)으로
   자리를 계산해 누른다. 시나리오는 9줄 판을 쓴다(칸이 커서 빗나가지 않는다). 돌이 놓였는지는 canvas 를 읽지 않고 수순 표시로 판정한다.
 - **시작 상태**: 시나리오마다 새 방을 만든다. 이전 시나리오가 남긴 상태에 기대지 않는다.
@@ -131,3 +137,30 @@ pnpm test:db                                   # supabase/tests/database/*.test.
 - 초대 링크는 클립보드에서 읽습니다. 시나리오가 방장 컨텍스트에 클립보드 권한을 줍니다.
 - 실패했을 때: ① QA 로그인 404 면 서버가 `pnpm dev`가 띄운 것인지(§1 차단) ② trace 로 어느 단계에서 무엇을 기다리다 멈췄는지 본다
   ③ 문구·이름이 바뀌었으면 시나리오를 고치고, 화면이 기대와 다르면 앱 버그로 본다.
+
+## 6. 커서 릴레이 e2e (`e2e/cursor-relay.e2e.ts`)
+
+커서 통로(웹 `src/features/rooms/realtime/CURSOR_TRANSPORT.md`)가 실제 브라우저 · 실제 릴레이 서버(`apps/server`) · 로컬 Supabase 에서 도는지 본다.
+단위 테스트(가짜 소켓)와 서버 테스트(Node ws 클라이언트)로는 볼 수 없는 것 — 브라우저가 `ws://localhost:<릴레이 포트>`로 붙는지, 두 통로가 실제로
+갈리는지, 릴레이 장애에서 몇 초 만에 넘어가는지 — 를 판정한다.
+
+**어느 소켓으로 나갔나**: 방장 페이지의 `page.on('websocket')` → `framesent`로 보낸 프레임을 모은다. 릴레이는 URL 이 `/cursor`로 끝나고 프레임이
+`{"t":"msg","e":"cursor",...}`, Supabase 는 `/realtime/v1/websocket`이고 broadcast 가 바이너리 프레임(`@supabase/realtime-js`의 user broadcast push,
+헤더 뒤에 이벤트 이름 `cursor`)이다. 이미 열린 소켓은 보이지 않으므로 감시를 붙인 뒤 방 화면을 다시 연다. 웹은 메시지마다 한 통로로만 보내므로
+"그동안 보낸 커서가 모두 X 소켓 + 참가자 화면의 커서가 그 점에 그려짐"이면 X 를 거쳐 전달된 것이다.
+
+**릴레이 제어**(`e2e/support/relay.ts`): `pnpm dev`가 띄운 릴레이(별도 프로세스 그룹 `pnpm dev:relay` → `relay-dev.mjs` → tsx watch → 서버)를
+릴레이 포트의 LISTEN 프로세스에서 부모를 따라 올라가 찾는다.
+
+| 동작        | 방법                                                                                                                         |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| 죽이기      | 릴레이 프로세스 그룹에 SIGKILL — 서버가 갑자기 죽은 상황. 브라우저는 소켓이 바로 끊긴다                                        |
+| 멈추기      | 서버 프로세스에 SIGSTOP — 프로세스는 멈췄는데 TCP 는 살아 있는 상황. 브라우저는 응용 계층 ping(5초) · pong 대기(5초)로만 안다 |
+| 되살리기    | 멈춘 서버에 SIGCONT                                                                                                           |
+| 다시 띄우기 | `pnpm dev`(dev.mjs)에 SIGUSR2 — dev.mjs 가 릴레이를 새로 띄우고 계속 관리한다(터미널의 `r` 키와 같다, [LOCAL_DEV.md](../../../docs/LOCAL_DEV.md) §1) |
+
+- fixture `relay`가 테스트 뒤(실패해도) 멈춘 서버를 되살리고, 릴레이가 응답하지 않으면 다시 띄워 `/healthz` 200 까지 기다린다. 다시 띄운 릴레이도
+  dev.mjs 가 관리하므로 `pnpm dev`를 끝내면 함께 내려가 고아로 남지 않는다. 다른 시나리오는 릴레이가 살아 있는 상태에서 시작한다.
+- 릴레이가 `pnpm dev`가 띄운 것이 아니면(직접 띄운 `pnpm dev:relay`, 다른 프로세스가 포트를 잡음) 시나리오가 그 이유와 함께 바로 실패한다.
+- 재연결 백오프(1초부터 두 배, 최대 30초) 때문에 다시 띄운 뒤 릴레이로 돌아오기까지 수 초~수십 초 걸린다. 시나리오 시간 제한은 150초다.
+- 측정값은 `[cursor-relay] <구간>: <ms>` 줄로 출력되고 HTML 리포트의 annotation 에도 남는다.

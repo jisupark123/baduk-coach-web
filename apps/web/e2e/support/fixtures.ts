@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
 import { OWNER, qaLogin } from './auth';
+import { RelayControl } from './relay';
 import { approveFirstJoinRequest, copyInviteUrl, createRoom, expectInRoom, expectJoinWaiting, type Room } from './room';
 
 /** 방장 세션(쿠키) 파일. 실행 결과물과 함께 gitignore 된다. Playwright 는 이 레포("type" 없음)의 TS 를 CommonJS 로 돌려 `import.meta`를 못 쓴다 */
@@ -28,6 +29,8 @@ interface TestFixtures {
   newVisitor: () => Promise<Page>;
   /** QA 계정(`as=<name>`)을 초대 링크로 들여보내 방장이 승인한 참가자 페이지 */
   admitMember: (name?: string) => Promise<Page>;
+  /** 이 체크아웃의 `pnpm dev`가 띄운 커서 릴레이를 죽이거나 멈춘다. 테스트가 끝나면(실패해도) 릴레이를 다시 살려 둔다 */
+  relay: RelayControl;
 }
 
 export const test = base.extend<TestFixtures, WorkerFixtures>({
@@ -82,6 +85,17 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
 
       return member;
     });
+  },
+
+  // 다른 테스트가 받는 피해가 없게 테스트 뒤에는 무엇을 했든 릴레이를 응답하는 상태로 되돌린다
+  relay: async ({}, use) => {
+    const control = await RelayControl.attach();
+
+    try {
+      await use(control);
+    } finally {
+      await control.restore();
+    }
   },
 });
 

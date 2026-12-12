@@ -32,6 +32,8 @@ export function CursorOverlay({ members }: { members: RoomMemberWithProfile[] })
           <div
             key={userId}
             ref={(el) => register(userId, el)}
+            // e2e 가 다른 참가자의 커서 위치를 읽는 손잡이 — e2e/cursor-relay.e2e.ts
+            data-testid='remote-cursor'
             className='absolute top-0 left-0 z-50 will-change-transform'
           >
             {/* 화살표 끝을 좌표에 맞춘다. 내 커서의 hotspot 과 같은 값이어야 상대 화면에서 어긋나 보이지 않는다 */}
