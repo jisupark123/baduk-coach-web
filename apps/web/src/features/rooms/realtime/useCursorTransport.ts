@@ -1,19 +1,22 @@
 'use client';
 
-import { useEffect, useMemo, useRef } from 'react';
+import { useContext, useEffect, useRef } from 'react';
 
-import { createSupabaseCursorTransport, type CursorTransport } from '@/features/rooms/realtime/cursor-transport';
-import { useRoomChannel } from '@/features/rooms/realtime/RoomChannelProvider';
+import type { CursorTransport } from '@/features/rooms/realtime/cursor-transport';
+import { CursorTransportContext } from '@/features/rooms/realtime/CursorTransportProvider';
 
 /**
  * 지금 쓰는 커서 통로. 아직 연결되지 않았으면 null.
  *
- * 통로 구현체를 고르는 곳은 **여기 한 곳**이다. 다른 통로로 옮길 때는 이 훅이 돌려주는 구현체만 바꾼다.
+ * 통로 구현체를 고르고 만드는 곳은 `CursorTransportProvider` **한 곳**이다. 이 훅은 그것을 읽기만 한다 —
+ * 송신 훅 · 수신 훅이 각자 통로를 만들면 릴레이 소켓이 겹친다.
  */
 export function useCursorTransport(): CursorTransport | null {
-  const { channel } = useRoomChannel();
+  const value = useContext(CursorTransportContext);
 
-  return useMemo(() => (channel ? createSupabaseCursorTransport(channel) : null), [channel]);
+  if (!value) throw new Error('useCursorTransport 는 CursorTransportProvider 안에서만 쓸 수 있습니다.');
+
+  return value.transport;
 }
 
 /**

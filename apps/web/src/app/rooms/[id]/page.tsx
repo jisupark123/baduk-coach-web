@@ -20,6 +20,7 @@ import {
 } from '@/features/rooms/api/queries';
 import { BoardDisplayProvider } from '@/features/rooms/board/BoardDisplayProvider';
 import { BoardProvider } from '@/features/rooms/board/BoardProvider';
+import { CursorTransportProvider } from '@/features/rooms/realtime/CursorTransportProvider';
 import { RoomChannelProvider } from '@/features/rooms/realtime/RoomChannelProvider';
 import { RoomStateProvider } from '@/features/rooms/realtime/RoomStateProvider';
 import { SgfUploadProvider } from '@/features/rooms/upload/SgfUploadProvider';
@@ -65,36 +66,39 @@ export default async function RoomPage({ params }: RoomPageProps) {
   return (
     // 방 채널은 여기 한 번만 열린다 — 커서 · 참가자 Presence · 수순 동기화가 모두 이 채널을 탄다
     <RoomChannelProvider roomId={room.id} meId={meId}>
-      <RoomStateProvider room={room} myRole={myRole}>
-        <BoardProvider boardSize={room.board_size} initialOps={ops}>
-          {/* 변화도는 원본 수순 위에 얹히므로 BoardProvider 안이어야 한다 */}
-          <VariationProvider members={members}>
-            <SgfUploadProvider boardSize={room.board_size} hasExistingGame={ops.length > 0 || Boolean(room.sgf_meta)}>
-              {/* 반상 표시 설정(수순 표시 등)은 유저별로 저장된 내 화면 전용 옵션이다 — 반상과 설정 모달이 함께 읽는다 */}
-              <BoardDisplayProvider initial={boardPreferences}>
-                <RoomShell
-                  board={<BoardStage members={members} />}
-                  hint={<BoardHint />}
-                  sidebar={<RoomSidebar members={members} inviteToken={inviteToken} joinRequests={joinRequests} />}
-                />
-              </BoardDisplayProvider>
+      {/* 커서 통로(릴레이 소켓 포함)도 방 화면에 하나만 만든다 */}
+      <CursorTransportProvider>
+        <RoomStateProvider room={room} myRole={myRole}>
+          <BoardProvider boardSize={room.board_size} initialOps={ops}>
+            {/* 변화도는 원본 수순 위에 얹히므로 BoardProvider 안이어야 한다 */}
+            <VariationProvider members={members}>
+              <SgfUploadProvider boardSize={room.board_size} hasExistingGame={ops.length > 0 || Boolean(room.sgf_meta)}>
+                {/* 반상 표시 설정(수순 표시 등)은 유저별로 저장된 내 화면 전용 옵션이다 — 반상과 설정 모달이 함께 읽는다 */}
+                <BoardDisplayProvider initial={boardPreferences}>
+                  <RoomShell
+                    board={<BoardStage members={members} />}
+                    hint={<BoardHint />}
+                    sidebar={<RoomSidebar members={members} inviteToken={inviteToken} joinRequests={joinRequests} />}
+                  />
+                </BoardDisplayProvider>
 
-              <ConnectionBanner />
-              <OwnerChangeNotice members={members} />
-              <RoomActivity />
-              <TruncateDialog />
-              {pending && (
-                <UploadApprovalDialog
-                  roomId={room.id}
-                  boardSize={room.board_size}
-                  pending={pending}
-                  hasExistingGame={ops.length > 0}
-                />
-              )}
-            </SgfUploadProvider>
-          </VariationProvider>
-        </BoardProvider>
-      </RoomStateProvider>
+                <ConnectionBanner />
+                <OwnerChangeNotice members={members} />
+                <RoomActivity />
+                <TruncateDialog />
+                {pending && (
+                  <UploadApprovalDialog
+                    roomId={room.id}
+                    boardSize={room.board_size}
+                    pending={pending}
+                    hasExistingGame={ops.length > 0}
+                  />
+                )}
+              </SgfUploadProvider>
+            </VariationProvider>
+          </BoardProvider>
+        </RoomStateProvider>
+      </CursorTransportProvider>
     </RoomChannelProvider>
   );
 }

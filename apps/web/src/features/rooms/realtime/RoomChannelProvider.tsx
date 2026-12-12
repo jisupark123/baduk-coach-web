@@ -18,6 +18,8 @@ import { roomTopic } from '@/features/rooms/types';
 import { getSupabase } from '@/shared/lib/supabase/client';
 
 type RoomChannelValue = {
+  /** 이 채널의 방 */
+  roomId: string;
   /** 구독이 성립되기 전에는 null */
   channel: RealtimeChannel | null;
   /** Presence 로 확인된 현재 접속자 user_id 집합 */
@@ -230,8 +232,8 @@ export function RoomChannelProvider({ roomId, meId, children }: { roomId: string
   const connection = resolveConnection({ online, channelStatus, everConnected });
 
   const value = useMemo(
-    () => ({ channel, onlineIds, meId, resyncToken, connection, reconnect }),
-    [channel, onlineIds, meId, resyncToken, connection, reconnect],
+    () => ({ roomId, channel, onlineIds, meId, resyncToken, connection, reconnect }),
+    [roomId, channel, onlineIds, meId, resyncToken, connection, reconnect],
   );
 
   return <RoomChannelContext.Provider value={value}>{children}</RoomChannelContext.Provider>;

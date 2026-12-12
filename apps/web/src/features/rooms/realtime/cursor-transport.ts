@@ -4,7 +4,8 @@ import { bindBroadcast } from '@/features/rooms/realtime/useRoomBroadcast';
 
 /**
  * 커서 메시지를 실어 나르는 통로. 커서 훅은 이 모양만 보고, 실제 통로(Supabase Realtime · 자체 서버 등)는
- * 구현체가 정한다 — 통로를 바꿀 때는 구현체를 하나 더 만들고 `useCursorTransport` 에서 갈아 끼운다.
+ * 구현체가 정한다 — 통로를 바꿀 때는 구현체를 하나 더 만들고 `CursorTransportProvider` 에서 갈아 끼운다.
+ * 지금은 릴레이(`cursor-relay.ts`)를 우선하고 Supabase 로 자동 전환한다(`cursor-failover.ts`, `CURSOR_TRANSPORT.md`).
  *
  * 약속은 "보내고 잊는다"뿐이다. 커서는 유실을 허용하는 레이어라 도착 · 순서 · 재전송을 보장하지 않는다.
  * 보장을 얹으면 그걸 못 지키는 통로로는 옮길 수 없게 된다.
