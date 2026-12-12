@@ -38,8 +38,9 @@ const eslintConfig = defineConfig([
   },
 
   // 3. 무시할 파일 설정
+  // e2e/.results: Playwright 실행 결과(gitignore). HTML 리포트가 trace 뷰어 번들(JS)을 담고 있어 검사하면 lint 가 한참 멈춘다
   {
-    ignores: ['.next/**', 'out/**', 'build/**', 'next-env.d.ts', 'dist', 'node_modules'],
+    ignores: ['.next/**', 'out/**', 'build/**', 'next-env.d.ts', 'dist', 'node_modules', 'e2e/.results/**'],
   },
 ]);
 
