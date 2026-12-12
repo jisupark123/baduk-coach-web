@@ -1,9 +1,9 @@
 import { defineConfig } from '@playwright/test';
 
-import { requireContext } from './scripts/dev/worktree-info.mjs';
+import { requireContext } from '../../scripts/dev/worktree-info.mjs';
 
-/** 이 체크아웃(메인·worktree)의 웹 포트 — 하드코딩하지 않아 worktree 에서도 그대로 돈다(docs/LOCAL_DEV.md §3) */
-const { ports } = requireContext();
+/** 이 체크아웃(메인·worktree)의 웹 포트 — 하드코딩하지 않아 worktree 에서도 그대로 돈다(레포 루트의 docs/LOCAL_DEV.md §3) */
+const { ports, root } = requireContext();
 
 // requireContext 가 전용 개발 환경이 없는 worktree 에서는 먼저 끝낸다 — 여기서는 타입만 좁힌다
 if (!ports) throw new Error('이 체크아웃의 포트를 알 수 없습니다.');
@@ -16,7 +16,7 @@ const baseURL = `http://localhost:${ports.web}`;
  * - 파일 이름은 `*.e2e.ts`다. `*.spec.ts`는 Vitest 가 가져간다.
  * - 워커는 하나다: 같은 머신에서 Docker 스택을 함께 쓰고, 로컬 GoTrue 의 로그인·익명 가입 리밋을 나눠 쓴다(docs/QA.md §5).
  * - 브라우저는 설치된 Chrome 을 쓴다 — Playwright 브라우저를 따로 내려받지 않는다.
- * - 서버는 `pnpm dev`다. 이미 떠 있으면 그대로 쓴다 — QA 로그인(`QA_LOGIN=1`)은 `pnpm dev`가 띄운 서버에만 열린다.
+ * - 서버는 저장소 루트의 `pnpm dev`다. 이미 떠 있으면 그대로 쓴다 — QA 로그인(`QA_LOGIN=1`)은 `pnpm dev`가 띄운 서버에만 열린다.
  */
 export default defineConfig({
   testDir: './e2e',
@@ -31,6 +31,8 @@ export default defineConfig({
   reporter: [['list'], ['html', { outputFolder: './e2e/.results/report', open: 'never' }]],
   webServer: {
     command: 'pnpm dev',
+    // `pnpm dev`(로컬 스택 + Next)는 저장소 루트의 스크립트다 — 웹 패키지에는 없다
+    cwd: root,
     url: baseURL,
     reuseExistingServer: true,
     // 끝낼 때 SIGTERM 을 보내 dev.mjs 가 스스로 정리하게 한다. 기본값(SIGKILL)이면 dev.mjs 가 별도 프로세스 그룹으로 띄운

@@ -1,1 +1,16 @@
-concurrently -g --kill-others-on-fail --prefix '[{name}]' --names 'LINT,TYPE,TEST' --prefix-colors 'blue,green,magenta' "pnpm lint-staged" "pnpm typecheck" "pnpm test"
+echo "pre-commit check started..."
+
+# git worktree 에서는 git 이 훅에 GIT_DIR 만 넘기고 GIT_WORK_TREE 는 넘기지 않는다(메인 레포는 둘 다 넘기지 않는다).
+# 그 상태로 하위 폴더(apps/*)에서 git 을 부르면 그 폴더를 작업 트리 최상위로 착각해 루트 .gitignore 를 읽지 않는다.
+# 훅은 작업 트리 최상위에서 실행되므로 현재 위치를 작업 트리로 알려 준다.
+if [ -n "$GIT_DIR" ] && [ -z "$GIT_WORK_TREE" ]; then
+  export GIT_WORK_TREE="$PWD"
+fi
+
+# 1. 스테이징된 파일만 lint 한다. 루트에서 한 번 부르면 lint-staged 가 파일마다 가장 가까운 설정(apps/*·레포 루트의 package.json)을 쓴다.
+pnpm lint-staged
+
+# 2. 바뀐 워크스페이스와 그것에 의존하는 워크스페이스의 typecheck·test 를 돌린다(check:commit — lint 는 1이 했다).
+#    어느 프로젝트를 검사할지는 pnpm 의 의존 그래프가 정한다 — 설정 패키지(packages/*)를 고치면 그것을 쓰는 프로젝트가 모두 골라진다.
+#    `[HEAD]`는 HEAD 와 다른 파일(스테이징하지 않은 변경 포함)로 고른다.
+pnpm --filter "...[HEAD]" --workspace-concurrency=1 --if-present run check:commit

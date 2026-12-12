@@ -1,3 +1,5 @@
+# 레포 전체에 공통인 항목만 둔다. 프로젝트 고유 항목은 apps/<프로젝트>/.gitignore 가 다룬다.
+
 # 끝에 `/`를 붙이지 않는다 — `temp/`는 디렉터리만 잡아서, worktree 가 메인의 temp 를 가리키는 symlink(scripts/dev/worktree.mjs)를 놓친다.
 temp
 
@@ -5,7 +7,7 @@ temp
 .worktree.json
 
 # dependencies
-/node_modules
+node_modules
 /.pnp
 .pnp.*
 .yarn/*
@@ -15,20 +17,10 @@ temp
 !.yarn/versions
 
 # testing
-/coverage
-# Playwright 결과물(리포트·실패 trace·방장 세션 파일, playwright.config.ts)
-/e2e/.results
+coverage
 
-# next.js
-/.next/
-/out/
-
-# production
-/build
-
-# misc
-.DS_Store
-*.pem
+# typescript
+*.tsbuildinfo
 
 # debug
 npm-debug.log*
@@ -36,12 +28,10 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
+# misc
+.DS_Store
+*.pem
+
 # env files (can opt-in for committing if needed)
+# 레포 루트의 `.envrc`(direnv — Supabase CLI 토큰, worktree 전용 오버라이드)도 여기에 걸린다
 .env*
-
-# vercel
-.vercel
-
-# typescript
-*.tsbuildinfo
-next-env.d.ts

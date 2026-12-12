@@ -9,6 +9,8 @@
   "eslint.codeAction.showDocumentation": {
     "enable": true
   },
+  // 모노레포: 각 apps/* 의 eslint.config 를 그 프로젝트 기준으로 찾게 한다
+  "eslint.workingDirectories": [{ "mode": "auto" }],
 
   // 절대 경로로 자동완성 추천
   "typescript.preferences.importModuleSpecifier": "non-relative",

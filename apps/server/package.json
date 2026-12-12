@@ -1,0 +1,39 @@
+{
+  "name": "baduk-coach-server",
+  "version": "0.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=24.19.0 <25"
+  },
+  "scripts": {
+    "db:start": "node scripts/stack.mjs start",
+    "db:stop": "node scripts/stack.mjs stop",
+    "db:reset": "node scripts/stack.mjs reset",
+    "db:status": "node scripts/stack.mjs status",
+    "db:destroy": "node scripts/stack.mjs destroy",
+    "db:migrate": "node scripts/stack.mjs migrate",
+    "db:migrate:prod": "node scripts/migrate-prod.mjs",
+    "db:images": "node scripts/stack.mjs images",
+    "db:images:pull": "node scripts/stack.mjs images-pull",
+    "db:images:rm": "node scripts/stack.mjs images-rm",
+    "supabase": "node scripts/stack.mjs cli",
+    "test:db": "node scripts/stack.mjs cli test db",
+    "lint": "eslint . --fix",
+    "lint:ci": "eslint .",
+    "test": "node --test 'scripts/*.spec.mjs'",
+    "check": "concurrently -g --kill-others-on-fail --prefix '[{name}]' --names 'LINT,TEST' --prefix-colors 'blue,magenta' \"pnpm lint\" \"pnpm test\"",
+    "check:ci": "concurrently -g --prefix '[{name}]' --names 'LINT,TEST' --prefix-colors 'blue,magenta' \"pnpm lint:ci\" \"pnpm test\"",
+    "check:commit": "pnpm test"
+  },
+  "lint-staged": {
+    "*.{js,mjs,ts}": "eslint --fix"
+  },
+  "devDependencies": {
+    "@baduk-coach/eslint-config": "workspace:*",
+    "@baduk-coach/prettier-config": "workspace:*",
+    "concurrently": "catalog:",
+    "eslint": "catalog:",
+    "prettier": "catalog:",
+    "supabase": "^2.115.0"
+  }
+}

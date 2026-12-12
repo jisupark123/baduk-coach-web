@@ -1,3 +1,18 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+
+# package.json 의 engines 를 권고가 아니라 강제로 만든다. 이게 없으면 engines 는 경고만 내고 통과해
+# 로컬·배포 환경의 Node 버전이 소리 없이 갈라진다(.nvmrc 와 같은 버전).
+engineStrict: true
+
+# 둘 이상의 패키지가 쓰는 외부 의존성의 버전은 여기 한 곳에서 정하고, 각 package.json 은 `catalog:` 로 적는다(docs/MONOREPO.md §5).
+catalog:
+  concurrently: ^9.2.1
+  eslint: ^9
+  prettier: ^3.8.1
+  typescript: ^5
+
 ignoredBuiltDependencies:
   - sharp
   - unrs-resolver

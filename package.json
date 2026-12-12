@@ -1,0 +1,34 @@
+{
+  "name": "baduk-coach",
+  "private": true,
+  "engines": {
+    "node": ">=24.19.0 <25"
+  },
+  "scripts": {
+    "prepare": "husky",
+    "dev": "node scripts/dev/dev.mjs",
+    "dev:web": "pnpm --filter baduk-coach-web dev:remote",
+    "dev:server": "pnpm --filter baduk-coach-server db:start",
+    "dev:local-env": "node scripts/dev/local-env.mjs",
+    "wt": "node scripts/dev/worktree.mjs",
+    "lint": "eslint . --fix",
+    "lint:ci": "eslint .",
+    "test:scripts": "node --test 'scripts/dev/*.spec.mjs'",
+    "check": "pnpm lint && pnpm test:scripts && pnpm -r --workspace-concurrency=1 --if-present run check",
+    "check:commit": "pnpm test:scripts"
+  },
+  "lint-staged": {
+    "*.{js,mjs}": "eslint --fix"
+  },
+  "devDependencies": {
+    "@baduk-coach/eslint-config": "workspace:*",
+    "@baduk-coach/prettier-config": "workspace:*",
+    "@commitlint/cli": "^20.5.2",
+    "@commitlint/config-conventional": "^20.5.0",
+    "eslint": "catalog:",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.2.7",
+    "prettier": "catalog:"
+  },
+  "packageManager": "pnpm@10.30.0+sha512.2b5753de015d480eeb88f5b5b61e0051f05b4301808a82ec8b840c9d2adf7748eb352c83f5c1593ca703ff1017295bc3fdd3119abb9686efc96b9fcb18200937"
+}
