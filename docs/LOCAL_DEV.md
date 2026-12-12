@@ -42,6 +42,7 @@ pnpm dev
 | 키       | 동작                                                         |
 | -------- | ------------------------------------------------------------ |
 | `p`      | 주소 표 다시 출력(로그에 밀려 올라갔을 때)                    |
+| `r`      | 릴레이 다시 띄우기(떠 있으면 내린 뒤 띄운다)                  |
 | `h`      | 도움말                                                       |
 | `Ctrl+C` | 종료. 멈추면 한 번 더 누르면 강제 종료                       |
 
@@ -49,6 +50,8 @@ pnpm dev
   `apps/server`에서 `pnpm db:stop`.
 - 릴레이가 죽어도 웹은 계속 돕니다. 웹은 릴레이에 붙지 못하면 커서를 Supabase Realtime 으로 보냅니다. 릴레이는 소스(`apps/server/src`)가
   바뀌면 다시 시작합니다(tsx watch). Next 가 끝나면 릴레이도 함께 내려갑니다.
+- 릴레이가 끝났으면 `r` 키로 다시 띄웁니다. 터미널이 없을 때는 `pnpm dev` 프로세스(`scripts/dev/dev.mjs`)에 `SIGUSR2`를 보내도 같습니다
+  (릴레이 장애 e2e 가 이것으로 복구한다 — [apps/web/docs/QA.md](../apps/web/docs/QA.md)). 다시 띄운 릴레이도 `pnpm dev`가 관리하므로 끌 때 함께 내려갑니다.
 - `pnpm dev -- <인자>`: `--` 뒤는 `next dev`에 그대로 넘깁니다(예: `pnpm dev -- --turbo`).
 - `pnpm dev:web`(= `apps/web`의 `pnpm dev:remote`): 스택 없이 `next dev -p 3100`만 띄웁니다. `apps/web/.env.local`에 있는 운영 Supabase 를
   봅니다. 메인의 `pnpm dev`와 같은 3100 포트를 쓰므로 동시에 띄울 수 없습니다.

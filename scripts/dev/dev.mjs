@@ -21,8 +21,9 @@
  *      릴레이가 죽어도 웹은 계속 돈다 — 웹은 릴레이에 붙지 못하면 Supabase Realtime 으로 커서를 보낸다.
  *   5. 포트가 열리면 주소를 다시 정리해 출력한다.
  *
- * 실행 중 키 입력: `p` 포트 정보 다시 출력, `h` 도움말, `Ctrl+C` 종료. 로그가 쌓여 포트 표가 밀려 올라가도 다시 볼 수 있다.
+ * 실행 중 키 입력: `p` 포트 정보 다시 출력, `r` 릴레이 다시 띄우기, `h` 도움말, `Ctrl+C` 종료. 로그가 쌓여 포트 표가 밀려 올라가도 다시 볼 수 있다.
  * 터미널(TTY)일 때만 받는다 — stdin 을 raw 모드로 두므로 Ctrl+C 도 여기서 받아 자식에게 전달한다.
+ * 릴레이 다시 띄우기는 `SIGUSR2` 신호로도 한다(터미널이 없는 실행 — e2e 가 릴레이 장애를 흉내 낸 뒤 복구할 때, apps/web/e2e/support/relay.ts).
  *
  * 종료: Next·릴레이를 각각 별도 프로세스 그룹으로 띄우고, 끌 때 **그룹 전체**에 신호를 보낸다(next 가 띄운 워커·tsx 가 띄운 서버가
  * 고아로 남아 포트를 잡지 않게). Next 가 끝나면 릴레이도 함께 내리고 끝난다.
@@ -173,7 +174,7 @@ function summary(ctx) {
   return [
     `──────── baduk-coach 개발 환경 · ${title} ────────`,
     ...rows.map(([label, value]) => `  ${label}${' '.repeat(width + 2 - displayWidth(label))}${value}`),
-    `  키: p 포트 다시 보기 · h 도움말 · Ctrl+C 종료`,
+    `  키: p 포트 다시 보기 · r 릴레이 다시 띄우기 · h 도움말 · Ctrl+C 종료`,
     '──────────────────────────────────────────────────',
   ].join('\n');
 }
@@ -290,19 +291,74 @@ function startRelay() {
     // tsx 가 띄운 서버 등 그룹에 남은 프로세스를 정리한다
     await endGroup(proc.pid);
 
-    if (!stopping)
+    // 다시 띄우려고 내린 것이면 알리지 않는다
+    if (!stopping && proc !== replacedRelay)
       console.warn(
         `[dev] ⚠️  릴레이가 끝났습니다(${signal ?? `code ${code}`}). 웹은 계속 돌고 커서는 Supabase 로 보냅니다. ` +
-          '다시 띄우려면 pnpm dev 를 다시 실행하세요.',
+          '다시 띄우려면 r 키를 누르세요.',
       );
   });
+  announceRelayReady(proc);
 
   return proc;
 }
 
-const relay = relayEnabled ? startRelay() : null;
-/** 끌 때 신호를 보낼 프로세스 그룹들(Next, 릴레이) */
-const groups = [child.pid, relay?.pid].filter(Boolean);
+/** 릴레이 포트가 열리면 한 번 알린다. 프로세스가 끝나거나 1분이 지나면 그만 본다 */
+function announceRelayReady(proc) {
+  const startedAt = Date.now();
+  const relayTimer = setInterval(async () => {
+    if (await isPortOpen(relayPort)) {
+      clearInterval(relayTimer);
+      console.log(`[dev] ✅ 릴레이 준비됨 — ws://localhost:${relayPort}/cursor`);
+    } else if (proc.exitCode !== null || proc.signalCode !== null || Date.now() - startedAt > 60_000) {
+      clearInterval(relayTimer);
+    }
+  }, 500);
+
+  relayTimer.unref();
+}
+
+let relay = null;
+// 다시 띄우려고 내리는 중인 릴레이. 그 exit 는 경고하지 않는다
+let replacedRelay = null;
+let restartingRelay = false;
+
+/**
+ * 릴레이를 (다시) 띄운다 — `r` 키·`SIGUSR2`. 떠 있으면 그룹째 내린 뒤 띄운다. 다른 프로세스가 릴레이 포트를 잡고 있으면 띄우지 않는다.
+ * 새 릴레이도 이 프로세스가 관리하므로 끌 때 함께 내려간다(고아로 남지 않는다).
+ */
+async function restartRelay() {
+  if (stopping || restartingRelay) return;
+
+  restartingRelay = true;
+
+  try {
+    if (relay && relay.exitCode === null && relay.signalCode === null) {
+      replacedRelay = relay;
+      await endGroup(relay.pid);
+    }
+
+    if (await isPortOpen(relayPort)) {
+      console.warn(
+        `[dev] ⚠️  릴레이 포트 ${relayPort}가 사용 중이라 다시 띄우지 않습니다: ${portOwner(relayPort) || '사용 중'}`,
+      );
+
+      return;
+    }
+
+    if (stopping) return;
+
+    console.log('[dev] 릴레이를 다시 띄웁니다.');
+    relay = startRelay();
+  } finally {
+    restartingRelay = false;
+  }
+}
+
+if (relayEnabled) relay = startRelay();
+
+/** 끌 때 신호를 보낼 프로세스 그룹들(Next, 지금의 릴레이) */
+const groups = () => [child.pid, relay?.pid].filter(Boolean);
 
 // 포트가 열리면 주소를 다시 정리해 출력한다(로그에 묻히지 않게)
 const startedAt = Date.now();
@@ -318,36 +374,23 @@ const timer = setInterval(async () => {
 
 timer.unref();
 
-if (relay) {
-  const relayTimer = setInterval(async () => {
-    if (await isPortOpen(relayPort)) {
-      clearInterval(relayTimer);
-      console.log(`[dev] ✅ 릴레이 준비됨 — ws://localhost:${relayPort}/cursor`);
-    } else if (relay.exitCode !== null || relay.signalCode !== null || Date.now() - startedAt > 60_000) {
-      clearInterval(relayTimer);
-    }
-  }, 500);
-
-  relayTimer.unref();
-}
-
 // 키 입력 — 로그에 묻힌 포트 정보를 다시 보거나 종료한다
-const HELP = '[dev] 키: p 포트 다시 보기 · h 도움말 · Ctrl+C 종료';
+const HELP = '[dev] 키: p 포트 다시 보기 · r 릴레이 다시 띄우기 · h 도움말 · Ctrl+C 종료';
 
 function stop() {
   // 두 번째 Ctrl+C 는 자식이 정리하지 못하고 멈춘 경우다 — 강제로 끝낸다
   if (stopping) {
-    for (const pid of groups) signalGroup(pid, 'SIGKILL');
+    for (const pid of groups()) signalGroup(pid, 'SIGKILL');
 
     return;
   }
 
   stopping = true;
   console.log('\n[dev] 종료 중... (멈추면 Ctrl+C 를 한 번 더 누르면 강제 종료)');
-  for (const pid of groups) signalGroup(pid, 'SIGINT');
+  for (const pid of groups()) signalGroup(pid, 'SIGINT');
   // 신호를 무시하는 프로세스가 있어도 결국 끝나게 한다
-  setTimeout(() => groups.forEach((pid) => signalGroup(pid, 'SIGTERM')), 3000).unref();
-  setTimeout(() => groups.forEach((pid) => signalGroup(pid, 'SIGKILL')), 8000).unref();
+  setTimeout(() => groups().forEach((pid) => signalGroup(pid, 'SIGTERM')), 3000).unref();
+  setTimeout(() => groups().forEach((pid) => signalGroup(pid, 'SIGKILL')), 8000).unref();
 }
 
 if (process.stdin.isTTY) {
@@ -357,17 +400,19 @@ if (process.stdin.isTTY) {
     if (key === '\u0003')
       stop(); // raw 모드에서는 Ctrl+C 가 SIGINT 가 아니라 입력으로 온다
     else if (key === 'p' || key === 'P') console.log(`\n${summary(ctx)}\n`);
+    else if (key === 'r' || key === 'R') void restartRelay();
     else if (key === 'h' || key === 'H' || key === '?') console.log(HELP);
   });
 }
 
 // 터미널을 닫으면(SIGHUP) 별도 그룹의 자식에게는 신호가 가지 않으므로 여기서 함께 끈다
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => stop());
+process.on('SIGUSR2', () => void restartRelay());
 
 // next 가 끝나도 그 아래 프로세스가 남을 수 있다 — 그룹이 빌 때까지 정리하고, 릴레이도 함께 내린 뒤 나간다
 child.on('exit', async (code) => {
   stopping = true;
-  await Promise.all(groups.map(endGroup));
+  await Promise.all(groups().map(endGroup));
 
   if (process.stdin.isTTY) process.stdin.setRawMode(false);
   process.exit(code ?? 0);
