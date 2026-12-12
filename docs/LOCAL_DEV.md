@@ -1,8 +1,9 @@
 # 로컬 개발 환경
 
-레포 루트의 `pnpm dev` 하나로 로컬 Supabase 스택(서버 프로젝트 `apps/server`)과 웹 Next dev 서버(`apps/web`)를 띄웁니다.
+레포 루트의 `pnpm dev` 하나로 로컬 Supabase 스택·커서 릴레이 서버(서버 프로젝트 `apps/server`)와 웹 Next dev 서버(`apps/web`)를 띄웁니다.
 메인 체크아웃과 worktree 가 같은 명령을 쓰고, 체크아웃마다 포트·스택이 따로라 동시에 띄워도 섞이지 않습니다. 동작의 정본은 레포 루트의
-`scripts/dev/*.mjs`(여러 프로젝트를 묶는 개발 스크립트)와 `apps/server/scripts/*.mjs`(스택·마이그레이션)이고 각 파일 헤더 주석에 사용법이 있습니다.
+`scripts/dev/*.mjs`(여러 프로젝트를 묶는 개발 스크립트)와 `apps/server/scripts/*.mjs`(스택·마이그레이션·릴레이 개발 실행·빌드)이고 각 파일 헤더 주석에
+사용법이 있습니다. 릴레이 서버 자체는 [apps/server/docs/CURSOR_RELAY.md](../apps/server/docs/CURSOR_RELAY.md)에 있습니다.
 
 ## 0. 명령 실행 위치
 
@@ -11,7 +12,7 @@
 | 위치          | 명령                                                                                       |
 | ------------- | ------------------------------------------------------------------------------------------ |
 | 레포 루트     | `pnpm dev`, `pnpm dev:web`, `pnpm dev:server`, `pnpm dev:local-env`, `pnpm wt ...`, `pnpm check` |
-| `apps/server` | `pnpm db:*`, `pnpm supabase ...`, `pnpm test:db`                                           |
+| `apps/server` | `pnpm dev`, `pnpm dev:relay`, `pnpm build`, `pnpm db:*`, `pnpm supabase ...`, `pnpm test:db` |
 | `apps/web`    | `pnpm dev:remote`, `pnpm build`, `pnpm start`, `pnpm test:e2e`, `pnpm test:watch`           |
 
 - 레포 루트 명령은 하위 폴더에서도 `pnpm -w <명령>`(예: `pnpm -w dev`, `pnpm -w wt ls`)으로 부를 수 있습니다.
@@ -29,11 +30,12 @@
 pnpm dev
 ```
 
-1. 웹 포트(메인 3100)가 비어 있는지 확인합니다. 이 체크아웃에서 이전에 띄운 Next dev 서버가 남아 잡고 있으면 정리하고, 다른 프로세스가
-   잡고 있으면 멈춥니다.
+1. 웹 포트(메인 3100)와 릴레이 포트(메인 3101)가 비어 있는지 확인합니다. 이 체크아웃에서 이전에 띄운 Next dev 서버·릴레이가 남아 잡고
+   있으면 정리합니다. 다른 프로세스가 웹 포트를 잡고 있으면 멈추고, 릴레이 포트를 잡고 있으면 경고만 하고 릴레이 없이 띄웁니다.
 2. `apps/server`의 `pnpm db:start`로 로컬 Supabase 스택을 띄우고(이미 떠 있으면 그대로) 미적용 마이그레이션을 적용합니다.
-3. 스택의 주소·키를 환경변수로 실어 `apps/web`에서 `next dev`를 띄웁니다(§4).
-4. 터미널에 주소 표(웹·Supabase·Studio·메일함·DB·스택 이름)를 출력하고, 웹 포트가 열리면 한 번 더 출력합니다.
+3. 스택의 주소·키와 릴레이 주소를 환경변수로 실어 `apps/web`에서 `next dev`를 띄웁니다(§4).
+4. `apps/server`의 `pnpm dev:relay`로 커서 릴레이 서버를 띄웁니다(§4 릴레이). 릴레이 로그에는 `[relay]`가 붙습니다.
+5. 터미널에 주소 표(웹·릴레이·Supabase·Studio·메일함·DB·스택 이름)를 출력하고, 웹 포트가 열리면 한 번 더 출력합니다.
 
 실행 중 키 입력(터미널일 때만):
 
@@ -43,12 +45,15 @@ pnpm dev
 | `h`      | 도움말                                                       |
 | `Ctrl+C` | 종료. 멈추면 한 번 더 누르면 강제 종료                       |
 
-- 종료하면 Next dev 서버만 내려가고 **Supabase 스택은 남습니다.** 다음 `pnpm dev`가 바로 뜨게 하기 위해서입니다. 내릴 때는
+- 종료하면 Next dev 서버와 릴레이만 내려가고 **Supabase 스택은 남습니다.** 다음 `pnpm dev`가 바로 뜨게 하기 위해서입니다. 내릴 때는
   `apps/server`에서 `pnpm db:stop`.
+- 릴레이가 죽어도 웹은 계속 돕니다. 웹은 릴레이에 붙지 못하면 커서를 Supabase Realtime 으로 보냅니다. 릴레이는 소스(`apps/server/src`)가
+  바뀌면 다시 시작합니다(tsx watch). Next 가 끝나면 릴레이도 함께 내려갑니다.
 - `pnpm dev -- <인자>`: `--` 뒤는 `next dev`에 그대로 넘깁니다(예: `pnpm dev -- --turbo`).
 - `pnpm dev:web`(= `apps/web`의 `pnpm dev:remote`): 스택 없이 `next dev -p 3100`만 띄웁니다. `apps/web/.env.local`에 있는 운영 Supabase 를
   봅니다. 메인의 `pnpm dev`와 같은 3100 포트를 쓰므로 동시에 띄울 수 없습니다.
-- `pnpm dev:server`(= `apps/server`의 `pnpm db:start`): 웹 없이 로컬 Supabase 스택만 띄웁니다.
+- `pnpm dev:server`(= `apps/server`의 `pnpm dev`): 웹 없이 로컬 Supabase 스택과 릴레이를 띄웁니다. 릴레이가 허용하는 Origin 은 이 체크아웃의
+  웹 주소(`http://localhost:<웹 포트>`)입니다.
 
 ## 2. 명령
 
@@ -56,10 +61,10 @@ pnpm dev
 
 | 명령                 | 동작                                                                                     |
 | -------------------- | ---------------------------------------------------------------------------------------- |
-| `pnpm dev`           | 로컬 Supabase 스택 + Next dev 서버(§1)                                                   |
+| `pnpm dev`           | 로컬 Supabase 스택 + Next dev 서버 + 커서 릴레이 서버(§1)                                 |
 | `pnpm dev:web`       | 운영 Supabase(`apps/web/.env.local`)를 보는 Next dev 서버(포트 3100)                     |
-| `pnpm dev:server`    | 로컬 Supabase 스택만 띄운다(`apps/server`의 `pnpm db:start`)                             |
-| `pnpm dev:local-env` | 이 체크아웃의 스택을 보는 `NEXT_PUBLIC_*` 값을 dotenv 형식으로 출력(스택이 떠 있어야 함)  |
+| `pnpm dev:server`    | 로컬 Supabase 스택 + 커서 릴레이 서버(`apps/server`의 `pnpm dev`)                        |
+| `pnpm dev:local-env` | 이 체크아웃의 스택·릴레이를 보는 `NEXT_PUBLIC_*` 값을 dotenv 형식으로 출력(스택이 떠 있어야 함) |
 | `pnpm wt ...`        | worktree 생성·정리(§6)                                                                   |
 | `pnpm check`         | 레포 루트 스크립트 lint·스펙 테스트 후 모든 워크스페이스의 `check`를 하나씩 실행([MONOREPO.md](MONOREPO.md) §2) |
 | `pnpm test:scripts`  | 레포 루트 개발 스크립트(`scripts/dev/*.spec.mjs`) 스펙 테스트                             |
@@ -68,6 +73,9 @@ pnpm dev
 
 | 명령                       | 동작                                                                                           |
 | -------------------------- | ---------------------------------------------------------------------------------------------- |
+| `pnpm dev`                 | 스택을 띄운 뒤(`db:start`) 커서 릴레이 서버를 개발 모드로 띄운다. 레포 루트의 `pnpm dev:server`와 같다 |
+| `pnpm dev:relay`           | 릴레이만 개발 모드로 띄운다(스택이 떠 있어야 함). 소스가 바뀌면 다시 시작한다                    |
+| `pnpm build`               | 릴레이 서버를 단일 파일 `dist/server.mjs`로 번들한다(배포용, [CURSOR_RELAY.md](../apps/server/docs/CURSOR_RELAY.md)) |
 | `pnpm db:start`            | 스택을 띄우고(이미 떠 있으면 그대로) 미적용 마이그레이션 적용                                  |
 | `pnpm db:stop`             | 스택을 내린다. 데이터 볼륨은 남는다                                                            |
 | `pnpm db:reset`            | DB 를 비우고 마이그레이션·seed 를 처음부터 다시 적용                                           |
@@ -80,7 +88,7 @@ pnpm dev
 | `pnpm db:images:rm`        | 이 프로젝트가 새로 받은 이미지만 지운다. 다른 프로젝트와 함께 쓰는 이미지·데이터 볼륨은 그대로   |
 | `pnpm supabase <인자...>`  | 이 체크아웃의 프로젝트 ID·포트를 실어 Supabase CLI 를 부른다(예: `pnpm supabase gen types --local`). `db push`는 막혀 있다 |
 | `pnpm test:db`             | pgTAP DB 테스트(`supabase/tests/database/*.test.sql`)를 이 체크아웃의 로컬 스택에서 실행([apps/web/docs/QA.md](../apps/web/docs/QA.md) §2) |
-| `pnpm check`               | 스택 스크립트 lint·스펙 테스트(`scripts/*.spec.mjs`)                                           |
+| `pnpm check`               | lint(`--fix`)·typecheck·test(스크립트 스펙 `scripts/*.spec.mjs` + 릴레이 Vitest) 동시 실행       |
 
 `apps/web`:
 
@@ -105,6 +113,7 @@ pnpm dev
 | 서비스                 | 포트  |
 | ---------------------- | ----- |
 | 웹 (Next dev)          | 3100  |
+| 커서 릴레이            | 3101  |
 | Supabase API           | 55321 |
 | DB (Postgres)          | 55322 |
 | Studio                 | 55323 |
@@ -121,6 +130,7 @@ worktree 는 slot N(1~99)마다 `30000 + N*10` 블록을 씁니다(30010~30995).
 | `+3`   | Studio       |
 | `+4`   | 메일함       |
 | `+5`   | shadow DB    |
+| `+6`   | 커서 릴레이  |
 
 - 같은 머신의 doda(543xx·3000·5173·5555·8081, worktree 는 200xx)와 겹치지 않는 대역입니다.
 - 각 worktree 의 포트는 `pnpm wt ls`나 `pnpm dev` 출력에서 확인합니다.
@@ -132,11 +142,20 @@ worktree 는 slot N(1~99)마다 `30000 + N*10` 블록을 씁니다(30010~30995).
 - `apps/web/.env.local`(운영 Supabase 를 가리킨다)은 **고치지 않습니다.** `pnpm dev`가 스택의 주소·키를 읽어 `NEXT_PUBLIC_SUPABASE_URL`·
   `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`·`NEXT_PUBLIC_SUPABASE_COOKIE_NAME`을 환경변수로 실어 `next dev`를 띄웁니다. Next 는 이미 있는
   환경변수를 `.env*` 파일보다 우선하므로 이것만으로 로컬 스택을 봅니다.
+- 커서 릴레이 주소 `NEXT_PUBLIC_CURSOR_RELAY_URL`(`ws://localhost:<릴레이 포트>/cursor`)도 함께 넘깁니다.
 - 세션 쿠키 이름을 체크아웃마다 다르게 둡니다(메인 `sb-baduk-local-auth-token`, worktree `sb-baduk-wt<slot>-auth-token`).
   기본 이름은 Supabase URL 호스트로 정해져 로컬 스택은 전부 `sb-127-auth-token`이 되는데, 쿠키는 포트로 격리되지 않아(localhost 전체가 공유)
   메인·worktree 를 동시에 띄우면 서로의 세션을 덮어쓰기 때문입니다.
 - `NEXT_PUBLIC_SUPABASE_COOKIE_NAME`이 없으면(운영·`pnpm dev:web`) 기본 이름을 그대로 씁니다. 브라우저·서버·proxy 클라이언트가 모두
   `apps/web/src/shared/lib/supabase/cookie-options.ts`의 같은 값을 씁니다.
+
+### 릴레이
+
+- `pnpm dev`·`pnpm dev:server`가 `apps/server`의 `pnpm dev:relay`(`scripts/relay-dev.mjs`)로 커서 릴레이 서버(`apps/server/src`)를 `tsx watch`로
+  띄웁니다. 이 체크아웃의 스택을 보도록 환경변수를 넘깁니다(`scripts/dev/local-env.mjs`의 `relayEnv`):
+  `HOST=127.0.0.1`, `PORT=<릴레이 포트>`, `SUPABASE_URL`·`SUPABASE_PUBLISHABLE_KEY`(스택 값), `ALLOWED_ORIGINS=http://localhost:<웹 포트>`.
+- 상태는 `http://localhost:<릴레이 포트>/healthz`로 봅니다. 서버 설명과 운영 배포는 [apps/server/docs/CURSOR_RELAY.md](../apps/server/docs/CURSOR_RELAY.md),
+  [apps/server/deploy/docs/README.md](../apps/server/deploy/docs/README.md).
 
 ### 스택
 

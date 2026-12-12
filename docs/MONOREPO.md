@@ -7,7 +7,7 @@
 | 경로                        | 프로젝트                                                        | 패키지명                       |
 | --------------------------- | --------------------------------------------------------------- | ------------------------------ |
 | `apps/web/`                 | Next.js 웹 앱                                                   | `baduk-coach-web`              |
-| `apps/server/`              | 서버. 지금은 로컬 Supabase 스택·DB 마이그레이션(`supabase/`)과 그 스크립트만 있다 | `baduk-coach-server`           |
+| `apps/server/`              | 서버. 커서 릴레이 서버(`src/`, 배포 `deploy/`)와 로컬 Supabase 스택·DB 마이그레이션(`supabase/`)·그 스크립트 | `baduk-coach-server`           |
 | `packages/tsconfig/`        | 공통 tsconfig 프리셋                                            | `@baduk-coach/tsconfig`        |
 | `packages/eslint-config/`   | 공통 ESLint 프리셋                                              | `@baduk-coach/eslint-config`   |
 | `packages/prettier-config/` | 공통 Prettier 설정                                              | `@baduk-coach/prettier-config` |
@@ -37,7 +37,7 @@
 | `check:ci`     | CI 검사. `lint:ci`를 쓰고 하나가 실패해도 나머지를 끝까지 돌린다                         |
 | `check:commit` | pre-commit 검사. lint 를 빼고(lint-staged 가 한다) typecheck·test 만 돌린다              |
 
-- TypeScript 소스가 없는 프로젝트(지금의 `apps/server`)는 `typecheck`를 두지 않고 `check*`가 lint·test 만 부릅니다.
+- TypeScript 소스가 없는 프로젝트는 `typecheck`를 두지 않고 `check*`가 lint·test 만 부릅니다(지금은 모든 프로젝트에 있다).
 - lint-staged 설정은 프로젝트마다 `package.json`에 두고 모두 `eslint --fix`를 씁니다.
 
 ## 3. 레포 루트
@@ -63,7 +63,7 @@
 | --------------------------------------- | --------------------------------------------------------- |
 | `@baduk-coach/tsconfig/base.json`       | 엄격 검사 묶음. `next.json`·`node.json`이 상속한다        |
 | `@baduk-coach/tsconfig/next.json`       | 웹(`apps/web/tsconfig.json`)                              |
-| `@baduk-coach/tsconfig/node.json`       | Node 서버용. 아직 쓰는 프로젝트가 없다                    |
+| `@baduk-coach/tsconfig/node.json`       | 서버(`apps/server/tsconfig.json`). 서버는 esbuild 로 번들하므로 모듈 해석을 `bundler`로 바꿔 쓴다 |
 | `@baduk-coach/eslint-config/next`       | 웹(Next Core Web Vitals + TypeScript + 공통 규칙 + React·Tailwind) |
 | `@baduk-coach/eslint-config/node`       | 서버(`apps/server`), 레포 루트(`scripts/dev`, `packages/*`) |
 | `@baduk-coach/eslint-config/base`       | 공통 규칙(`baseRules`)과 import 제한 상수. 프리셋이 펼쳐 쓴다 |
