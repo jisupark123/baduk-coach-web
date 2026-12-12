@@ -108,8 +108,12 @@ variable "allowed_origins" {
   type        = list(string)
 
   validation {
-    condition     = length(var.allowed_origins) > 0 && alltrue([for o in var.allowed_origins : can(regex("^https?://[A-Za-z0-9.-]+(:[0-9]+)?$", o))])
-    error_message = "allowed_origins 의 각 항목은 경로·끝 슬래시 없는 origin(예: https://example.com)이어야 합니다."
+    # 서버(src/config.ts)는 브라우저 Origin 헤더 모양(new URL(o).origin 과 같은 값)이 아니면 시작하지 않는다.
+    # 그래서 경로·끝 슬래시뿐 아니라 대문자 호스트와 기본 포트(https :443, http :80)도 여기서 막는다.
+    condition = length(var.allowed_origins) > 0 && alltrue([
+      for o in var.allowed_origins : can(regex("^https?://[a-z0-9.-]+(:[0-9]+)?$", o)) && !can(regex("^https://.*:443$", o)) && !can(regex("^http://.*:80$", o))
+    ])
+    error_message = "allowed_origins 의 각 항목은 경로·끝 슬래시 없는 소문자 origin(예: https://example.com)이어야 하며 기본 포트(:443, :80)는 적지 않습니다."
   }
 }
 
