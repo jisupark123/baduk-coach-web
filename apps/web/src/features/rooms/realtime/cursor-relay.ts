@@ -3,6 +3,7 @@ import {
   RELAY_CLOSE_CODE,
   RELAY_EVENT_PATTERN,
   RELAY_MAX_FRAME_BYTES,
+  RELAY_MAX_MSG_FRAME_BYTES,
   type RelayClientFrame,
   type RelayServerFrame,
 } from '@/features/rooms/realtime/cursor-relay-protocol';
@@ -152,8 +153,10 @@ export function createRelayCursorTransport({
 
     const data = JSON.stringify(frame);
 
-    // 넘치는 프레임은 서버가 연결째 닫는다(1009). 하나 버리는 편이 낫다
-    if (encoder.encode(data).length > RELAY_MAX_FRAME_BYTES) return;
+    // 넘치는 프레임은 서버가 연결째 닫는다(1009). 하나 버리는 편이 낫다. join 은 토큰이 실려 msg 보다 상한이 크다
+    const limit = frame.t === 'msg' ? RELAY_MAX_MSG_FRAME_BYTES : RELAY_MAX_FRAME_BYTES;
+
+    if (encoder.encode(data).length > limit) return;
 
     socket.send(data);
   };

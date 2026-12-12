@@ -6,7 +6,7 @@ import { PUBLISHABLE_KEY, startFakeSupabase, type FakeSupabase } from '@test/sup
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
 
-import { CLOSE_CODE, MAX_FRAME_BYTES } from '@/protocol';
+import { CLOSE_CODE, MAX_FRAME_BYTES, MAX_MSG_FRAME_BYTES } from '@/protocol';
 import { createRelay, type Relay, type RelayOptions } from '@/relay';
 import { createSupabaseGateway } from '@/supabase';
 
@@ -267,27 +267,59 @@ describe('거절', () => {
     expect((await bob.client.closed).code).toBe(CLOSE_CODE.PROTOCOL_ERROR);
   });
 
-  it('프레임 크기 초과는 1009', async () => {
-    await startRelay();
-
-    const alice = await joined(ROOM_A, 'token-alice');
-    const payload = 'x'.repeat(MAX_FRAME_BYTES);
-
-    alice.client.send({ t: 'msg', e: 'cursor', p: payload });
-    expect((await alice.client.closed).code).toBe(CLOSE_CODE.MESSAGE_TOO_BIG);
-  });
-
-  it('최대 크기 프레임까지는 통과한다', async () => {
+  it('msg 가 msg 상한을 넘으면 1009', async () => {
     await startRelay();
 
     const alice = await joined(ROOM_A, 'token-alice');
     const bob = await joined(ROOM_A, 'token-bob');
     const head = '{"t":"msg","e":"cursor","p":"';
-    const frame = `${head}${'x'.repeat(MAX_FRAME_BYTES - head.length - 2)}"}`;
+    const frame = `${head}${'x'.repeat(MAX_MSG_FRAME_BYTES - head.length - 1)}"}`;
 
-    expect(Buffer.byteLength(frame)).toBe(MAX_FRAME_BYTES);
+    // 전체 프레임 상한보다는 작다 — ws 가 아니라 릴레이가 msg 상한으로 거절한다
+    expect(Buffer.byteLength(frame)).toBe(MAX_MSG_FRAME_BYTES + 1);
+    expect(Buffer.byteLength(frame)).toBeLessThan(MAX_FRAME_BYTES);
+    alice.client.send(frame);
+    expect((await alice.client.closed).code).toBe(CLOSE_CODE.MESSAGE_TOO_BIG);
+    await sleep(100);
+    expect(bob.client.frames.filter((f) => f.t === 'msg')).toEqual([]);
+  });
+
+  it('msg 상한 크기의 msg 까지는 통과한다', async () => {
+    await startRelay();
+
+    const alice = await joined(ROOM_A, 'token-alice');
+    const bob = await joined(ROOM_A, 'token-bob');
+    const head = '{"t":"msg","e":"cursor","p":"';
+    const frame = `${head}${'x'.repeat(MAX_MSG_FRAME_BYTES - head.length - 2)}"}`;
+
+    expect(Buffer.byteLength(frame)).toBe(MAX_MSG_FRAME_BYTES);
     alice.client.send(frame);
     expect(await bob.client.nextOfType('msg')).toBeTruthy();
+  });
+
+  it('긴 토큰(약 3KB)을 실은 join 도 통과한다', async () => {
+    await startRelay();
+
+    // 소셜 로그인 사용자의 access token 은 user_metadata 때문에 msg 상한(2048)을 넘기 쉽다
+    const token = `token-long-${'x'.repeat(3000)}`;
+
+    supabase.users.set(token, ALICE);
+
+    const alice = await joined(ROOM_A, token);
+
+    expect(JSON.stringify({ t: 'join', room: ROOM_A, token }).length).toBeGreaterThan(MAX_MSG_FRAME_BYTES);
+    expect(alice.peers).toEqual([]);
+  });
+
+  it('어떤 프레임이든 전체 상한을 넘으면 1009', async () => {
+    await startRelay();
+
+    const client = await open();
+
+    client.join(ROOM_A, 'x'.repeat(MAX_FRAME_BYTES));
+    expect((await client.closed).code).toBe(CLOSE_CODE.MESSAGE_TOO_BIG);
+    // 인증까지 가지 않는다
+    expect(supabase.calls.user).toBe(0);
   });
 
   it('허용되지 않은 Origin·Origin 없음·다른 경로는 업그레이드를 거절한다', async () => {

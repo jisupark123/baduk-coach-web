@@ -16,7 +16,7 @@ export const CURSOR_PATH = '/cursor';
 export const CLOSE_CODE = {
   /** 서버 종료 중(재배포 등). 잠시 뒤 다시 연결한다 */
   GOING_AWAY: 1001,
-  /** 프레임이 MAX_FRAME_BYTES 를 넘었다 */
+  /** 프레임이 크기 제한(msg 는 MAX_MSG_FRAME_BYTES, 그 밖은 MAX_FRAME_BYTES)을 넘었다 */
   MESSAGE_TOO_BIG: 1009,
   /** 일시적으로 확인할 수 없다(Supabase 장애 등). 나중에 다시 시도한다 */
   TRY_AGAIN_LATER: 1013,
@@ -34,8 +34,15 @@ export const CLOSE_CODE = {
 
 export type CloseCode = (typeof CLOSE_CODE)[keyof typeof CLOSE_CODE];
 
-/** 프레임 최대 크기(바이트). 넘으면 서버가 1009 로 닫는다 */
-export const MAX_FRAME_BYTES = 2048;
+/**
+ * 프레임 하나의 최대 크기(바이트). 모든 프레임에 걸린다. 넘으면 서버가 1009 로 닫는다.
+ * join 에는 Supabase access token 이 실리는데, 소셜 로그인 사용자의 토큰은 user_metadata(이름·아바타 URL 등) 때문에
+ * 1.5KB 를 넘기 쉽다. 그래서 msg 상한보다 넉넉히 둔다.
+ */
+export const MAX_FRAME_BYTES = 8192;
+
+/** msg 프레임의 최대 크기(바이트). 넘으면 서버가 1009 로 닫는다. 커서 메시지는 수백 바이트다 */
+export const MAX_MSG_FRAME_BYTES = 2048;
 
 /** 연결 후 join 이 와야 하는 시간(ms) */
 export const JOIN_TIMEOUT_MS = 5000;

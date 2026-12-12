@@ -13,7 +13,11 @@ import {
   type RelayOptions,
   type RelaySocket,
 } from '@/features/rooms/realtime/cursor-relay';
-import { parseRelayServerFrame } from '@/features/rooms/realtime/cursor-relay-protocol';
+import {
+  parseRelayServerFrame,
+  RELAY_MAX_FRAME_BYTES,
+  RELAY_MAX_MSG_FRAME_BYTES,
+} from '@/features/rooms/realtime/cursor-relay-protocol';
 
 const RELAY_URL = 'wss://relay.test/cursor';
 const ROOM = '11111111-1111-1111-1111-111111111111';
@@ -208,13 +212,46 @@ describe('createRelayCursorTransport', () => {
     transport.close();
   });
 
-  it('프레임 상한을 넘는 메시지는 보내지 않는다.', async () => {
+  it('msg 상한을 넘는 메시지는 보내지 않는다.', async () => {
     const { transport, last, ready } = setup();
 
     await ready();
-    transport.send('cursor', 'x'.repeat(4000));
 
-    expect(last().frames).toHaveLength(1);
+    const head = JSON.stringify({ t: 'msg', e: 'cursor', p: '' }).length;
+
+    // 상한 꼭 맞는 크기는 보내고, 1바이트라도 넘으면 버린다
+    transport.send('cursor', 'x'.repeat(RELAY_MAX_MSG_FRAME_BYTES - head));
+    transport.send('cursor', 'x'.repeat(RELAY_MAX_MSG_FRAME_BYTES - head + 1));
+
+    expect(last().sent.map((data) => new TextEncoder().encode(data).length)).toEqual([
+      expect.any(Number),
+      RELAY_MAX_MSG_FRAME_BYTES,
+    ]);
+
+    transport.close();
+  });
+
+  it('긴 토큰(약 3KB)도 join 으로 보낸다.', async () => {
+    // 소셜 로그인 사용자의 access token 은 user_metadata 때문에 msg 상한을 넘기 쉽다
+    const token = `token-${'x'.repeat(3000)}`;
+    const { transport, last } = setup({ getToken: () => Promise.resolve(token) });
+
+    await flush();
+    last().open();
+
+    expect(last().frames).toEqual([{ t: 'join', room: ROOM, token }]);
+    expect(last().sent[0]!.length).toBeGreaterThan(RELAY_MAX_MSG_FRAME_BYTES);
+
+    transport.close();
+  });
+
+  it('전체 상한을 넘는 join 은 보내지 않는다.', async () => {
+    const { transport, last } = setup({ getToken: () => Promise.resolve('x'.repeat(RELAY_MAX_FRAME_BYTES)) });
+
+    await flush();
+    last().open();
+
+    expect(last().sent).toEqual([]);
 
     transport.close();
   });

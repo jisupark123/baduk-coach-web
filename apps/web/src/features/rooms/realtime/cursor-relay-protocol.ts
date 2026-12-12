@@ -28,7 +28,7 @@ export type RelayServerFrame = RelayReadyFrame | RelayPeersFrame | RelayServerMs
 export const RELAY_CLOSE_CODE = {
   /** 서버 종료 중. 다시 연결한다 */
   GOING_AWAY: 1001,
-  /** 프레임이 `RELAY_MAX_FRAME_BYTES` 를 넘었다 */
+  /** 프레임이 크기 제한(msg 는 `RELAY_MAX_MSG_FRAME_BYTES`, 그 밖은 `RELAY_MAX_FRAME_BYTES`)을 넘었다 */
   MESSAGE_TOO_BIG: 1009,
   /** 일시적으로 확인할 수 없다. 다시 시도한다 */
   TRY_AGAIN_LATER: 1013,
@@ -44,8 +44,11 @@ export const RELAY_CLOSE_CODE = {
   TOO_MANY_CONNECTIONS: 4429,
 } as const;
 
-/** 프레임 하나의 최대 크기(바이트). 넘으면 서버가 1009 로 닫는다 */
-export const RELAY_MAX_FRAME_BYTES = 2048;
+/** 프레임 하나의 최대 크기(바이트). join 처럼 토큰이 실리는 프레임도 이 안에 들어야 한다. 넘으면 서버가 1009 로 닫는다 */
+export const RELAY_MAX_FRAME_BYTES = 8192;
+
+/** msg 프레임의 최대 크기(바이트). 넘으면 서버가 1009 로 닫는다 */
+export const RELAY_MAX_MSG_FRAME_BYTES = 2048;
 
 /** 연결당 초당 메시지 상한. 넘는 것은 서버가 조용히 버린다 */
 export const RELAY_MAX_MESSAGES_PER_SECOND = 80;

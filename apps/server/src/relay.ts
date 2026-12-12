@@ -26,6 +26,7 @@ import {
   MAX_CONNECTIONS_PER_ROOM,
   MAX_CONNECTIONS_PER_USER_IN_ROOM,
   MAX_FRAME_BYTES,
+  MAX_MSG_FRAME_BYTES,
   MSG_BURST,
   MSG_RATE_PER_SECOND,
   SLOW_RECEIVER_BUFFERED_BYTES,
@@ -130,6 +131,7 @@ export function createRelay(options: RelayOptions): Relay {
     noServer: true,
     clientTracking: false,
     perMessageDeflate: false,
+    // 모든 프레임의 상한(join 토큰이 실리는 크기). msg 는 더 작은 상한을 onMessage 에서 따로 본다
     maxPayload: MAX_FRAME_BYTES,
   });
 
@@ -285,6 +287,8 @@ export function createRelay(options: RelayOptions): Relay {
     switch (frame.kind) {
       case 'msg':
         if (conn.state !== 'ready') return close(conn, CLOSE_CODE.PROTOCOL_ERROR, 'msg_before_ready');
+        // ws 의 maxPayload 는 join 에 맞춘 상한이라 msg 의 상한은 여기서 본다
+        if (buffer.length > MAX_MSG_FRAME_BYTES) return close(conn, CLOSE_CODE.MESSAGE_TOO_BIG, 'msg_too_big');
         // 레이트 리밋을 넘은 msg 는 조용히 버린다(연결은 유지)
         if (!conn.bucket?.take(performance.now())) return;
 
