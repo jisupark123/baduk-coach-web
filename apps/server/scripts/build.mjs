@@ -7,7 +7,8 @@
  * 사용법 (apps/server 의 package.json 스크립트):
  *   pnpm build        # 레포 루트에서는 pnpm --filter baduk-coach-server build
  *
- * - 빌드 버전: git 짧은 해시. apps/server 아래에 커밋하지 않은 변경이 있으면 `-dirty`를 붙인다. `/healthz`가 돌려준다(src/build-info.ts).
+ * - 빌드 버전: git 짧은 해시. 번들에 들어가는 소스(apps/server, 계약 패키지 packages/contracts)에 커밋하지 않은 변경이 있으면 `-dirty`를 붙인다.
+ *   `/healthz`가 돌려준다(src/build-info.ts).
  * - ws 는 CommonJS 라 ESM 번들 안에서 `require`(node 내장 모듈)를 부른다. ESM 에는 require 가 없으므로 배너로 만들어 넣는다.
  * - ws 의 선택적 네이티브 가속 모듈(bufferutil·utf-8-validate)은 넣지 않는다. ws 가 try/catch 로 부르므로 없으면 순수 JS 로 돈다.
  */
@@ -19,6 +20,8 @@ import { build } from 'esbuild';
 
 const root = join(import.meta.dirname, '..');
 const outfile = join(root, 'dist/server.mjs');
+/** 번들에 들어가는 레포 안 소스. 서버 자신과 TS 소스를 그대로 내보내는 계약 패키지(@baduk-coach/contracts) */
+const bundledSources = ['.', '../../packages/contracts'];
 
 function git(args) {
   return execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
@@ -27,7 +30,7 @@ function git(args) {
 function buildVersion() {
   try {
     const hash = git(['rev-parse', '--short', 'HEAD']);
-    const dirty = git(['status', '--porcelain', '--', '.']) !== '';
+    const dirty = git(['status', '--porcelain', '--', ...bundledSources]) !== '';
 
     return dirty ? `${hash}-dirty` : hash;
   } catch {

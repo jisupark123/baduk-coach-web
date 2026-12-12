@@ -135,7 +135,7 @@ WebSocket, 경로 `/cursor`, 텍스트 프레임 하나에 JSON 객체 하나.
 
 | 명령             | 동작                                                                                                       |
 | ---------------- | ---------------------------------------------------------------------------------------------------------- |
-| `pnpm build`     | `scripts/build.mjs`(esbuild) → `dist/server.mjs` 단일 파일. 의존성(ws)까지 넣는다. 버전은 git 짧은 해시(apps/server 에 커밋하지 않은 변경이 있으면 `-dirty`) |
+| `pnpm build`     | `scripts/build.mjs`(esbuild) → `dist/server.mjs` 단일 파일. 의존성(ws)·계약 패키지까지 넣는다. 버전은 git 짧은 해시(apps/server·packages/contracts 에 커밋하지 않은 변경이 있으면 `-dirty`) |
 | `pnpm dev`       | 스택을 띄운 뒤 `tsx watch`로 릴레이를 띄운다(소스가 바뀌면 다시 시작). 버전은 `dev`                         |
 | `pnpm dev:relay` | 스택이 떠 있을 때 릴레이만 띄운다. 레포 루트의 `pnpm dev`가 웹과 함께 이것을 부른다                         |
 
