@@ -2,10 +2,12 @@
   "name": "baduk-coach-server",
   "version": "0.0.0",
   "private": true,
+  "type": "module",
   "engines": {
     "node": ">=24.19.0 <25"
   },
   "scripts": {
+    "build": "node scripts/build.mjs",
     "db:start": "node scripts/stack.mjs start",
     "db:stop": "node scripts/stack.mjs stop",
     "db:reset": "node scripts/stack.mjs reset",
@@ -20,20 +22,32 @@
     "test:db": "node scripts/stack.mjs cli test db",
     "lint": "eslint . --fix",
     "lint:ci": "eslint .",
-    "test": "node --test 'scripts/*.spec.mjs'",
-    "check": "concurrently -g --kill-others-on-fail --prefix '[{name}]' --names 'LINT,TEST' --prefix-colors 'blue,magenta' \"pnpm lint\" \"pnpm test\"",
-    "check:ci": "concurrently -g --prefix '[{name}]' --names 'LINT,TEST' --prefix-colors 'blue,magenta' \"pnpm lint:ci\" \"pnpm test\"",
-    "check:commit": "pnpm test"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --test 'scripts/*.spec.mjs' && vitest run",
+    "test:watch": "vitest",
+    "check": "concurrently -g --kill-others-on-fail --prefix '[{name}]' --names 'LINT,TYPE,TEST' --prefix-colors 'blue,green,magenta' \"pnpm lint\" \"pnpm typecheck\" \"pnpm test\"",
+    "check:ci": "concurrently -g --prefix '[{name}]' --names 'LINT,TYPE,TEST' --prefix-colors 'blue,green,magenta' \"pnpm lint:ci\" \"pnpm typecheck\" \"pnpm test\"",
+    "check:commit": "concurrently -g --kill-others-on-fail --prefix '[{name}]' --names 'TYPE,TEST' --prefix-colors 'green,magenta' \"pnpm typecheck\" \"pnpm test\""
   },
   "lint-staged": {
     "*.{js,mjs,ts}": "eslint --fix"
   },
+  "dependencies": {
+    "ws": "^8.23.2"
+  },
   "devDependencies": {
     "@baduk-coach/eslint-config": "workspace:*",
     "@baduk-coach/prettier-config": "workspace:*",
+    "@baduk-coach/tsconfig": "workspace:*",
+    "@types/node": "^24.19.5",
+    "@types/ws": "^8.18.2",
     "concurrently": "catalog:",
+    "esbuild": "^0.27.3",
     "eslint": "catalog:",
     "prettier": "catalog:",
-    "supabase": "^2.115.0"
+    "supabase": "^2.115.0",
+    "tsx": "^4.23.15",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

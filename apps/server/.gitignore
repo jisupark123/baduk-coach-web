@@ -1,0 +1,4 @@
+# 공통 항목(node_modules, .env*, *.tsbuildinfo, .DS_Store 등)은 레포 루트 .gitignore 가 다룬다. 여기에는 서버 고유 항목만 둔다.
+
+# 릴레이 서버 번들(scripts/build.mjs)
+/dist
