@@ -4,10 +4,10 @@
 #
 #   ./deploy/deploy.sh <ssh 대상>        예) ./deploy/deploy.sh ubuntu@203.0.113.10
 #
-# 1. 저장소 루트에서 pnpm --filter baduk-coach-server build → apps/server/dist/server.mjs
+# 1. 저장소 루트에서 pnpm --filter next-hansu-server build → apps/server/dist/server.mjs
 # 2. VM 임시 경로로 업로드 + sha256 대조
-# 3. /opt/baduk-relay/server.mjs 를 rename 으로 원자적 교체(직전 파일은 server.mjs.prev 로 보관)
-# 4. baduk-relay.service 재시작 → VM 안에서 http://127.0.0.1:8080/healthz 확인
+# 3. /opt/next-hansu-relay/server.mjs 를 rename 으로 원자적 교체(직전 파일은 server.mjs.prev 로 보관)
+# 4. next-hansu-relay.service 재시작 → VM 안에서 http://127.0.0.1:8080/healthz 확인
 # 5. 실패하면 server.mjs.prev 로 되돌리고 재시작한다. 첫 배포라 되돌릴 파일이 없으면 서비스를 멈춘다.
 #
 # ssh 대상 사용자는 비밀번호 없는 sudo 가 되어야 한다(OCI Ubuntu 이미지의 ubuntu 사용자는 기본으로 된다).
@@ -43,15 +43,15 @@ sha256() {
 }
 
 # --- 빌드 -----------------------------------------------------------------
-log "서버 빌드 (pnpm --filter baduk-coach-server build)"
-(cd "$REPO_ROOT" && pnpm --filter baduk-coach-server build)
+log "서버 빌드 (pnpm --filter next-hansu-server build)"
+(cd "$REPO_ROOT" && pnpm --filter next-hansu-server build)
 [ -s "$ARTIFACT" ] || { err "빌드 산출물이 없다: $ARTIFACT"; exit 1; }
 LOCAL_SHA="$(sha256 "$ARTIFACT")"
 ok "$(wc -c < "$ARTIFACT" | tr -d ' ')B · sha256 ${LOCAL_SHA:0:12}…"
 
 # --- 업로드 ---------------------------------------------------------------
 log "업로드 → $TARGET"
-REMOTE_TMP="$(ssh "$TARGET" 'mktemp /tmp/baduk-relay-server.XXXXXX')"
+REMOTE_TMP="$(ssh "$TARGET" 'mktemp /tmp/next-hansu-relay-server.XXXXXX')"
 cleanup() { ssh "$TARGET" "rm -f '$REMOTE_TMP'" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 ssh "$TARGET" "cat > '$REMOTE_TMP'" < "$ARTIFACT"
@@ -67,9 +67,9 @@ set -euo pipefail
 main() {
   exec </dev/null
   SRC="$1"; WANT_SHA="$2"; TIMEOUT="$3"
-  APP_DIR=/opt/baduk-relay
+  APP_DIR=/opt/next-hansu-relay
   BIN="$APP_DIR/server.mjs"
-  SERVICE=baduk-relay.service
+  SERVICE=next-hansu-relay.service
 
   say()  { printf '  %s\n' "$*"; }
 

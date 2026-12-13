@@ -1,5 +1,5 @@
 {
-  "name": "baduk-coach",
+  "name": "next-hansu",
   "private": true,
   "engines": {
     "node": ">=24.19.0 <25"
@@ -7,8 +7,8 @@
   "scripts": {
     "prepare": "husky",
     "dev": "node scripts/dev/dev.mjs",
-    "dev:web": "pnpm --filter baduk-coach-web dev:remote",
-    "dev:server": "pnpm --filter baduk-coach-server dev",
+    "dev:web": "pnpm --filter next-hansu-web dev:remote",
+    "dev:server": "pnpm --filter next-hansu-server dev",
     "dev:local-env": "node scripts/dev/local-env.mjs",
     "wt": "node scripts/dev/worktree.mjs",
     "lint": "eslint . --fix",
@@ -21,8 +21,8 @@
     "*.{js,mjs}": "eslint --fix"
   },
   "devDependencies": {
-    "@baduk-coach/eslint-config": "workspace:*",
-    "@baduk-coach/prettier-config": "workspace:*",
+    "@next-hansu/eslint-config": "workspace:*",
+    "@next-hansu/prettier-config": "workspace:*",
     "@commitlint/cli": "^20.5.2",
     "@commitlint/config-conventional": "^20.5.0",
     "eslint": "catalog:",

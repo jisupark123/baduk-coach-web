@@ -26,10 +26,10 @@ importers:
 
   .:
     devDependencies:
-      '@baduk-coach/eslint-config':
+      '@next-hansu/eslint-config':
         specifier: workspace:*
         version: link:packages/eslint-config
-      '@baduk-coach/prettier-config':
+      '@next-hansu/prettier-config':
         specifier: workspace:*
         version: link:packages/prettier-config
       '@commitlint/cli':
@@ -53,20 +53,20 @@ importers:
 
   apps/server:
     dependencies:
-      '@baduk-coach/contracts':
+      '@next-hansu/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
       ws:
         specifier: ^8.23.2
         version: 8.23.2
     devDependencies:
-      '@baduk-coach/eslint-config':
+      '@next-hansu/eslint-config':
         specifier: workspace:*
         version: link:../../packages/eslint-config
-      '@baduk-coach/prettier-config':
+      '@next-hansu/prettier-config':
         specifier: workspace:*
         version: link:../../packages/prettier-config
-      '@baduk-coach/tsconfig':
+      '@next-hansu/tsconfig':
         specifier: workspace:*
         version: link:../../packages/tsconfig
       '@types/node':
@@ -102,7 +102,7 @@ importers:
 
   apps/web:
     dependencies:
-      '@baduk-coach/contracts':
+      '@next-hansu/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
       '@dodagames/go':
@@ -145,13 +145,13 @@ importers:
         specifier: ^3.5.0
         version: 3.5.0
     devDependencies:
-      '@baduk-coach/eslint-config':
+      '@next-hansu/eslint-config':
         specifier: workspace:*
         version: link:../../packages/eslint-config
-      '@baduk-coach/prettier-config':
+      '@next-hansu/prettier-config':
         specifier: workspace:*
         version: link:../../packages/prettier-config
-      '@baduk-coach/tsconfig':
+      '@next-hansu/tsconfig':
         specifier: workspace:*
         version: link:../../packages/tsconfig
       '@playwright/test':
@@ -205,13 +205,13 @@ importers:
 
   packages/contracts:
     devDependencies:
-      '@baduk-coach/eslint-config':
+      '@next-hansu/eslint-config':
         specifier: workspace:*
         version: link:../eslint-config
-      '@baduk-coach/prettier-config':
+      '@next-hansu/prettier-config':
         specifier: workspace:*
         version: link:../prettier-config
-      '@baduk-coach/tsconfig':
+      '@next-hansu/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
       concurrently:

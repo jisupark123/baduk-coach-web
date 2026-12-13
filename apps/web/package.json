@@ -1,5 +1,5 @@
 {
-  "name": "baduk-coach-web",
+  "name": "next-hansu-web",
   "version": "0.1.0",
   "private": true,
   "engines": {
@@ -23,7 +23,7 @@
     "*.{js,ts,jsx,tsx}": "eslint --fix"
   },
   "dependencies": {
-    "@baduk-coach/contracts": "workspace:*",
+    "@next-hansu/contracts": "workspace:*",
     "@dodagames/go": "^1.2.2",
     "@supabase/ssr": "^0.12.4",
     "@supabase/supabase-js": "^2.112.3",
@@ -39,9 +39,9 @@
     "tailwind-merge": "^3.5.0"
   },
   "devDependencies": {
-    "@baduk-coach/eslint-config": "workspace:*",
-    "@baduk-coach/prettier-config": "workspace:*",
-    "@baduk-coach/tsconfig": "workspace:*",
+    "@next-hansu/eslint-config": "workspace:*",
+    "@next-hansu/prettier-config": "workspace:*",
+    "@next-hansu/tsconfig": "workspace:*",
     "@playwright/test": "^1.65.2",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",

@@ -12,9 +12,9 @@ select plan(29);
 -- 준비 : 사용자 · 로그인 흉내
 -- ─────────────────────────────────────────────
 insert into auth.users (id, email, raw_user_meta_data, is_anonymous) values
-  ('00000000-0000-0000-0000-0000000000a1', 'idle-owner@baduk.test',  '{"name":"방장"}', false),
-  ('00000000-0000-0000-0000-0000000000a2', 'idle-viewer@baduk.test', '{"name":"관전"}', false),
-  ('00000000-0000-0000-0000-0000000000a3', 'idle-other@baduk.test',  '{"name":"외부"}', false),
+  ('00000000-0000-0000-0000-0000000000a1', 'idle-owner@next-hansu.test',  '{"name":"방장"}', false),
+  ('00000000-0000-0000-0000-0000000000a2', 'idle-viewer@next-hansu.test', '{"name":"관전"}', false),
+  ('00000000-0000-0000-0000-0000000000a3', 'idle-other@next-hansu.test',  '{"name":"외부"}', false),
   ('00000000-0000-0000-0000-0000000000a4', null,                     '{}',              true);
 
 -- 호출자를 authenticated 역할의 해당 사용자로 바꾼다. 되돌릴 때는 reset role

@@ -4,7 +4,7 @@
  * msg 는 검증만 하고 다시 직렬화하지 않는다 — 릴레이는 받은 프레임 바이트를 그대로 전달한다(relay.ts).
  * 그래서 여기서는 전달해도 되는지(형식·이벤트 이름)만 판단한다.
  */
-import { RELAY_EVENT_PATTERN, type RelayPeersFrame, type RelayReadyFrame } from '@baduk-coach/contracts';
+import { RELAY_EVENT_PATTERN, type RelayPeersFrame, type RelayReadyFrame } from '@next-hansu/contracts';
 
 /** RFC 4122 형식 UUID(버전 무관). URL 에 넣기 전에 이것으로 걸러 쿼리 인젝션을 막는다 */
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

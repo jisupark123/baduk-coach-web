@@ -15,7 +15,7 @@
 ## 커서 릴레이 서버
 
 - 동작·설계·환경변수는 [`docs/CURSOR_RELAY.md`](./docs/CURSOR_RELAY.md), 운영 배포(OCI VM)는 [`deploy/docs/README.md`](./deploy/docs/README.md)를 참고하세요.
-- 와이어 프로토콜(프레임 타입·종료 코드·크기 제한·타임아웃 등)의 정본은 웹과 공유하는 계약 패키지 `@baduk-coach/contracts`
+- 와이어 프로토콜(프레임 타입·종료 코드·크기 제한·타임아웃 등)의 정본은 웹과 공유하는 계약 패키지 `@next-hansu/contracts`
   (레포 루트의 `packages/contracts`)입니다. 바꾸면 웹 코드와 함께 바꿉니다(규칙은 그 패키지의 README). 서버만 쓰는 운영 한도(방당 연결 수 등)는
   `src/limits.ts`에 둡니다.
 - 순수 로직(`frame.ts`·`rooms.ts`·`rate-limit.ts`·`config.ts`·`limits.ts`)과 I/O(`relay.ts`·`supabase.ts`·`main.ts`)를 나눠 둡니다. 순수 로직은 옆의

@@ -6,7 +6,7 @@
       "Bash(pnpm -w wt new *)",
       "Bash(pnpm -w wt ls)",
       "Bash(pnpm db:status)",
-      "Bash(pnpm --filter baduk-coach-server db:status)"
+      "Bash(pnpm --filter next-hansu-server db:status)"
     ]
   },
   "hooks": {

@@ -1,4 +1,4 @@
-# @baduk-coach/contracts
+# @next-hansu/contracts
 
 서버(`apps/server`)와 웹(`apps/web`)이 주고받는 데이터의 모양을 한 곳에서 정의한다. 지금은 커서 릴레이 와이어 프로토콜
 (`src/cursor-relay/`)의 프레임 타입과, 양쪽이 같은 값으로 지켜야 하는 상수(경로·종료 코드·크기 제한·타임아웃·이벤트 이름 형식·레이트 리밋)가 있다.
@@ -10,10 +10,10 @@
   - 값은 타입과 다른 파일에 둔다(`cursor-relay/frames.ts` 타입, `cursor-relay/rules.ts` 값).
   - 한쪽만 쓰는 값은 그 프로젝트에 둔다(예: 서버의 방당 연결 수는 `apps/server/src/limits.ts`, 웹의 재연결 백오프는 웹 코드).
   - 프레임 파싱처럼 방향이 다른 검증은 각자 둔다(서버 `apps/server/src/frame.ts`, 웹 `cursor-relay-protocol.ts`).
-- Node 전용·브라우저 전용 API(`process`, `Buffer`, `window`, `TextEncoder` 등)를 쓰지 않는다. tsconfig(`@baduk-coach/tsconfig/library.json`)가
+- Node 전용·브라우저 전용 API(`process`, `Buffer`, `window`, `TextEncoder` 등)를 쓰지 않는다. tsconfig(`@next-hansu/tsconfig/library.json`)가
   플랫폼 전역 없이(`lib: es2022`, `types: []`) 검사하므로 쓰면 `pnpm typecheck`가 깨진다.
 - 파일 사이 import 는 상대 경로를 쓴다. 소비 프로젝트마다 경로 별칭(`@/*`)이 가리키는 곳이 달라서다(이 패키지의 `eslint.config.mjs`가 허용한다).
-- 공개하는 이름은 `src/index.ts`에서 내보낸다. 소비 프로젝트는 `@baduk-coach/contracts`만 import 한다.
+- 공개하는 이름은 `src/index.ts`에서 내보낸다. 소비 프로젝트는 `@next-hansu/contracts`만 import 한다.
 - 이름에 계약 범위를 붙인다(`RELAY_*`, `Relay*Frame`). 다른 계약이 더해져도 소비 프로젝트에서 이름이 겹치지 않게 한다.
 
 ## 빌드하지 않는다 — TS 소스를 그대로 내보낸다

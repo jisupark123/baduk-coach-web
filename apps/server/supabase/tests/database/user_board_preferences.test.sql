@@ -9,8 +9,8 @@ create extension if not exists pgtap with schema extensions;
 select plan(5);
 
 insert into auth.users (id, email, raw_user_meta_data, is_anonymous) values
-  ('00000000-0000-0000-0000-0000000000c1', 'pref-me@baduk.test',    '{"name":"나"}',  false),
-  ('00000000-0000-0000-0000-0000000000c2', 'pref-other@baduk.test', '{"name":"남"}', false);
+  ('00000000-0000-0000-0000-0000000000c1', 'pref-me@next-hansu.test',    '{"name":"나"}',  false),
+  ('00000000-0000-0000-0000-0000000000c2', 'pref-other@next-hansu.test', '{"name":"남"}', false);
 
 -- 호출자를 authenticated 역할의 해당 사용자로 바꾼다. 되돌릴 때는 reset role
 create function pg_temp.login(p_user uuid) returns void language plpgsql as $$

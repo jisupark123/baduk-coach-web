@@ -1,1 +1,1 @@
-export { default } from '@baduk-coach/prettier-config';
+export { default } from '@next-hansu/prettier-config';

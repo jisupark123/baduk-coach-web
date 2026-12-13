@@ -9,7 +9,7 @@ resource "oci_core_vcn" "relay" {
   compartment_id = var.compartment_ocid
   display_name   = "${var.name_prefix}-vcn"
   cidr_blocks    = [local.vcn_cidr]
-  dns_label      = "badukrelay"
+  dns_label      = "nexthansurelay"
 }
 
 resource "oci_core_internet_gateway" "relay" {

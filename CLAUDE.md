@@ -17,7 +17,7 @@
 
 ## 모노레포 (Monorepo)
 
-- `baduk-coach`는 pnpm 워크스페이스 모노레포입니다. 구조·명령·공통 설정 규칙은 **[`docs/MONOREPO.md`](./docs/MONOREPO.md)를 먼저 참고**하세요.
+- `next-hansu`는 pnpm 워크스페이스 모노레포입니다. 구조·명령·공통 설정 규칙은 **[`docs/MONOREPO.md`](./docs/MONOREPO.md)를 먼저 참고**하세요.
 - 각 프로젝트를 작업할 때는 **그 프로젝트의 `apps/<프로젝트>/CLAUDE.md`를 따르세요.** 그 문서의 경로는 프로젝트 루트(`apps/<프로젝트>`) 기준입니다.
   - 웹(Next.js): [`apps/web/CLAUDE.md`](./apps/web/CLAUDE.md)
   - 서버(로컬 Supabase 스택·DB 마이그레이션): [`apps/server/CLAUDE.md`](./apps/server/CLAUDE.md)

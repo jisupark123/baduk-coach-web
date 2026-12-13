@@ -100,10 +100,10 @@ describe('nextOwned', () => {
 
 describe('isProjectStack', () => {
   it('메인·worktree 스택만 이 프로젝트 것이다', () => {
-    assert.equal(isProjectStack('baduk-coach-web'), true);
-    assert.equal(isProjectStack('baduk-coach-web-wt-feat_x'), true);
+    assert.equal(isProjectStack('next-hansu-web'), true);
+    assert.equal(isProjectStack('next-hansu-web-wt-feat_x'), true);
     assert.equal(isProjectStack('doda-server'), false);
-    assert.equal(isProjectStack('baduk-coach-web2'), false);
+    assert.equal(isProjectStack('next-hansu-web2'), false);
     assert.equal(isProjectStack(''), false);
     assert.equal(isProjectStack(undefined), false);
   });
@@ -147,8 +147,8 @@ describe('planRemoval', () => {
       local: [PG_OURS],
       containers: [
         ...doda,
-        container('supabase_db_baduk-coach-web-wt-a', PG_OURS, 'baduk-coach-web-wt-a', false),
-        container('supabase_kong_baduk-coach-web', KONG, 'baduk-coach-web', false),
+        container('supabase_db_next-hansu-web-wt-a', PG_OURS, 'next-hansu-web-wt-a', false),
+        container('supabase_kong_next-hansu-web', KONG, 'next-hansu-web', false),
       ],
       volumes: dodaVolumes,
       skipSharedCheck: true,
@@ -158,8 +158,8 @@ describe('planRemoval', () => {
     assert.deepEqual(
       plan.blocked.stacks.map((s) => [s.project, s.running]),
       [
-        ['baduk-coach-web', false],
-        ['baduk-coach-web-wt-a', false],
+        ['next-hansu-web', false],
+        ['next-hansu-web-wt-a', false],
       ],
     );
   });

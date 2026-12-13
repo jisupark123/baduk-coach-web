@@ -38,13 +38,13 @@ swap:
 write_files:
   # ---------------------------------------------------------------------
   # 디렉토리 구조
-  #   /opt/baduk-relay/bin/         cloud-init 이 소유. 부트스트랩 스크립트
-  #   /opt/baduk-relay/server.mjs   deploy.sh 가 원자적으로 교체하는 실행 파일
-  #   /etc/baduk-relay/             환경 파일 · Caddyfile 원본
+  #   /opt/next-hansu-relay/bin/         cloud-init 이 소유. 부트스트랩 스크립트
+  #   /opt/next-hansu-relay/server.mjs   deploy.sh 가 원자적으로 교체하는 실행 파일
+  #   /etc/next-hansu-relay/             환경 파일 · Caddyfile 원본
   # ---------------------------------------------------------------------
 
   # 릴레이 서버 환경변수. systemd 가 root 로 읽은 뒤 relay 사용자로 실행하므로 root 전용 600 으로 둔다
-  - path: /etc/baduk-relay/env
+  - path: /etc/next-hansu-relay/env
     owner: root:root
     permissions: '0600'
     content: |
@@ -56,7 +56,7 @@ write_files:
 
   # Caddyfile 원본. Caddy 패키지 설치 뒤 부트스트랩이 /etc/caddy/Caddyfile 로 복사한다
   # (패키지 설치 전에 /etc/caddy/Caddyfile 을 만들어 두면 dpkg 설정 파일 충돌이 날 수 있어서)
-  - path: /etc/baduk-relay/Caddyfile
+  - path: /etc/next-hansu-relay/Caddyfile
     owner: root:root
     permissions: '0644'
     content: |
@@ -70,16 +70,16 @@ write_files:
       [Service]
       Environment=SITE_ADDRESS=${domain}
 
-  - path: /etc/systemd/system/baduk-relay.service
+  - path: /etc/systemd/system/next-hansu-relay.service
     owner: root:root
     permissions: '0644'
     content: |
       [Unit]
-      Description=baduk-coach 커서 릴레이 서버
+      Description=next-hansu 커서 릴레이 서버
       Wants=network-online.target
       After=network-online.target
       # 첫 배포 전(실행 파일 없음)에는 시작을 건너뛴다. 실패가 아니라 건너뜀으로 처리돼 재시작 루프가 생기지 않는다.
-      ConditionPathExists=/opt/baduk-relay/server.mjs
+      ConditionPathExists=/opt/next-hansu-relay/server.mjs
       # 시작 횟수 제한으로 영영 멈추지 않게 끄고, 대신 아래 지수 백오프로 재시작 간격을 늘린다.
       StartLimitIntervalSec=0
 
@@ -87,11 +87,11 @@ write_files:
       Type=simple
       User=relay
       Group=relay
-      WorkingDirectory=/opt/baduk-relay
-      EnvironmentFile=/etc/baduk-relay/env
+      WorkingDirectory=/opt/next-hansu-relay
+      EnvironmentFile=/etc/next-hansu-relay/env
       # V8 힙 상한. 아래 MemoryMax 보다 충분히 낮게 둬서 cgroup OOM kill 전에 GC 가 돌게 한다.
       Environment=NODE_OPTIONS=--max-old-space-size=192
-      ExecStart=/usr/bin/node /opt/baduk-relay/server.mjs
+      ExecStart=/usr/bin/node /opt/next-hansu-relay/server.mjs
 
       Restart=always
       # 1초에서 시작해 최대 60초까지 지수적으로 늘린다(systemd 254+, Ubuntu 24.04 는 255).
@@ -129,7 +129,7 @@ write_files:
       [Install]
       WantedBy=multi-user.target
 
-  - path: /etc/sysctl.d/90-baduk-relay.conf
+  - path: /etc/sysctl.d/90-next-hansu-relay.conf
     owner: root:root
     permissions: '0644'
     content: |
@@ -138,7 +138,7 @@ write_files:
 
   # 자동 보안 업데이트(unattended-upgrades). 우분투 기본값(20auto-upgrades)보다 뒤에 읽혀 우선한다.
   # 커널 업데이트 후 자동 재부팅은 하지 않는다(docs/operations.md "OS 업데이트와 재부팅")
-  - path: /etc/apt/apt.conf.d/52baduk-relay-auto-upgrades
+  - path: /etc/apt/apt.conf.d/52next-hansu-relay-auto-upgrades
     owner: root:root
     permissions: '0644'
     content: |
@@ -146,7 +146,7 @@ write_files:
       APT::Periodic::Unattended-Upgrade "1";
       APT::Periodic::AutocleanInterval "7";
 
-  - path: /opt/baduk-relay/bin/bootstrap.sh
+  - path: /opt/next-hansu-relay/bin/bootstrap.sh
     owner: root:root
     permissions: '0750'
     content: |
@@ -157,7 +157,7 @@ write_files:
       # 첫 부팅에는 unattended-upgrades 가 apt 잠금을 쥐고 있을 수 있다. 실패하지 말고 기다린다
       APT="apt-get -y -o DPkg::Lock::Timeout=600"
 
-      log() { printf '\n[baduk-relay] %s\n' "$*"; }
+      log() { printf '\n[next-hansu-relay] %s\n' "$*"; }
 
       log "방화벽(iptables) 포트 열기"
       # OCI Ubuntu 이미지는 /etc/iptables/rules.v4 로 22 번 외 인바운드를 REJECT 한다.
@@ -205,7 +205,7 @@ write_files:
         $APT update
         $APT install caddy
       fi
-      install -o root -g root -m 0644 /etc/baduk-relay/Caddyfile /etc/caddy/Caddyfile
+      install -o root -g root -m 0644 /etc/next-hansu-relay/Caddyfile /etc/caddy/Caddyfile
       SITE_ADDRESS=$(sed -n 's/^Environment=SITE_ADDRESS=//p' /etc/systemd/system/caddy.service.d/site-address.conf) \
         caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
       systemctl daemon-reload
@@ -216,18 +216,18 @@ write_files:
       if ! id relay >/dev/null 2>&1; then
         useradd --system --user-group --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin relay
       fi
-      install -d -o root -g root -m 0755 /opt/baduk-relay
-      chown root:root /etc/baduk-relay /etc/baduk-relay/env
-      chmod 0755 /etc/baduk-relay
-      chmod 0600 /etc/baduk-relay/env
+      install -d -o root -g root -m 0755 /opt/next-hansu-relay
+      chown root:root /etc/next-hansu-relay /etc/next-hansu-relay/env
+      chmod 0755 /etc/next-hansu-relay
+      chmod 0600 /etc/next-hansu-relay/env
       systemctl daemon-reload
       # 실행 파일이 없으면 ConditionPathExists 로 시작이 건너뛰어진다. 첫 배포(deploy.sh)에서 재시작된다
-      systemctl enable baduk-relay.service
-      systemctl start baduk-relay.service || true
+      systemctl enable next-hansu-relay.service
+      systemctl start next-hansu-relay.service || true
 
       log "부트스트랩 완료"
 
 runcmd:
-  - [bash, /opt/baduk-relay/bin/bootstrap.sh]
+  - [bash, /opt/next-hansu-relay/bin/bootstrap.sh]
 
-final_message: "baduk-relay cloud-init 완료 ($UPTIME 초)"
+final_message: "next-hansu-relay cloud-init 완료 ($UPTIME 초)"

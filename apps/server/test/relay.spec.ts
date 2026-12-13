@@ -1,7 +1,7 @@
 /**
  * 릴레이 통합 테스트 — 서버를 임시 포트로 띄우고 가짜 Supabase(test/support/fake-supabase.ts)를 붙여 ws 클라이언트로 확인한다.
  */
-import { RELAY_CLOSE_CODE, RELAY_MAX_FRAME_BYTES, RELAY_MAX_MSG_FRAME_BYTES } from '@baduk-coach/contracts';
+import { RELAY_CLOSE_CODE, RELAY_MAX_FRAME_BYTES, RELAY_MAX_MSG_FRAME_BYTES } from '@next-hansu/contracts';
 import { connect, ORIGIN, sleep, type TestClient } from '@test/support/client';
 import { PUBLISHABLE_KEY, startFakeSupabase, type FakeSupabase } from '@test/support/fake-supabase';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';

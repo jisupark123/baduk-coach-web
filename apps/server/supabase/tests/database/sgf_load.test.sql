@@ -12,8 +12,8 @@ select plan(10);
 -- 준비 : 사용자 · 로그인 흉내
 -- ─────────────────────────────────────────────
 insert into auth.users (id, email, raw_user_meta_data, is_anonymous) values
-  ('00000000-0000-0000-0000-0000000000b1', 'sgf-owner@baduk.test',  '{"name":"방장"}', false),
-  ('00000000-0000-0000-0000-0000000000b2', 'sgf-editor@baduk.test', '{"name":"참가"}', false);
+  ('00000000-0000-0000-0000-0000000000b1', 'sgf-owner@next-hansu.test',  '{"name":"방장"}', false),
+  ('00000000-0000-0000-0000-0000000000b2', 'sgf-editor@next-hansu.test', '{"name":"참가"}', false);
 
 -- 호출자를 authenticated 역할의 해당 사용자로 바꾼다. 되돌릴 때는 reset role
 create function pg_temp.login(p_user uuid) returns void language plpgsql as $$

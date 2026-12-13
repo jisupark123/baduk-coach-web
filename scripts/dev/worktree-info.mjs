@@ -21,7 +21,7 @@ export const SERVER_DIR = 'apps/server';
 /** Supabase CLI 가 스택의 컨테이너·볼륨에 붙이는 프로젝트 라벨 */
 export const PROJECT_LABEL = 'com.supabase.cli.project';
 /** 메인 worktree 의 Supabase 프로젝트 ID(= apps/server/supabase/config.toml 의 project_id). 컨테이너·볼륨 이름에 붙는다. */
-export const MAIN_PROJECT_ID = 'baduk-coach-web';
+export const MAIN_PROJECT_ID = 'next-hansu-web';
 /** worktree 스택의 프로젝트 ID 접두사. 뒤에 slug 가 붙는다. */
 export const WORKTREE_PROJECT_PREFIX = `${MAIN_PROJECT_ID}-wt-`;
 /**

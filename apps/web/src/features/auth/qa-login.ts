@@ -10,7 +10,7 @@ export const QA_DEFAULT_NAME = 'owner';
  * QA 계정 공용 비밀번호. 로컬 스택에서만 쓰이므로 비밀이 아니다 —
  * 운영에서는 route 가 열리지 않아(isQaLoginEnabled) 이 값으로 로그인할 길이 없다.
  */
-export const QA_PASSWORD = 'baduk-qa-login';
+export const QA_PASSWORD = 'next-hansu-qa-login';
 
 /** 이름은 이메일 local part 와 닉네임에 그대로 들어간다 — 소문자·숫자·하이픈만, 길이 제한 */
 const NAME_PATTERN = /^[a-z0-9-]{1,32}$/;
@@ -51,5 +51,5 @@ export function qaAccount(as: string | null): QaAccount | null {
 
   if (!NAME_PATTERN.test(name)) return null;
 
-  return { name, email: `qa-${name}@baduk.test`, nickname: `QA ${name}` };
+  return { name, email: `qa-${name}@next-hansu.test`, nickname: `QA ${name}` };
 }

@@ -1,6 +1,6 @@
 /**
  * 커서 릴레이 서버(I/O 배선) — HTTP(`/healthz`)와 WebSocket(`/cursor`)을 받아 같은 방의 연결끼리 msg 를 전달한다.
- * 프로토콜은 @baduk-coach/contracts(packages/contracts), 동작 설명은 apps/server/docs/CURSOR_RELAY.md.
+ * 프로토콜은 @next-hansu/contracts(packages/contracts), 동작 설명은 apps/server/docs/CURSOR_RELAY.md.
  *
  * 연결의 일생:
  *   awaiting_join ─join→ authenticating ─(user·멤버 확인 통과, 방 자리 있음)→ ready ─→ closed
@@ -20,7 +20,7 @@ import {
   RELAY_MSG_RATE_PER_SECOND,
   RELAY_PATH,
   type RelayCloseCode,
-} from '@baduk-coach/contracts';
+} from '@next-hansu/contracts';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { Duplex } from 'node:stream';

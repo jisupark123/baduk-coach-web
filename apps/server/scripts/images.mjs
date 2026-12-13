@@ -93,7 +93,7 @@ export function nextOwned({ owned, before, after, required }) {
   return normalizeImages([...normalizeImages(owned), ...added]);
 }
 
-/** 이 프로젝트(메인 `baduk-coach-web`·worktree `baduk-coach-web-wt-*`)의 스택 라벨인지 */
+/** 이 프로젝트(메인 `next-hansu-web`·worktree `next-hansu-web-wt-*`)의 스택 라벨인지 */
 export function isProjectStack(project) {
   return project === MAIN_PROJECT_ID || (typeof project === 'string' && project.startsWith(WORKTREE_PROJECT_PREFIX));
 }

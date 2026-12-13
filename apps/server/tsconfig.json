@@ -1,6 +1,6 @@
 {
-  // 공통 컴파일 옵션은 @baduk-coach/tsconfig/node.json(packages/tsconfig)이 정한다
-  "extends": "@baduk-coach/tsconfig/node.json",
+  // 공통 컴파일 옵션은 @next-hansu/tsconfig/node.json(packages/tsconfig)이 정한다
+  "extends": "@next-hansu/tsconfig/node.json",
   "compilerOptions": {
     // tsc 는 타입 검사만 한다. 실행 파일은 esbuild 가 단일 번들로 만들고(scripts/build.mjs), 개발·테스트는 tsx·vitest 가 바로 돌린다.
     // 번들러가 모듈을 해석하므로 Node 의 ESM 해석(nodenext — 확장자 필수) 대신 번들러 해석을 쓴다.
@@ -8,7 +8,7 @@
     "moduleResolution": "bundler",
     "noEmit": true,
 
-    /* 경로 별칭 — 상대 경로 import 는 lint 로 막혀 있다(@baduk-coach/eslint-config). esbuild·tsx·vitest 가 같은 별칭을 쓴다 */
+    /* 경로 별칭 — 상대 경로 import 는 lint 로 막혀 있다(@next-hansu/eslint-config). esbuild·tsx·vitest 가 같은 별칭을 쓴다 */
     "paths": {
       "@/*": ["./src/*"],
       // 테스트끼리의 import 용(가짜 Supabase·클라이언트 헬퍼)

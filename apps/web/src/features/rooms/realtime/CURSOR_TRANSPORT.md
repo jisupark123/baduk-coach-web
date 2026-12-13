@@ -15,7 +15,7 @@
 커서 훅(`useRoomCursors.ts`)은 통로 약속만 본다. 어떤 통로를 쓰는지 모른다.
 
 릴레이 서버(`apps/server`)와 공유하는 와이어 프로토콜(프레임 타입 · 종료 코드 · 크기 제한 · 이벤트 이름 형식)은 계약 패키지
-`@baduk-coach/contracts`(레포 루트의 `packages/contracts`)에 있다. 바꾸면 서버도 함께 바뀐다.
+`@next-hansu/contracts`(레포 루트의 `packages/contracts`)에 있다. 바꾸면 서버도 함께 바뀐다.
 
 ## 2. 환경변수
 

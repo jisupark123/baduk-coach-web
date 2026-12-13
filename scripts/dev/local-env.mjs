@@ -103,7 +103,7 @@ export function appEnv(ctx, status) {
   return {
     NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${ctx.ports.api}`,
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: publishableKey(status),
-    NEXT_PUBLIC_SUPABASE_COOKIE_NAME: ctx.isMain ? 'sb-baduk-local-auth-token' : `sb-baduk-wt${ctx.info.slot}-auth-token`,
+    NEXT_PUBLIC_SUPABASE_COOKIE_NAME: ctx.isMain ? 'sb-next-hansu-local-auth-token' : `sb-next-hansu-wt${ctx.info.slot}-auth-token`,
     // 커서 릴레이(dev.mjs 가 함께 띄운다). 연결하지 못하면 웹은 Supabase Realtime 으로 커서를 보낸다
     NEXT_PUBLIC_CURSOR_RELAY_URL: `ws://localhost:${ctx.ports.relay}/cursor`,
   };

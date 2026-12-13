@@ -34,16 +34,16 @@
 ### 인스턴스 안의 배치
 
 ```
-/opt/baduk-relay/
+/opt/next-hansu-relay/
   server.mjs            실행 파일(단일 번들). deploy.sh 가 rename 으로 원자적 교체
   server.mjs.prev       직전 배포본(롤백용)
   bin/bootstrap.sh      cloud-init 이 최초 부팅에 한 번 실행
-/etc/baduk-relay/
+/etc/next-hansu-relay/
   env                   환경변수(root 600). HOST · PORT · SUPABASE_URL · SUPABASE_PUBLISHABLE_KEY · ALLOWED_ORIGINS
                         (선택값 MAX_CONNECTIONS · RECHECK_INTERVAL_MS 는 operations.md "환경변수 변경")
   Caddyfile             Caddyfile 원본(→ /etc/caddy/Caddyfile)
 /etc/systemd/system/
-  baduk-relay.service   relay 사용자로 실행. Restart=always · 메모리 상한 · 샌드박싱
+  next-hansu-relay.service   relay 사용자로 실행. Restart=always · 메모리 상한 · 샌드박싱
   caddy.service.d/site-address.conf   Caddyfile 의 {$SITE_ADDRESS}
 ```
 
@@ -88,16 +88,16 @@ deploy/
 ### OCI 계정과 권한
 
 1. OCI 계정(Always Free). 홈 리전을 한국(`ap-chuncheon-1` 또는 `ap-seoul-1`)으로 만든다. 홈 리전은 나중에 바꿀 수 없다.
-2. **전용 compartment** 를 만든다(예: `baduk-relay`). 이 구성의 리소스는 전부 여기에만 생긴다.
+2. **전용 compartment** 를 만든다(예: `hansu`). 이 구성의 리소스는 전부 여기에만 생긴다.
 3. 테넌시 관리자 계정을 그대로 쓰지 말고, **최소 권한 IAM 사용자**를 만든다.
-   - 그룹(예: `baduk-relay-operators`)을 만들고 사용자를 넣는다.
+   - 그룹(예: `hansu-operators`)을 만들고 사용자를 넣는다.
    - 정책(테넌시에 생성):
 
      ```
-     Allow group baduk-relay-operators to manage virtual-network-family in compartment baduk-relay
-     Allow group baduk-relay-operators to manage instance-family in compartment baduk-relay
-     Allow group baduk-relay-operators to use volume-family in compartment baduk-relay
-     Allow group baduk-relay-operators to read app-catalog-listing in tenancy
+     Allow group hansu-operators to manage virtual-network-family in compartment hansu
+     Allow group hansu-operators to manage instance-family in compartment hansu
+     Allow group hansu-operators to manage volume-family in compartment hansu
+     Allow group hansu-operators to read app-catalog-listing in tenancy
      ```
 
      인스턴스 생성 권한은 OCI 공식 예시("Let users launch compute instances")를 따랐다. 가용 도메인 조회나 부트 볼륨 삭제에서 권한 오류가 나면 오류 메시지의 리소스 종류를 보고 이 compartment 범위로만 보강한다.
@@ -169,7 +169,7 @@ Caddy 는 DNS 가 맞춰질 때까지 인증서 발급을 재시도한다. DNS �
 ssh ubuntu@<public_ip> 'sudo cloud-init status --wait; tail -n 20 /var/log/cloud-init-output.log'
 ```
 
-`[baduk-relay] 부트스트랩 완료` 가 보이면 된다. 이 시점에 `baduk-relay.service` 는 실행 파일이 없어 **시작이 건너뛰어진 상태(inactive)** 가 정상이다.
+`[next-hansu-relay] 부트스트랩 완료` 가 보이면 된다. 이 시점에 `next-hansu-relay.service` 는 실행 파일이 없어 **시작이 건너뛰어진 상태(inactive)** 가 정상이다.
 
 ### 5. 첫 배포
 

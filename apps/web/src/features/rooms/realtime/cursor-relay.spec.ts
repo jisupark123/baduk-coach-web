@@ -1,4 +1,4 @@
-import { RELAY_MAX_FRAME_BYTES, RELAY_MAX_MSG_FRAME_BYTES } from '@baduk-coach/contracts';
+import { RELAY_MAX_FRAME_BYTES, RELAY_MAX_MSG_FRAME_BYTES } from '@next-hansu/contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {

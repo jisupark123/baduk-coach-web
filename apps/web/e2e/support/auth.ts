@@ -5,7 +5,7 @@ export const OWNER = 'owner';
 
 /**
  * QA 로그인 — 사람·에이전트와 같은 주소(`/auth/qa-login`)를 연다. 세션 쿠키를 받고 `next`로 돌아간다.
- * 계정은 `qa-<name>@baduk.test`, 닉네임은 `QA <name>`이다(src/features/auth/qa-login.ts).
+ * 계정은 `qa-<name>@next-hansu.test`, 닉네임은 `QA <name>`이다(src/features/auth/qa-login.ts).
  */
 export async function qaLogin(page: Page, name: string, next = '/') {
   const response = await page.goto(`/auth/qa-login?as=${name}&next=${encodeURIComponent(next)}`);

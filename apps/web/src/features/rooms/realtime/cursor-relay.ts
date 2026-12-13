@@ -5,7 +5,7 @@ import {
   RELAY_MAX_MSG_FRAME_BYTES,
   type RelayClientFrame,
   type RelayServerFrame,
-} from '@baduk-coach/contracts';
+} from '@next-hansu/contracts';
 
 import { parseRelayServerFrame } from '@/features/rooms/realtime/cursor-relay-protocol';
 import type { CursorTransport } from '@/features/rooms/realtime/cursor-transport';

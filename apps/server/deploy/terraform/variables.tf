@@ -69,7 +69,7 @@ variable "admin_cidr" {
 }
 
 # ---------------------------------------------------------------------------
-# 릴레이 서버 설정 (../cloud-init.yaml 을 거쳐 /etc/baduk-relay/env, Caddy SITE_ADDRESS 에 들어간다)
+# 릴레이 서버 설정 (../cloud-init.yaml 을 거쳐 /etc/next-hansu-relay/env, Caddy SITE_ADDRESS 에 들어간다)
 # 인스턴스 생성 후에는 바꿔도 반영되지 않는다(compute.tf 의 ignore_changes 참고).
 # ---------------------------------------------------------------------------
 
@@ -124,5 +124,5 @@ variable "allowed_origins" {
 variable "name_prefix" {
   description = "리소스 표시 이름 접두사."
   type        = string
-  default     = "baduk-relay"
+  default     = "next-hansu-relay"
 }

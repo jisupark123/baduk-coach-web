@@ -77,7 +77,7 @@ resource "oci_core_instance" "relay" {
       # 새 Ubuntu 이미지가 나올 때마다 인스턴스가 교체되지 않도록 한다. OS 갱신은 VM 안의 자동 보안 업데이트가 맡는다.
       source_details[0].source_id,
       # cloud-init 은 최초 부팅에만 실행되므로 이후 변수 변경은 VM 에 반영되지 않는다.
-      # 값을 바꾸려면 VM 의 /etc/baduk-relay/env 를 직접 고치거나 인스턴스를 교체한다(../docs/operations.md 참고).
+      # 값을 바꾸려면 VM 의 /etc/next-hansu-relay/env 를 직접 고치거나 인스턴스를 교체한다(../docs/operations.md 참고).
       metadata,
       # OCI 가 자동으로 붙이는 태그(Oracle-Tags.CreatedBy 등) 때문에 매번 diff 가 생기는 것을 막는다.
       defined_tags,

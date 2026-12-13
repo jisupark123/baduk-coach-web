@@ -1,11 +1,11 @@
 /**
  * 커서 릴레이 서버가 보내는 프레임을 해석한다(클라이언트 쪽).
  *
- * 프레임 모양 · 종료 코드 · 제한값은 서버와 공유하는 계약 `@baduk-coach/contracts`(packages/contracts)에 있다. 여기에는
+ * 프레임 모양 · 종료 코드 · 제한값은 서버와 공유하는 계약 `@next-hansu/contracts`(packages/contracts)에 있다. 여기에는
  * 받는 방향의 검증만 둔다 — 서버의 받는 방향 검증(`apps/server/src/frame.ts`)과 방향이 달라 각자 둔다.
  * WebSocket 텍스트 프레임 하나에 JSON 하나를 싣는다.
  */
-import { RELAY_EVENT_PATTERN, type RelayServerFrame } from '@baduk-coach/contracts';
+import { RELAY_EVENT_PATTERN, type RelayServerFrame } from '@next-hansu/contracts';
 
 const isStringArray = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === 'string');

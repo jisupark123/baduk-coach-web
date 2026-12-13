@@ -12,11 +12,11 @@ select plan(47);
 -- 준비 : 사용자 · 로그인 흉내
 -- ─────────────────────────────────────────────
 insert into auth.users (id, email, raw_user_meta_data, is_anonymous) values
-  ('00000000-0000-0000-0000-0000000000b1', 'exp-owner@baduk.test', '{"name":"방장"}',   false),
-  ('00000000-0000-0000-0000-0000000000b2', 'exp-b@baduk.test',     '{"name":"참가자B"}', false),
-  ('00000000-0000-0000-0000-0000000000b3', 'exp-c@baduk.test',     '{"name":"참가자C"}', false),
-  ('00000000-0000-0000-0000-0000000000b4', 'exp-d@baduk.test',     '{"name":"관전D"}',  false),
-  ('00000000-0000-0000-0000-0000000000b5', 'exp-out@baduk.test',   '{"name":"외부"}',   false);
+  ('00000000-0000-0000-0000-0000000000b1', 'exp-owner@next-hansu.test', '{"name":"방장"}',   false),
+  ('00000000-0000-0000-0000-0000000000b2', 'exp-b@next-hansu.test',     '{"name":"참가자B"}', false),
+  ('00000000-0000-0000-0000-0000000000b3', 'exp-c@next-hansu.test',     '{"name":"참가자C"}', false),
+  ('00000000-0000-0000-0000-0000000000b4', 'exp-d@next-hansu.test',     '{"name":"관전D"}',  false),
+  ('00000000-0000-0000-0000-0000000000b5', 'exp-out@next-hansu.test',   '{"name":"외부"}',   false);
 
 -- 호출자를 authenticated 역할의 해당 사용자로 바꾼다. 되돌릴 때는 reset role
 create function pg_temp.login(p_user uuid) returns void language plpgsql as $$

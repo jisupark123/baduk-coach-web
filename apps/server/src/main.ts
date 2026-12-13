@@ -1,6 +1,6 @@
 /**
  * 커서 릴레이 서버 진입점 — 환경변수를 읽고(config.ts) 서버를 띄운 뒤 SIGTERM·SIGINT 에 맞춰 종료한다.
- * 빌드하면 dist/server.mjs 단일 파일이 되고, VM 에서는 `node /opt/baduk-relay/server.mjs`로만 돈다(npm install 없음).
+ * 빌드하면 dist/server.mjs 단일 파일이 되고, VM 에서는 `node /opt/next-hansu-relay/server.mjs`로만 돈다(npm install 없음).
  */
 import { BUILD_VERSION } from '@/build-info';
 import { ConfigError, loadConfig, type Config } from '@/config';

@@ -172,7 +172,7 @@ function summary(ctx) {
   const width = Math.max(...rows.map(([label]) => displayWidth(label)));
 
   return [
-    `──────── baduk-coach 개발 환경 · ${title} ────────`,
+    `──────── next-hansu 개발 환경 · ${title} ────────`,
     ...rows.map(([label, value]) => `  ${label}${' '.repeat(width + 2 - displayWidth(label))}${value}`),
     `  키: p 포트 다시 보기 · r 릴레이 다시 띄우기 · h 도움말 · Ctrl+C 종료`,
     '──────────────────────────────────────────────────',

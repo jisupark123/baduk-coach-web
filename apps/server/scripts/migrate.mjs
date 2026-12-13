@@ -53,7 +53,7 @@ export function isDbPush(args) {
   return positional.some((arg, index) => arg === 'db' && positional[index + 1] === 'push');
 }
 
-/** Supabase project ref 형식(소문자 20자). 로컬 스택의 project_id(`baduk-coach-web`)가 섞여 들어오는 것을 막는다. */
+/** Supabase project ref 형식(소문자 20자). 로컬 스택의 project_id(`next-hansu-web`)가 섞여 들어오는 것을 막는다. */
 export function isProjectRef(value) {
   return /^[a-z]{20}$/.test(value);
 }

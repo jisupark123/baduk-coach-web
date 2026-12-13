@@ -16,7 +16,7 @@
 | `apps/web`    | `pnpm dev:remote`, `pnpm build`, `pnpm start`, `pnpm test:e2e`, `pnpm test:watch`           |
 
 - 레포 루트 명령은 하위 폴더에서도 `pnpm -w <명령>`(예: `pnpm -w dev`, `pnpm -w wt ls`)으로 부를 수 있습니다.
-- 프로젝트 명령은 레포 루트에서 `pnpm --filter <패키지명> <명령>`(예: `pnpm --filter baduk-coach-server db:status`)으로도 부를 수 있습니다.
+- 프로젝트 명령은 레포 루트에서 `pnpm --filter <패키지명> <명령>`(예: `pnpm --filter next-hansu-server db:status`)으로도 부를 수 있습니다.
 
 ## 1. 빠른 시작
 
@@ -146,7 +146,7 @@ worktree 는 slot N(1~99)마다 `30000 + N*10` 블록을 씁니다(30010~30995).
   `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`·`NEXT_PUBLIC_SUPABASE_COOKIE_NAME`을 환경변수로 실어 `next dev`를 띄웁니다. Next 는 이미 있는
   환경변수를 `.env*` 파일보다 우선하므로 이것만으로 로컬 스택을 봅니다.
 - 커서 릴레이 주소 `NEXT_PUBLIC_CURSOR_RELAY_URL`(`ws://localhost:<릴레이 포트>/cursor`)도 함께 넘깁니다.
-- 세션 쿠키 이름을 체크아웃마다 다르게 둡니다(메인 `sb-baduk-local-auth-token`, worktree `sb-baduk-wt<slot>-auth-token`).
+- 세션 쿠키 이름을 체크아웃마다 다르게 둡니다(메인 `sb-next-hansu-local-auth-token`, worktree `sb-next-hansu-wt<slot>-auth-token`).
   기본 이름은 Supabase URL 호스트로 정해져 로컬 스택은 전부 `sb-127-auth-token`이 되는데, 쿠키는 포트로 격리되지 않아(localhost 전체가 공유)
   메인·worktree 를 동시에 띄우면 서로의 세션을 덮어쓰기 때문입니다.
 - `NEXT_PUBLIC_SUPABASE_COOKIE_NAME`이 없으면(운영·`pnpm dev:web`) 기본 이름을 그대로 씁니다. 브라우저·서버·proxy 클라이언트가 모두
@@ -165,8 +165,8 @@ worktree 는 slot N(1~99)마다 `30000 + N*10` 블록을 씁니다(30010~30995).
 - `apps/server/supabase/config.toml`은 그대로 두고, CLI 가 읽는 `SUPABASE_*` 환경변수로 체크아웃별 값만 덮어씁니다:
   `SUPABASE_PROJECT_ID`, `SUPABASE_API_PORT`, `SUPABASE_DB_PORT`, `SUPABASE_DB_SHADOW_PORT`, `SUPABASE_STUDIO_PORT`,
   `SUPABASE_LOCAL_SMTP_PORT`, `SUPABASE_AUTH_SITE_URL`(`http://localhost:<웹 포트>`).
-- 프로젝트 ID 가 다르면 컨테이너·볼륨 이름이 달라져 스택이 서로 독립입니다. 메인은 `baduk-coach-web`, worktree 는
-  `baduk-coach-web-wt-<slug>`(slug 는 브랜치명에서 만든다)입니다. CLI 가 프로젝트 ID 를 40자에서 자르므로 긴 브랜치명의 slug 는
+- 프로젝트 ID 가 다르면 컨테이너·볼륨 이름이 달라져 스택이 서로 독립입니다. 메인은 `next-hansu-web`, worktree 는
+  `next-hansu-web-wt-<slug>`(slug 는 브랜치명에서 만든다)입니다. CLI 가 프로젝트 ID 를 40자에서 자르므로 긴 브랜치명의 slug 는
   앞부분 + 해시 4자로 줄여 40자 안에 맞춥니다(`slugify`, `scripts/dev/worktree-info.mjs`).
 - 꺼 둔 서비스:
   - `edge_runtime`: Edge Function 이 없고, inspector 포트 8083 이 doda 와 겹칩니다.

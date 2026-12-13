@@ -87,7 +87,7 @@ describe('isDbPush', () => {
 describe('isProjectRef', () => {
   it('원격 project ref 형식만 통과', () => {
     assert.equal(isProjectRef('tfuubfnsbrkwsvhfttgq'), true);
-    assert.equal(isProjectRef('baduk-coach-web'), false);
+    assert.equal(isProjectRef('next-hansu-web'), false);
     assert.equal(isProjectRef(''), false);
   });
 });

@@ -29,14 +29,14 @@ describe('isQaLoginEnabled', () => {
 
 describe('qaAccount', () => {
   it('비우면 기본 계정(owner)', () => {
-    expect(qaAccount(null)).toEqual({ name: 'owner', email: 'qa-owner@baduk.test', nickname: 'QA owner' });
-    expect(qaAccount('')).toEqual({ name: 'owner', email: 'qa-owner@baduk.test', nickname: 'QA owner' });
+    expect(qaAccount(null)).toEqual({ name: 'owner', email: 'qa-owner@next-hansu.test', nickname: 'QA owner' });
+    expect(qaAccount('')).toEqual({ name: 'owner', email: 'qa-owner@next-hansu.test', nickname: 'QA owner' });
   });
 
   it('소문자·숫자·하이픈 이름으로 계정을 만든다', () => {
     expect(qaAccount('member-2')).toEqual({
       name: 'member-2',
-      email: 'qa-member-2@baduk.test',
+      email: 'qa-member-2@next-hansu.test',
       nickname: 'QA member-2',
     });
   });

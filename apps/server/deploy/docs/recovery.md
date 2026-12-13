@@ -26,8 +26,8 @@ ssh ubuntu@<ip> 'curl -fsS http://127.0.0.1:8080/healthz'   # 2. VM 안에서
 
 ```bash
 ssh ubuntu@<ip>
-systemctl status baduk-relay --no-pager
-journalctl -u baduk-relay -n 200 --no-pager
+systemctl status next-hansu-relay --no-pager
+journalctl -u next-hansu-relay -n 200 --no-pager
 ```
 
 - `Condition: start condition unmet` / `ConditionPathExists=... was not met` — 실행 파일이 없다. 첫 배포 전이거나 첫 배포가 실패해 `server.mjs.failed` 로 옮겨진 상태다. `deploy.sh` 로 다시 배포한다.
@@ -38,21 +38,21 @@ journalctl -u baduk-relay -n 200 --no-pager
 수동 재시작:
 
 ```bash
-sudo systemctl restart baduk-relay
+sudo systemctl restart next-hansu-relay
 ```
 
 ---
 
 ## 환경변수 형식 오류로 시작하지 않을 때
 
-서버는 시작할 때 `/etc/baduk-relay/env`를 검사하고(`src/config.ts`), 필수값이 없거나 형식이 틀리면 `ERROR config detail=...`을 남기고 종료 코드 1 로
+서버는 시작할 때 `/etc/next-hansu-relay/env`를 검사하고(`src/config.ts`), 필수값이 없거나 형식이 틀리면 `ERROR config detail=...`을 남기고 종료 코드 1 로
 바로 끝난다. 흔한 원인은 `ALLOWED_ORIGINS`에 **끝 슬래시나 경로**가 붙은 것이다(`https://example.com/`, `https://example.com/app`). 대문자 호스트·
 기본 포트(`https://example.com:443`)도 같다 — 브라우저의 `Origin` 헤더와 영영 맞지 않으므로 서버가 시작을 거부한다. Terraform 변수 검증이
 같은 규칙으로 막지만, VM 에서 `sudoedit`로 고친 값은 검증을 거치지 않는다.
 
 증상:
 
-- `systemctl status baduk-relay`가 `activating (auto-restart)`를 반복한다(재시작 간격 1초 → 최대 60초). VM 안 `/healthz`가 연결 거부.
+- `systemctl status next-hansu-relay`가 `activating (auto-restart)`를 반복한다(재시작 간격 1초 → 최대 60초). VM 안 `/healthz`가 연결 거부.
 - 바깥에서는 Caddy 가 10초(`lb_try_duration`) 붙잡다가 502 를 돌려준다. 웹은 릴레이에 붙지 못하고 Supabase 로 커서를 보낸다.
 - 이 상태에서 `deploy.sh`를 돌리면 `/healthz` 확인이 `HEALTH_TIMEOUT`(30초) 동안 실패하고 `✗ /healthz 실패 — 최근 로그:` 아래에 `ERROR config`가
   보인다. 이어서 이전 파일로 되돌리지만, env 는 그대로라 이전 파일도 같은 이유로 뜨지 않아 `✗ 롤백 후에도 /healthz 실패`로 끝난다.
@@ -61,14 +61,14 @@ sudo systemctl restart baduk-relay
 확인:
 
 ```bash
-ssh ubuntu@<ip> 'journalctl -u baduk-relay -n 50 --no-pager | grep "ERROR config"'
-ssh ubuntu@<ip> 'sudo grep ALLOWED_ORIGINS /etc/baduk-relay/env'
+ssh ubuntu@<ip> 'journalctl -u next-hansu-relay -n 50 --no-pager | grep "ERROR config"'
+ssh ubuntu@<ip> 'sudo grep ALLOWED_ORIGINS /etc/next-hansu-relay/env'
 ```
 
 복구:
 
-1. `sudoedit /etc/baduk-relay/env`로 값을 고친다(형식은 [operations.md](./operations.md#환경변수-변경)). 같은 값을 `terraform.tfvars`에도 고쳐 둔다.
-2. `sudo systemctl restart baduk-relay` 뒤 `curl -fsS http://127.0.0.1:8080/healthz`로 확인한다.
+1. `sudoedit /etc/next-hansu-relay/env`로 값을 고친다(형식은 [operations.md](./operations.md#환경변수-변경)). 같은 값을 `terraform.tfvars`에도 고쳐 둔다.
+2. `sudo systemctl restart next-hansu-relay` 뒤 `curl -fsS http://127.0.0.1:8080/healthz`로 확인한다.
 3. `deploy.sh`가 롤백한 상태라면 VM 에는 이전 빌드가 돈다. 새 빌드가 필요하면 `deploy.sh`를 다시 실행한다. 첫 배포가 실패해 `server.mjs.failed`만 남았으면
    2 대신 `deploy.sh`를 다시 실행한다(실행 파일이 없어 서비스가 시작을 건너뛴다).
 
@@ -86,7 +86,7 @@ sudo iptables -L INPUT -n --line-numbers
 - **ACME 챌린지 실패** — 80/443 이 막혔다. OCI Security List(콘솔)와 VM iptables 둘 다 열려 있어야 한다. iptables 에서 `REJECT` 줄보다 위에 `dpt:80` · `dpt:443` ACCEPT 가 있는지 본다. 없으면:
 
   ```bash
-  sudo bash /opt/baduk-relay/bin/bootstrap.sh   # 멱등이다. 포트 열기 · 저장까지 다시 한다
+  sudo bash /opt/next-hansu-relay/bin/bootstrap.sh   # 멱등이다. 포트 열기 · 저장까지 다시 한다
   ```
 
 - **Let's Encrypt 발급 한도** — 같은 이름으로 인스턴스를 자주 다시 만들면 걸릴 수 있다([gotchas.md](./gotchas.md#lets-encrypt-발급-한도)). 로그에 `rateLimited` 가 보이면 기다린다.

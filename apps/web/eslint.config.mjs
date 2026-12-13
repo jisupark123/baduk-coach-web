@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 
-import nextConfig, { JS_TS_FILES } from '@baduk-coach/eslint-config/next';
+import nextConfig, { JS_TS_FILES } from '@next-hansu/eslint-config/next';
 import { defineConfig } from 'eslint/config';
 
 const eslintConfig = defineConfig([

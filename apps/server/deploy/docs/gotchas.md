@@ -53,9 +53,9 @@ OCI Ubuntu 이미지는 Security List 와 별개로 VM 안 iptables(`/etc/iptabl
 
 Caddy · Node · OS 가 1GB 를 나눠 쓴다. 스왑 1GB 를 두었지만 비상용이다. 릴레이 서버는 `MemoryMax=320M`, V8 힙 192MB(`NODE_OPTIONS`)로 묶여 있다. 서버에 메모리를 많이 쓰는 기능을 넣으면 이 값부터 본다. Docker 를 쓰지 않는 것도 이 때문이다.
 
-### 첫 배포 전 `baduk-relay.service` 는 inactive 가 정상이다
+### 첫 배포 전 `next-hansu-relay.service` 는 inactive 가 정상이다
 
-`ConditionPathExists=/opt/baduk-relay/server.mjs` 라 실행 파일이 없으면 시작을 건너뛴다(실패가 아니다). 재시작 루프가 생기지 않게 하려는 것이다.
+`ConditionPathExists=/opt/next-hansu-relay/server.mjs` 라 실행 파일이 없으면 시작을 건너뛴다(실패가 아니다). 재시작 루프가 생기지 않게 하려는 것이다.
 
 ---
 

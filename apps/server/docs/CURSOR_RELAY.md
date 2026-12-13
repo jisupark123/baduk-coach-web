@@ -6,7 +6,7 @@ DB·인증·접속자(Presence)·수순은 그대로 Supabase 입니다.
 - 커서는 **유실을 허용**하는 레이어입니다. 서버에는 저장소도 상태 복구도 없습니다. 서버가 죽거나 연결이 끊기면 웹이 Supabase Realtime
   broadcast 로 되돌아갑니다(웹의 책임).
 - 운영은 OCI VM(메모리 1GB, CPU 1/8 코어 버스트) 한 대에서 Caddy 뒤에 붙어 돕니다. 인프라·배포는 [`../deploy/docs/README.md`](../deploy/docs/README.md).
-- 와이어 프로토콜(프레임 타입·종료 코드·크기 제한 등)의 정본은 웹과 공유하는 계약 패키지 `@baduk-coach/contracts`
+- 와이어 프로토콜(프레임 타입·종료 코드·크기 제한 등)의 정본은 웹과 공유하는 계약 패키지 `@next-hansu/contracts`
   ([`packages/contracts`](../../../packages/contracts/README.md))입니다. 바꾸면 웹 코드와 함께 바꿉니다.
 
 ## 1. 프로토콜
@@ -116,7 +116,7 @@ WebSocket, 경로 `/cursor`, 텍스트 프레임 하나에 JSON 객체 하나.
 
 | 파일                 | 역할                                                                            |
 | -------------------- | ------------------------------------------------------------------------------- |
-| `src/limits.ts`      | 서버만 쓰는 운영 한도(방당 연결 수·느린 수신자). 프로토콜 계약은 `@baduk-coach/contracts` |
+| `src/limits.ts`      | 서버만 쓰는 운영 한도(방당 연결 수·느린 수신자). 프로토콜 계약은 `@next-hansu/contracts` |
 | `src/frame.ts`       | 클라이언트 프레임 파싱·검증, 서버 프레임 직렬화(순수)                           |
 | `src/rooms.ts`       | 방 상태·peers 계산·연결 수 제한(순수)                                           |
 | `src/rate-limit.ts`  | 토큰 버킷(순수)                                                                 |
@@ -139,10 +139,10 @@ WebSocket, 경로 `/cursor`, 텍스트 프레임 하나에 JSON 객체 하나.
 | `pnpm dev`       | 스택을 띄운 뒤 `tsx watch`로 릴레이를 띄운다(소스가 바뀌면 다시 시작). 버전은 `dev`                         |
 | `pnpm dev:relay` | 스택이 떠 있을 때 릴레이만 띄운다. 레포 루트의 `pnpm dev`가 웹과 함께 이것을 부른다                         |
 
-- VM 에서는 `npm install` 없이 `node /opt/baduk-relay/server.mjs`로만 돕니다. 네이티브 모듈이나 외부 파일이 필요한 의존성을 더하지 않습니다.
-  계약 패키지 `@baduk-coach/contracts`는 TS 소스를 그대로 내보내므로 번들에 함께 들어갑니다(따로 빌드하지 않는다).
+- VM 에서는 `npm install` 없이 `node /opt/next-hansu-relay/server.mjs`로만 돕니다. 네이티브 모듈이나 외부 파일이 필요한 의존성을 더하지 않습니다.
+  계약 패키지 `@next-hansu/contracts`는 TS 소스를 그대로 내보내므로 번들에 함께 들어갑니다(따로 빌드하지 않는다).
   ws 의 선택적 네이티브 가속 모듈(`bufferutil`·`utf-8-validate`)은 번들에 넣지 않고, 없으면 ws 가 순수 JS 로 돕니다.
-- 배포는 `deploy/deploy.sh`가 `pnpm --filter baduk-coach-server build`로 만든 파일을 올리고 `/healthz`로 확인합니다
+- 배포는 `deploy/deploy.sh`가 `pnpm --filter next-hansu-server build`로 만든 파일을 올리고 `/healthz`로 확인합니다
   ([`../deploy/docs/operations.md`](../deploy/docs/operations.md)).
 
 ## 6. 알려진 한계

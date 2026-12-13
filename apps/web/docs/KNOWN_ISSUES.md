@@ -193,7 +193,7 @@ chown .../supabase/snippets: permission denied` 로 스택 전체가 내려간�
 - **원인**: 릴레이 프레임 상한(2048바이트)이 join 에도 걸려 있었다. join 에 싣는 Supabase access token 은 user_metadata(이름 · 아바타 URL 등)를
   담아 Google 로그인 사용자면 1.5KB 를 넘기 쉽다. 웹은 넘치는 프레임을 보내지 않고 버리고(서버는 받으면 `1009`로 닫는다), ready 가 오지 않아
   핸드셰이크 시간 초과 → 재연결만 반복했다. 짧은 토큰을 쓰는 단위 테스트 · 로컬 QA 계정으로는 드러나지 않는다.
-- **해결**: 계약을 나눴다 — msg 는 2048바이트, join 등 그 밖의 프레임은 8192바이트(`@baduk-coach/contracts`의 `RELAY_MAX_MSG_FRAME_BYTES` ·
+- **해결**: 계약을 나눴다 — msg 는 2048바이트, join 등 그 밖의 프레임은 8192바이트(`@next-hansu/contracts`의 `RELAY_MAX_MSG_FRAME_BYTES` ·
   `RELAY_MAX_FRAME_BYTES`). 서버는 ws `maxPayload`를 8192 로 두고 msg 만 따로 2048 로 거른다. 양쪽 테스트가 약 3KB 토큰의 join 을 확인한다.
 
 ## e2e 를 돌린 뒤 `pnpm lint`가 한참 멈춘다 — Playwright 리포트의 trace 뷰어 번들을 검사한다

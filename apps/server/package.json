@@ -1,5 +1,5 @@
 {
-  "name": "baduk-coach-server",
+  "name": "next-hansu-server",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -35,13 +35,13 @@
     "*.{js,mjs,ts}": "eslint --fix"
   },
   "dependencies": {
-    "@baduk-coach/contracts": "workspace:*",
+    "@next-hansu/contracts": "workspace:*",
     "ws": "^8.23.2"
   },
   "devDependencies": {
-    "@baduk-coach/eslint-config": "workspace:*",
-    "@baduk-coach/prettier-config": "workspace:*",
-    "@baduk-coach/tsconfig": "workspace:*",
+    "@next-hansu/eslint-config": "workspace:*",
+    "@next-hansu/prettier-config": "workspace:*",
+    "@next-hansu/tsconfig": "workspace:*",
     "@types/node": "^24.19.5",
     "@types/ws": "^8.18.2",
     "concurrently": "catalog:",

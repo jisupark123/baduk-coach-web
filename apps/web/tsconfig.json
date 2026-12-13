@@ -1,6 +1,6 @@
 {
-  // 공통 컴파일 옵션은 @baduk-coach/tsconfig/next.json(packages/tsconfig)이 정한다
-  "extends": "@baduk-coach/tsconfig/next.json",
+  // 공통 컴파일 옵션은 @next-hansu/tsconfig/next.json(packages/tsconfig)이 정한다
+  "extends": "@next-hansu/tsconfig/next.json",
   "compilerOptions": {
     /* 경로 설정 (Paths) */
     "baseUrl": "./", // 모듈 해석의 기준 경로
