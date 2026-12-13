@@ -61,8 +61,8 @@
 | VCN             | `10.0.0.0/16` · 퍼블릭 서브넷 `10.0.1.0/24` · 인터넷 게이트웨이 · 라우트 테이블         |
 | Security List   | 인바운드 TCP 22(`admin_cidr`만) · TCP 80 · TCP 443 · UDP 443 · ICMP 3/4(Path MTU)        |
 | 인스턴스        | `VM.Standard.E2.1.Micro`(1/8 OCPU 버스트 · 1GB) · Ubuntu 24.04 최신 · 부트 볼륨 50GB    |
-| 퍼블릭 IP       | 임시(ephemeral) IP. **인스턴스를 다시 만들면 바뀐다**                                    |
-| 로드밸런서 · 예약 IP | 만들지 않는다                                                                      |
+| 퍼블릭 IP       | 예약(reserved) IP. 인스턴스를 다시 만들어도 그대로다                                     |
+| 로드밸런서      | 만들지 않는다                                                                           |
 
 ---
 
@@ -72,7 +72,7 @@
 
 ```
 deploy/
-  terraform/                 OCI 리소스(VCN · Security List · 인스턴스)
+  terraform/                 OCI 리소스(VCN · Security List · 인스턴스 · 예약 IP)
     terraform.tfvars.example 변수 예시. terraform.tfvars 는 gitignore
     .terraform.lock.hcl      프로바이더 버전 고정 — 커밋한다
   cloud-init.yaml            인스턴스 부팅 정의. Terraform 이 templatefile 로 값을 채운다
@@ -132,7 +132,7 @@ terraform plan -out=tfplan
 
 plan 결과에서 확인할 것:
 
-- 새로 만들어지는 리소스가 VCN · 인터넷 게이트웨이 · 라우트 테이블 · Security List · 서브넷 · 인스턴스 **6개뿐**인지
+- 새로 만들어지는 리소스가 VCN · 인터넷 게이트웨이 · 라우트 테이블 · Security List · 서브넷 · 인스턴스 · 예약 퍼블릭 IP **7개뿐**인지
 - 인스턴스 `shape` 가 `VM.Standard.E2.1.Micro` 이고 `boot_volume_size_in_gbs` 가 50 인지
 - Security List 의 22 번 `source` 가 내 `admin_cidr` 인지
 

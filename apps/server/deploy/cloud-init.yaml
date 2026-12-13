@@ -12,6 +12,12 @@
 #
 # 최초 부팅에 한 번만 실행된다. 진행 상황·오류는 /var/log/cloud-init-output.log 에 남는다.
 # ---------------------------------------------------------------------------
+# 예약 퍼블릭 IP 는 인스턴스가 만들어진 직후에 붙는다(terraform/compute.tf). 그 전에는 바깥으로 나가지 못해
+# 아래 패키지 설치가 실패하므로, 바깥 연결이 될 때까지 최대 5분 기다린다. DNS 에 기대지 않게 IP 로 확인한다.
+# bootcmd 는 부팅마다 실행되지만 연결돼 있으면 바로 지나간다.
+bootcmd:
+  - [bash, -c, 'for i in $(seq 1 100); do timeout 3 bash -c "</dev/tcp/1.1.1.1/443" 2>/dev/null && exit 0; sleep 3; done; echo "바깥 연결 확인 실패 — 예약 퍼블릭 IP 가 붙었는지 확인" >&2']
+
 package_update: true
 package_upgrade: true
 packages:

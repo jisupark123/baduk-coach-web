@@ -75,7 +75,7 @@ sudo systemctl restart baduk-relay
 
 같은 값을 `terraform.tfvars` 에도 고쳐 둔다. 그래야 인스턴스를 다시 만들 때 옛 값으로 돌아가지 않는다.
 
-**B. 인스턴스를 새로 만든다** — [recovery.md](./recovery.md#인스턴스-재생성). IP 가 바뀐다.
+**B. 인스턴스를 새로 만든다** — [recovery.md](./recovery.md#인스턴스-재생성). 예약 IP 라 IP 는 그대로다.
 
 `ALLOWED_ORIGINS` 는 쉼표로 이어 붙인 origin 목록이다(예: `https://example.com,https://www.example.com`). 브라우저가 보내는 `Origin` 헤더와
 글자 그대로 비교하므로 그 모양(`scheme://host[:port]`)으로 적는다 — 경로 · 끝 슬래시를 붙이지 않고, 호스트는 소문자로, 기본 포트(`:443`·`:80`)는

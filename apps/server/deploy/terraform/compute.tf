@@ -58,9 +58,9 @@ resource "oci_core_instance" "relay" {
 
   create_vnic_details {
     subnet_id = oci_core_subnet.public.id
-    # 임시(ephemeral) 퍼블릭 IP. Always Free 마이크로 인스턴스에 포함된다.
-    # 예약(reserved) 퍼블릭 IP 는 쓰지 않는다. 인스턴스를 다시 만들면 IP 가 바뀌므로 DNS 를 갱신해야 한다.
-    assign_public_ip = true
+    # 임시(ephemeral) 퍼블릭 IP 는 받지 않는다. 아래 예약(reserved) 퍼블릭 IP 를 인스턴스가 만들어진 직후에 붙인다.
+    # 그 사이 몇 초 동안은 바깥으로 나가지 못하므로 cloud-init 이 연결될 때까지 기다린다(../cloud-init.yaml 의 bootcmd).
+    assign_public_ip = false
     hostname_label   = "relay"
   }
 
@@ -82,5 +82,30 @@ resource "oci_core_instance" "relay" {
       # OCI 가 자동으로 붙이는 태그(Oracle-Tags.CreatedBy 등) 때문에 매번 diff 가 생기는 것을 막는다.
       defined_tags,
     ]
+  }
+}
+
+# 인스턴스의 기본 VNIC 과 그 프라이빗 IP. 예약 퍼블릭 IP 를 붙일 대상이다.
+data "oci_core_vnic_attachments" "relay" {
+  compartment_id = var.compartment_ocid
+  instance_id    = oci_core_instance.relay.id
+}
+
+data "oci_core_private_ips" "relay" {
+  vnic_id = data.oci_core_vnic_attachments.relay.vnic_attachments[0].vnic_id
+}
+
+# 예약(reserved) 퍼블릭 IP. 인스턴스와 수명이 따로라, 인스턴스를 다시 만들어도 같은 IP 가 새 인스턴스에 붙는다
+# (private_ip_id 만 바뀌는 제자리 갱신). DNS A 레코드를 고칠 필요가 없다.
+# `terraform destroy` 나 이 리소스를 지우면 IP 를 반납하고, 다시 만들면 다른 IP 를 받는다.
+resource "oci_core_public_ip" "relay" {
+  compartment_id = var.compartment_ocid
+  display_name   = var.name_prefix
+  lifetime       = "RESERVED"
+  private_ip_id  = data.oci_core_private_ips.relay.private_ips[0].id
+
+  lifecycle {
+    # OCI 가 자동으로 붙이는 태그 때문에 매번 diff 가 생기는 것을 막는다.
+    ignore_changes = [defined_tags]
   }
 }

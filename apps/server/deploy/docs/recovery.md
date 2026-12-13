@@ -82,7 +82,7 @@ journalctl -u caddy -n 200 --no-pager | grep -iE 'error|acme|challenge|certifica
 sudo iptables -L INPUT -n --line-numbers
 ```
 
-- **DNS 가 다른 IP 를 가리킨다** — 인스턴스를 다시 만들었으면 IP 가 바뀐다. A 레코드를 새 IP 로 고친다. Caddy 는 알아서 재시도한다.
+- **DNS 가 다른 IP 를 가리킨다** — 예약 IP 라 인스턴스를 다시 만들어도 IP 는 그대로지만, `terraform destroy` 뒤에 다시 만들었으면 바뀐다. A 레코드를 `terraform output public_ip` 값으로 고친다. Caddy 는 알아서 재시도한다.
 - **ACME 챌린지 실패** — 80/443 이 막혔다. OCI Security List(콘솔)와 VM iptables 둘 다 열려 있어야 한다. iptables 에서 `REJECT` 줄보다 위에 `dpt:80` · `dpt:443` ACCEPT 가 있는지 본다. 없으면:
 
   ```bash
@@ -111,12 +111,12 @@ OCI 콘솔 > Compute > Instances 에서 상태를 본다.
 cd apps/server/deploy/terraform
 terraform plan -replace=oci_core_instance.relay -out=tfplan   # 인스턴스 1개 교체만 나오는지 확인
 terraform apply tfplan
-terraform output                                              # 새 public_ip
+terraform output                                              # public_ip 는 그대로다(예약 IP)
 ```
 
 콘솔에서 이미 지워졌다면 `-replace` 없이 `terraform plan` 만 해도 새로 만든다.
 
-이후 [README.md](./README.md#최초-구성) 의 3(DNS 갱신) → 4(cloud-init 대기) → 5(첫 배포)를 다시 한다. ssh 의 `known_hosts` 에 옛 호스트 키가 남아 있으면 `ssh-keygen -R <옛 ip>` 로 지운다.
+이후 [README.md](./README.md#최초-구성) 의 4(cloud-init 대기) → 5(첫 배포)를 다시 한다. IP 가 그대로라 DNS 는 고치지 않는다. 호스트 키는 새로 만들어지므로 `ssh-keygen -R <ip>` 로 `known_hosts` 의 옛 키를 지운다.
 
 ---
 
