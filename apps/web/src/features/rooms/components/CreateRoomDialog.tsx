@@ -17,16 +17,26 @@ import {
 
 /**
  * 복기실 생성.
- * 방 목록 화면을 두지 않기로 했으므로(확정 사항) 생성 진입점은 여기 하나다.
+ * 회원에게는 방 목록 화면을 두지 않는다(확정 사항). 방을 만드는 곳은 모두 이 다이얼로그를 쓴다.
  * 기보는 방을 만든 뒤 방 안에서 올린다.
  */
-export function CreateRoomDialog() {
+export function CreateRoomDialog({
+  compact = false,
+}: {
+  /** 머리글처럼 좁은 자리에 두는 작은 버튼 */ compact?: boolean;
+}) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button size='lg' className='h-12 border-0 px-8 text-base shadow-none transition-all hover:shadow-lg'>
-          복기 도구 시작하기 <ArrowRight className='ml-2 h-4 w-4' />
-        </Button>
+        {compact ? (
+          <Button variant='outline' size='sm'>
+            복기 도구 시작하기
+          </Button>
+        ) : (
+          <Button size='lg' className='h-12 border-0 px-8 text-base shadow-none transition-all hover:shadow-lg'>
+            복기 도구 시작하기 <ArrowRight className='ml-2 h-4 w-4' />
+          </Button>
+        )}
       </DialogTrigger>
 
       <DialogContent className='sm:max-w-md'>

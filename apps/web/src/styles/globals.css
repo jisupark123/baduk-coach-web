@@ -11,6 +11,8 @@
   --font-mono: var(--font-geist-mono);
   --font-manrope: var(--font-manrope);
   --font-inter: var(--font-inter);
+  --font-serif-kr: var(--font-noto-serif-kr);
+  --font-sans-kr: var(--font-noto-sans-kr);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -49,7 +51,9 @@
   --radius-4xl: calc(var(--radius) + 16px);
 }
 
-:root {
+/* [data-theme='light'] — 다크가 기본인 앱 안에서 밝은 화면(홈)을 감싸는 범위. 그 안에서는 라이트 토큰이 다시 적용된다 */
+:root,
+[data-theme='light'] {
   --radius: 0.5rem;
   --background: hsl(0 0% 100%);
   --foreground: hsl(0 0% 11%);
@@ -116,6 +120,32 @@
   --sidebar-accent-foreground: hsl(0 0% 98%);
   --sidebar-border: hsl(0 0% 20%);
   --sidebar-ring: hsl(153 60% 53%);
+}
+
+/* 밝은 화면의 메인 컬러는 짙은 녹색이다 (docs/marketing/DESIGN_DIRECTION.md "색") */
+[data-theme='light'] {
+  --primary: var(--color-emerald-800);
+  --primary-foreground: var(--color-white);
+  --ring: var(--color-emerald-800);
+}
+
+/* 페이지 끝을 넘겨 스크롤하면 body 의 배경이 드러난다. 밝은 화면에서는 body 도 그 화면의 바탕색으로 맞춘다 */
+body:has([data-theme='light']) {
+  background-color: var(--color-stone-50);
+}
+
+/* 기기가 다크 모드여도 밝은 화면의 스크롤바는 밝게 그린다 */
+html:has([data-theme='light']) {
+  color-scheme: light;
+}
+
+/* 홈의 첫 장면들에 스크롤을 약하게 맞춘다 (docs/marketing/DESIGN_DIRECTION.md "스크롤") */
+@media (prefers-reduced-motion: no-preference) {
+  html:has([data-scroll-snap]) {
+    scroll-snap-type: y proximity;
+    /* 구역으로 이동하는 링크를 누르면 부드럽게 움직인다 */
+    scroll-behavior: smooth;
+  }
 }
 
 @layer base {

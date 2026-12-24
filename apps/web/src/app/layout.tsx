@@ -1,7 +1,7 @@
 import '@/styles/globals.css';
 
 import type { Metadata } from 'next';
-import { Geist, Geist_Mono, Manrope, Inter } from 'next/font/google';
+import { Geist, Geist_Mono, Manrope, Inter, Noto_Sans_KR, Noto_Serif_KR } from 'next/font/google';
 
 import { Providers } from '@/app/providers';
 
@@ -25,9 +25,22 @@ const inter = Inter({
   subsets: ['latin'],
 });
 
+// 홈(과외 소개)의 한글 글꼴 — 제목은 명조, 본문은 고딕 (docs/marketing/DESIGN_DIRECTION.md)
+const notoSerifKr = Noto_Serif_KR({
+  variable: '--font-noto-serif-kr',
+  subsets: ['latin'],
+  weight: ['700'],
+});
+
+const notoSansKr = Noto_Sans_KR({
+  variable: '--font-noto-sans-kr',
+  subsets: ['latin'],
+});
+
 export const metadata: Metadata = {
-  title: '바둑 코치',
-  description: '실시간으로 함께 두고 검토하는 바둑 복기실',
+  title: '다음 한 수 | 온라인 바둑 과외',
+  description:
+    '성인을 위한 온라인 바둑 과외예요. 사범님이 바로 앞에 앉아 있는 것처럼, 같은 판에서 함께 놓아 보며 배워요.',
 };
 
 export default function RootLayout({
@@ -37,9 +50,10 @@ export default function RootLayout({
 }>) {
   return (
     // TODO: 추후 next-themes를 사용하여 다크모드/라이트모드 전환 기능 추가
-    <html lang='ko' className='dark'>
+    // data-scroll-behavior — 홈의 부드러운 스크롤을 페이지를 옮길 때는 끄도록 Next.js 에 알린다
+    <html lang='ko' className='dark' data-scroll-behavior='smooth'>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} ${manrope.variable} ${inter.variable} overflow-x-hidden antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} ${manrope.variable} ${inter.variable} ${notoSerifKr.variable} ${notoSansKr.variable} overflow-x-hidden antialiased`}
       >
         <Providers>{children}</Providers>
       </body>
