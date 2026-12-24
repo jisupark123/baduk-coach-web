@@ -42,7 +42,7 @@ type ParseResult = { ok: true; ops: SgfOp[]; meta: Record<string, unknown> } | {
  * 식별자 앞에 다른 대문자가 붙은 속성(`APB[` 등)에는 매치하지 않는다.
  * 값 안의 이스케이프(`\]`, `\\`)는 풀어서 돌려준다. 값이 없으면 `null`.
  */
-function extractRootProperty(content: string, ident: string): string | null {
+export function extractRootProperty(content: string, ident: string): string | null {
   const firstMoveIndex = content.search(/;[BW]\[/);
   const rootSegment = firstMoveIndex === -1 ? content : content.slice(0, firstMoveIndex);
   const match = rootSegment.match(new RegExp(`(?<![A-Z])${ident}\\[((?:\\\\.|[^\\]\\\\])*)\\]`));

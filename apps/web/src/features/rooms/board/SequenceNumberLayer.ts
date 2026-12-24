@@ -52,8 +52,14 @@ function resolveFontFamily(): string {
 export class SequenceNumberLayer implements BoardRenderLayer {
   readonly playTrigger = 'auto';
 
+  private readonly hasLatestMarker: boolean;
   private sequence: SequenceHistory | null = null;
   private requestRender: (() => void) | null = null;
+
+  /** `hasLatestMarker`: 판에 마지막 수 표식이 있는가. 없으면 최근 수의 번호도 가운데에 그린다 */
+  constructor(hasLatestMarker = true) {
+    this.hasLatestMarker = hasLatestMarker;
+  }
 
   onAttach({ requestRender }: { requestRender: () => void }): void {
     this.requestRender = requestRender;
@@ -104,7 +110,7 @@ export class SequenceNumberLayer implements BoardRenderLayer {
       numbered.add(key);
 
       const label = String(index + 1);
-      const isLatest = index === latestIndex;
+      const isLatest = this.hasLatestMarker && index === latestIndex;
       const fontSize = isLatest
         ? latestNumberFontSize(label, metrics.stoneSize)
         : sequenceNumberFontSize(label, metrics.stoneSize);

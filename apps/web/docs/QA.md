@@ -74,6 +74,8 @@ pnpm test:db                                   # supabase/tests/database/*.test.
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `apps/server/supabase/tests/database/room_idle_cleanup.test.sql`  | 방치된 방 정리 — 활동 신호 기록(방 생성·멤버·viewer·게스트, throttle, 비멤버 거부), 10분 경계, 활동 행 없는 방, cascade, 한도, 권한, cron 예약                      |
 | `apps/server/supabase/tests/database/room_member_expiry.test.sql` | 떠난 참가자 정리 — 멤버 활동 기록(입장·신호·throttle·비멤버), 5분 경계, 방장 넘기기(접속 중·editor·입장 순, 넘길 사람 없음), 재입장 요청 자격·승인, 권한, cron 예약 |
+| `apps/server/supabase/tests/database/reports.test.sql` | 기보 리포트 — 공개한 것만 보인다(비로그인·회원), 관리자만 쓰고 고치고 지운다 |
+| `apps/server/supabase/tests/database/user_roles.test.sql` | 회원 역할 — 본인 역할만 보인다, 스스로 관리자가 될 수 없다, 관리자만 모든 방의 목록을 보고 지운다, 관리자에게도 멤버가 아닌 방의 내용은 열리지 않는다 |
 
 ## 3. 시나리오
 
@@ -87,6 +89,8 @@ pnpm test:db                                   # supabase/tests/database/*.test.
 | 6   | 방치된 방 정리: 방 화면이 활동 신호를 보낸다, 열어 둔 방은 정리되지 않는다, 모두 탭을 닫고 10분이 지나면 정리돼 다시 열면 종료 안내, 열어 둔 탭도 방이 정리되면 종료 안내로 바뀐다. 시간 경과는 DB 에서 활동 시각을 돌려 흉내 낸다(`e2e/support/db.ts`)                                              | `e2e/room-cleanup.e2e.ts`  |
 | 7   | 떠난 참가자 정리: 탭을 닫아도 5분 안에는 멤버로 남아 승인 없이 돌아온다, 5분이 지나면 방에서 빠지고 재입장 요청 → 방장 승인으로 돌아온다, 열어 둔 탭도 내보내지면 재입장 안내로 바뀐다, 방장의 신호가 5분 넘게 끊기면 남은 참가자가 방장이 된다. 시간 경과는 DB 에서 멤버 활동 시각을 돌려 흉내 낸다 | `e2e/member-expiry.e2e.ts` |
 | 8   | 커서 통로: 두 브라우저가 같은 방에서 릴레이에 붙으면 방장의 커서가 **릴레이 소켓**으로 나가 참가자 화면에서 움직인다. 릴레이 프로세스를 죽이면 **Supabase Realtime 소켓**으로 넘어가 계속 보이고, 다시 띄우면(재연결 백오프 뒤) 다시 릴레이로 나간다. 릴레이를 SIGSTOP 으로 멈추면(TCP 는 살아 있다) ping 타임아웃으로 11초 안에 Supabase 로 넘어가고, 되살리면 릴레이로 돌아온다. 전환 · 복구 시간을 로그(`[cursor-relay]`)와 리포트 annotation 에 남긴다(§6) | `e2e/cursor-relay.e2e.ts`  |
+| 9   | 기보 리포트 견본: 관리자가 SGF 로 만들고 장면·참고도·글을 채워 저장 → 초안은 방문자에게 404 → 공개하면 홈에서 열어 본다 → 초안으로 돌리면 사라진다 → 삭제 | `e2e/reports.e2e.ts` |
+| 10  | 관리 메뉴: 일반 회원에게는 관리 버튼이 없고 `/admin`은 404, 비로그인은 로그인 화면. 관리자는 홈의 관리 버튼으로 들어가 다른 사람의 복기방을 목록에서 보고 지운다(방 안에는 못 들어간다) | `e2e/admin.e2e.ts` |
 
 미포함(수동 확인):
 
@@ -105,10 +109,10 @@ pnpm test:db                                   # supabase/tests/database/*.test.
 | 위치                      | 역할                                                                                                                                                                     |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `playwright.config.ts`    | 설정 — `*.e2e.ts`, 워커 1, 설치된 Chrome, ko-KR, 실패 시 trace·스크린샷, `webServer: pnpm dev`(재사용)                                                                   |
-| `e2e/support/auth.ts`     | `qaLogin` — QA 로그인 주소를 연다                                                                                                                                        |
+| `e2e/support/auth.ts`     | `qaLogin` — QA 로그인 주소를 연다. `qaLoginAsAdmin` — QA 계정 `admin`으로 로그인하고 관리자 역할을 준다                                                                                                                                        |
 | `e2e/support/fixtures.ts` | `test`·`expect`. 기본 `page`는 방장(워커당 한 번 로그인한 세션), `room`(새 방), `newVisitor`(로그인 안 한 새 컨텍스트), `admitMember`(QA 계정을 초대·승인해 들인 참가자) |
 | `e2e/support/room.ts`     | 방 만들기, 초대 링크 복사(클립보드), 승인 대기·승인·입장 확인                                                                                                            |
-| `e2e/support/db.ts`       | 로컬 DB 에 postgres 로 SQL 실행(`docker exec … psql`) — 활동 시각 돌리기·방 정리·멤버 정리 한 번 돌리기·방 존재·멤버 수 확인. 화면으로 만들 수 없는 시간 경과에만 쓴다   |
+| `e2e/support/db.ts`       | 로컬 DB 에 postgres 로 SQL 실행(`docker exec … psql`) — 활동 시각 돌리기·방 정리·멤버 정리 한 번 돌리기·방 존재·멤버 수 확인. 화면으로 만들 수 없는 것(시간 경과·관리자 역할)에만 쓴다   |
 | `e2e/support/cursor.ts`   | 커서 통로 판정 — 방장이 보낸 커서 메시지가 어느 소켓(릴레이 `/cursor` · Supabase `/realtime/v1/websocket`)으로 나갔는지 모으고(`watchSentCursors`), 마우스를 움직여 통로가 바뀔 때까지 기다리고(`moveUntilRoute`), 상대 화면 커서 위치 판정(`expectCursorVia`) |
 | `e2e/support/relay.ts`    | `pnpm dev`가 띄운 릴레이 죽이기(SIGKILL) · 멈추기(SIGSTOP/SIGCONT) · 다시 띄우기(dev.mjs 에 SIGUSR2). fixture `relay`가 테스트 뒤 되살린다(§6)            |
 | `e2e/support/board.ts`    | 반상 교차점 클릭(`clickPoint`), 수순 표시 판정(`expectSequence`), 수순 이동 버튼, 모드 배지(`boardModeBadge`)·놓아보기 버튼(`variationToggle`)                           |
@@ -128,7 +132,7 @@ pnpm test:db                                   # supabase/tests/database/*.test.
 ## 5. 주의점
 
 - **테스트 데이터는 이 체크아웃의 로컬 개발 DB 에 쌓입니다.** 실행마다 새 방이 생깁니다. 방은 아무도 열어 두지 않은 지 10분이 지나면
-  pg_cron 이 지웁니다(시나리오 6과 같은 정리). QA 계정(`qa-owner`·`qa-member`)과 게스트 익명 계정은
+  pg_cron 이 지웁니다(시나리오 6과 같은 정리). QA 계정(`qa-owner`·`qa-member`·`qa-admin`)과 게스트 익명 계정은
   남습니다. 비우려면 `apps/server`에서 `pnpm db:reset`(DB 전체를 비운다 — 개발 중 데이터도 사라진다).
 - **로컬 GoTrue 리밋**(`apps/server/supabase/config.toml` `[auth.rate_limit]`): 이메일 로그인·가입은 IP 당 5분에 30회, 익명 가입은 시간당 30회입니다.
   그래서 방장은 워커당 한 번만 로그인해 세션을 이어 쓰고, 게스트 UI 는 시나리오 3 에서만 쓰며 나머지 참가자는 QA 계정(`member`)으로

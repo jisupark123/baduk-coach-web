@@ -67,6 +67,45 @@ export type Database = {
         };
         Relationships: [];
       };
+      reports: {
+        Row: {
+          content: Json;
+          created_at: string;
+          id: string;
+          is_published: boolean;
+          player_black: string;
+          player_white: string;
+          result: string;
+          sgf: string;
+          title: string;
+          updated_at: string;
+        };
+        Insert: {
+          content?: Json;
+          created_at?: string;
+          id?: string;
+          is_published?: boolean;
+          player_black?: string;
+          player_white?: string;
+          result?: string;
+          sgf: string;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          content?: Json;
+          created_at?: string;
+          id?: string;
+          is_published?: boolean;
+          player_black?: string;
+          player_white?: string;
+          result?: string;
+          sgf?: string;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       room_invites: {
         Row: {
           created_at: string;
@@ -323,6 +362,24 @@ export type Database = {
         };
         Relationships: [];
       };
+      user_roles: {
+        Row: {
+          created_at: string;
+          role: Database['public']['Enums']['app_role'];
+          user_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          role: Database['public']['Enums']['app_role'];
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          role?: Database['public']['Enums']['app_role'];
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       variation_ops: {
         Row: {
           actor_id: string;
@@ -366,6 +423,19 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      admin_delete_room: { Args: { p_room_id: string }; Returns: boolean };
+      admin_list_rooms: {
+        Args: never;
+        Returns: {
+          board_size: number;
+          created_at: string;
+          id: string;
+          is_member: boolean;
+          last_active_at: string;
+          member_count: number;
+          owner_nickname: string;
+        }[];
+      };
       create_room: {
         Args: { p_board_size?: number; p_title?: string };
         Returns: string;
@@ -421,7 +491,7 @@ export type Database = {
       };
     };
     Enums: {
-      [_ in never]: never;
+      app_role: 'admin';
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -540,6 +610,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ['admin'],
+    },
   },
 } as const;

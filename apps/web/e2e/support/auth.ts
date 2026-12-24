@@ -1,7 +1,11 @@
 import type { Page } from '@playwright/test';
 
+import { sql } from './db';
+
 /** 방을 만드는 쪽 QA 계정. 참가자 쪽은 다른 이름을 쓴다(fixtures.ts) */
 export const OWNER = 'owner';
+/** 관리자 QA 계정 */
+const ADMIN = 'admin';
 
 /**
  * QA 로그인 — 사람·에이전트와 같은 주소(`/auth/qa-login`)를 연다. 세션 쿠키를 받고 `next`로 돌아간다.
@@ -17,4 +21,13 @@ export async function qaLogin(page: Page, name: string, next = '/') {
         `\`pnpm dev:remote\`나 예전에 띄운 서버면 내리고 레포 루트에서 \`pnpm dev\`로 다시 띄웁니다.`,
     );
   }
+}
+
+/** 관리자 역할을 가진 QA 계정. 역할은 화면으로 줄 수 없어 DB 에 넣는다 */
+export async function qaLoginAsAdmin(page: Page, next = '/') {
+  await qaLogin(page, ADMIN);
+  sql(
+    `insert into public.user_roles (user_id, role) select id, 'admin' from auth.users where email = 'qa-${ADMIN}@next-hansu.test' on conflict do nothing`,
+  );
+  await page.goto(next);
 }

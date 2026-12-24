@@ -5,7 +5,7 @@ import { withAuthTimeout } from '@/shared/lib/supabase/auth-timeout';
 import { cookieOptions } from '@/shared/lib/supabase/cookie-options';
 
 /** 로그인이 필요한 경로 (prefix 매칭) */
-const PROTECTED_PREFIXES = ['/rooms'];
+const PROTECTED_PREFIXES = ['/rooms', '/admin'];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
