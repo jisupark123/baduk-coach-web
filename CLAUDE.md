@@ -14,6 +14,7 @@
 
 - 작업 전에 대상 폴더와 그 상위 폴더의 문서(폴더 안 `.md` 또는 `docs/`)를 먼저 확인하세요.
 - 문서를 추가·이동할 때는 [`docs/DOCUMENTS.md`](./docs/DOCUMENTS.md)의 위치 규칙을 따르세요.
+- 방문자에게 말을 거는 문구(첫 화면·메타데이터 등)나 검색 노출을 다룰 때는 [`docs/marketing/README.md`](./docs/marketing/README.md)에서 시작하세요.
 
 ## 모노레포 (Monorepo)
 
