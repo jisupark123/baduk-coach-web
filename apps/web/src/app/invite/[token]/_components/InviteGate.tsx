@@ -80,7 +80,13 @@ export function InviteGate({ token }: { token: string }) {
         )}
 
         <div className='flex flex-col gap-3'>
-          <Button size='lg' disabled={loading} onClick={handleGuest} className='h-12 w-full gap-3 text-base'>
+          <Button
+            data-testid='join-as-guest'
+            size='lg'
+            disabled={loading}
+            onClick={handleGuest}
+            className='h-12 w-full gap-3 text-base'
+          >
             <UserRound className='size-5' />
             {loading ? '참여하는 중…' : '게스트로 참여하기'}
           </Button>

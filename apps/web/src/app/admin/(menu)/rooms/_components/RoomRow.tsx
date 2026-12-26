@@ -24,7 +24,10 @@ export function RoomRow({ room, createdLabel, activeLabel }: RoomRowProps) {
   };
 
   return (
-    <li className='flex flex-wrap items-center gap-x-5 gap-y-3 rounded-xl border border-stone-200 bg-white p-5'>
+    <li
+      data-testid={`room-row-${id}`}
+      className='flex flex-wrap items-center gap-x-5 gap-y-3 rounded-xl border border-stone-200 bg-white p-5'
+    >
       <div className='min-w-0 flex-1 basis-60'>
         <p className='font-bold wrap-break-word'>{name}</p>
         <p className='mt-1 text-sm text-stone-600'>

@@ -49,6 +49,7 @@ export function RoomRejoin({ roomId, initialWaiting }: { roomId: string; initial
 
   return (
     <StatusScreen
+      testId='room-rejoin'
       icon={<DoorOpen className='size-9 text-muted-foreground' />}
       title='자리를 오래 비워 복기실에서 나왔습니다'
       description='다시 들어가려면 방장의 승인이 필요합니다.'
@@ -64,7 +65,7 @@ export function RoomRejoin({ roomId, initialWaiting }: { roomId: string; initial
             <Button asChild variant='outline'>
               <Link href='/'>홈으로</Link>
             </Button>
-            <Button disabled={pending} onClick={handleRequest}>
+            <Button data-testid='rejoin-request' disabled={pending} onClick={handleRequest}>
               {pending ? '요청하는 중…' : '다시 입장 요청'}
             </Button>
           </div>

@@ -22,7 +22,10 @@ export function ReportRow({ report, updatedLabel }: { report: ReportSummary; upd
   };
 
   return (
-    <li className='flex flex-wrap items-center gap-x-5 gap-y-3 rounded-xl border border-stone-200 bg-white p-5'>
+    <li
+      data-testid={`report-row-${id}`}
+      className='flex flex-wrap items-center gap-x-5 gap-y-3 rounded-xl border border-stone-200 bg-white p-5'
+    >
       <div className='min-w-0 flex-1 basis-60'>
         <Link href={`/admin/reports/${id}`} className='font-bold wrap-break-word hover:underline'>
           {title}

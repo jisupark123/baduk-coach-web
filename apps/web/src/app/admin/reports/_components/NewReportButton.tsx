@@ -75,6 +75,7 @@ export function NewReportButton() {
       <input
         ref={inputRef}
         type='file'
+        data-testid='report-file'
         accept='.sgf'
         aria-label='기보 파일'
         className='hidden'

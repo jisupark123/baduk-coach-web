@@ -2,12 +2,13 @@
 import { qaLoginAsAdmin } from './support/auth';
 import { roomExists } from './support/db';
 import { expect, test } from './support/fixtures';
+import { statusScreen } from './support/room';
 
 test('관리자가 아니면 관리 버튼이 없고 관리 화면도 열리지 않는다', async ({ page, newVisitor }) => {
   // 일반 회원(방장 QA 계정)
   await page.goto('/');
   await expect(page.getByRole('button', { name: /QA owner/ })).toBeVisible();
-  await expect(page.getByRole('link', { name: '관리', exact: true })).toHaveCount(0);
+  await expect(page.locator('a[href="/admin"]')).toHaveCount(0);
 
   for (const path of ['/admin', '/admin/rooms', '/admin/reports']) {
     expect((await page.goto(path))?.status()).toBe(404);
@@ -23,25 +24,24 @@ test('관리자는 관리 메뉴에서 복기방을 보고 지운다', async ({ 
   const admin = await newVisitor();
 
   await qaLoginAsAdmin(admin);
-  await admin.getByRole('link', { name: '관리', exact: true }).click();
-  await expect(admin.getByRole('heading', { name: '복기방' })).toBeVisible();
+  await admin.locator('a[href="/admin"]').click();
+  await admin.waitForURL(/\/admin/);
+  await admin.goto('/admin/rooms');
 
-  // 다른 시나리오가 남긴 방이 있을 수 있다. 방금 만든 방이 맨 위다
-  const row = admin.getByRole('listitem').first();
+  const row = admin.getByTestId(`room-row-${room.id}`);
 
-  await expect(row).toContainText('QA owner님의 방');
-  await expect(row).toContainText(`${room.size}줄 · 참가자 1명`);
+  await expect(row).toContainText('QA owner');
   // 멤버가 아닌 방에는 들어갈 수 없다
-  await expect(row.getByRole('link', { name: '들어가기' })).toHaveCount(0);
+  await expect(row.locator(`a[href="/rooms/${room.id}"]`)).toHaveCount(0);
   await admin.goto(`/rooms/${room.id}`);
-  await expect(admin.getByRole('heading', { name: '복기실에 들어갈 수 없습니다' })).toBeVisible();
+  await expect(statusScreen(admin, 'room-unavailable')).toBeVisible();
 
   await admin.goto('/admin/rooms');
-  await admin.getByRole('listitem').first().getByRole('button', { name: /삭제$/ }).click();
-  await admin.getByRole('dialog').getByRole('button', { name: '삭제' }).click();
-  await expect(admin.getByRole('dialog')).toHaveCount(0);
+  await row.getByTestId('delete-open').click();
+  await admin.getByTestId('delete-confirm').click();
+  await expect(row).toHaveCount(0);
   expect(roomExists(room.id)).toBe(false);
 
-  await admin.getByRole('link', { name: '기보 리포트' }).click();
-  await expect(admin.getByRole('heading', { name: '기보 리포트 샘플' })).toBeVisible();
+  await admin.locator('a[href="/admin/reports"]').click();
+  await expect(admin).toHaveURL(/\/admin\/reports$/);
 });

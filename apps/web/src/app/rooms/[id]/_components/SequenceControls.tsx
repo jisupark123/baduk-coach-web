@@ -29,12 +29,22 @@ export function SequenceControls() {
   const progress = totalMoves === 0 ? 0 : (viewIndex / totalMoves) * 100;
 
   const controls = [
-    { icon: ChevronFirst, label: '처음으로', to: 0 },
-    { icon: ChevronsLeft, label: `${JUMP_STEP}수 뒤로`, to: Math.max(0, viewIndex - JUMP_STEP) },
-    { icon: ChevronLeft, label: '한 수 뒤로', to: Math.max(0, viewIndex - 1) },
-    { icon: ChevronRight, label: '한 수 앞으로', to: Math.min(totalMoves, viewIndex + 1) },
-    { icon: ChevronsRight, label: `${JUMP_STEP}수 앞으로`, to: Math.min(totalMoves, viewIndex + JUMP_STEP) },
-    { icon: ChevronLast, label: '마지막으로', to: totalMoves },
+    { icon: ChevronFirst, testId: 'sequence-first', label: '처음으로', to: 0 },
+    {
+      icon: ChevronsLeft,
+      testId: 'sequence-jump-back',
+      label: `${JUMP_STEP}수 뒤로`,
+      to: Math.max(0, viewIndex - JUMP_STEP),
+    },
+    { icon: ChevronLeft, testId: 'sequence-prev', label: '한 수 뒤로', to: Math.max(0, viewIndex - 1) },
+    { icon: ChevronRight, testId: 'sequence-next', label: '한 수 앞으로', to: Math.min(totalMoves, viewIndex + 1) },
+    {
+      icon: ChevronsRight,
+      testId: 'sequence-jump-forward',
+      label: `${JUMP_STEP}수 앞으로`,
+      to: Math.min(totalMoves, viewIndex + JUMP_STEP),
+    },
+    { icon: ChevronLast, testId: 'sequence-last', label: '마지막으로', to: totalMoves },
   ];
 
   return (
@@ -74,9 +84,10 @@ export function SequenceControls() {
       </div>
 
       <div className='grid grid-cols-6 gap-2'>
-        {controls.map(({ icon: Icon, label, to }) => (
+        {controls.map(({ icon: Icon, testId, label, to }) => (
           <Button
             key={label}
+            data-testid={testId}
             size='sm'
             variant='secondary'
             title={label}

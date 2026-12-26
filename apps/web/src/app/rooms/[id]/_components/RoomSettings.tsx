@@ -80,6 +80,7 @@ export function RoomSettings({ members, inviteToken }: RoomSettingsProps) {
       {/* 초대 링크 — 방장 전용. 무기한이며 재발급하지 않는다. */}
       {isOwner && (
         <Button
+          data-testid='copy-invite'
           variant='outline'
           size='sm'
           title='링크를 받은 사람은 입장을 요청하고, 방장이 승인하면 들어옵니다.'
@@ -130,7 +131,7 @@ export function RoomSettings({ members, inviteToken }: RoomSettingsProps) {
         {members
           .filter((member) => member.userId !== meId)
           .map((member) => (
-            <div key={member.userId} className='flex items-center justify-between gap-2'>
+            <div key={member.userId} data-testid='other-member' className='flex items-center justify-between gap-2'>
               <div className='flex min-w-0 items-center gap-2'>
                 <MemberIcon color={member.color} size='sm' />
                 <span className='truncate text-sm'>{member.nickname}</span>

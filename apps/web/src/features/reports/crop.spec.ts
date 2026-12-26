@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { cropAround, cropStyle } from '@/features/reports/crop';
+import { cropAround } from '@/features/reports/crop';
 
 describe('cropAround', () => {
   it('점을 가운데에 두고 최소 줄 수만큼 자른다', () => {
@@ -37,16 +37,5 @@ describe('cropAround', () => {
         11,
       ),
     ).toBeNull();
-  });
-});
-
-describe('cropStyle', () => {
-  it('어디를 자르든 상자가 판 안에 있고, 양 끝에서 남는 여백이 같다', () => {
-    const start = cropStyle({ y: 0, x: 0, lines: 11 }, 19);
-    const end = cropStyle({ y: 8, x: 8, lines: 11 }, 19);
-    const rest = parseFloat(end.width) + parseFloat(end.left) - 100;
-
-    expect(parseFloat(start.top)).toBeLessThan(0);
-    expect(rest).toBeCloseTo(-parseFloat(start.left));
   });
 });

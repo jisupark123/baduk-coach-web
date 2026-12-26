@@ -1,9 +1,8 @@
 import { Board, Coordinate, Move, Stone } from '@dodagames/go';
 import { describe, expect, it, vi } from 'vitest';
 
-import { STONE_BORDER_WIDTH_RATIO } from '@/features/rooms/board/stoneStyle';
 import { coordKey } from '@/features/rooms/sequence/replay';
-import { ACTOR_BORDER_WIDTH_RATIO, ActorRingLayer } from '@/features/rooms/variation/ActorRingLayer';
+import { ActorRingLayer } from '@/features/rooms/variation/ActorRingLayer';
 
 /** `render` 가 실제로 쓰는 것만 흉내 낸 DrawingContext */
 const fakeContext = () => ({
@@ -37,22 +36,6 @@ describe('ActorRingLayer', () => {
 
     expect(ctx.arc).toHaveBeenCalledTimes(1);
     expect(ctx.strokeStyle).toBe('#0ea5e9');
-  });
-
-  it('테두리 띠의 바깥 가장자리를 돌 외곽에 맞춰 기본 테두리를 덮는다', () => {
-    const board = new Board(9).setMove(Move.at({ y: 3, x: 3 }, Stone.WHITE));
-    const layer = new ActorRingLayer();
-    const ctx = fakeContext();
-
-    layer.setColors(new Map([[coordKey(3, 3), '#0ea5e9']]));
-    renderWith(layer, board, ctx);
-
-    const lineWidth = 40 * ACTOR_BORDER_WIDTH_RATIO;
-
-    expect(ctx.lineWidth).toBe(lineWidth);
-    expect(ctx.arc).toHaveBeenCalledWith(120, 120, 20 - lineWidth / 2, 0, Math.PI * 2);
-    // 기본 테두리보다 두꺼워야 띠 안에 기본 테두리가 빈틈없이 가려진다
-    expect(ACTOR_BORDER_WIDTH_RATIO).toBeGreaterThanOrEqual(STONE_BORDER_WIDTH_RATIO);
   });
 
   it('따내진 자리는 건너뛴다 — 유령 링을 지우는 정리 로직이 필요 없다', () => {

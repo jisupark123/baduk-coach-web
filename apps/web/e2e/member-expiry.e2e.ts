@@ -4,12 +4,10 @@ import type { Page } from '@playwright/test';
 
 import { memberCount, runMemberExpiry } from './support/db';
 import { expect, test } from './support/fixtures';
-import { approveFirstJoinRequest, expectInRoom, expectJoinWaiting } from './support/room';
+import { approveFirstJoinRequest, expectInRoom, expectJoinWaiting, statusScreen } from './support/room';
 
 async function expectRejoinScreen(page: Page) {
-  await expect(page.getByRole('heading', { name: '자리를 오래 비워 복기실에서 나왔습니다' })).toBeVisible({
-    timeout: 15_000,
-  });
+  await expect(statusScreen(page, 'room-rejoin')).toBeVisible({ timeout: 15_000 });
 }
 
 test('탭을 닫은 참가자는 유예 안에서는 멤버로 남고, 승인 없이 다시 들어온다', async ({ room, admitMember }) => {
@@ -45,7 +43,7 @@ test('유예가 지난 참가자는 방에서 빠지고, 재입장을 요청해 
   await member.goto(`/rooms/${room.id}`);
   await expectRejoinScreen(member);
 
-  await member.getByRole('button', { name: '다시 입장 요청' }).click();
+  await member.getByTestId('rejoin-request').click();
   await expectJoinWaiting(member);
 
   // 대기 중에 새로고침해도 대기 화면이 유지된다
@@ -80,7 +78,8 @@ test('방장의 신호가 유예를 넘겨 끊기면 남은 참가자가 방장�
   expect(runMemberExpiry({ roomId: room.id, who: 'owner', ageMinutes: 4 })).toBe(0);
 
   expect(runMemberExpiry({ roomId: room.id, who: 'owner', ageMinutes: 6 })).toBe(1);
-  await expect(member.getByText('방장이 되었습니다.')).toBeVisible({ timeout: 15_000 });
+  // 방장 전용 도구(초대 링크)가 새 방장에게 열린다
+  await expect(member.getByTestId('copy-invite')).toBeVisible({ timeout: 15_000 });
   expect(memberCount(room.id)).toBe(1);
 
   await page.goto(`/rooms/${room.id}`);

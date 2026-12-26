@@ -63,6 +63,7 @@ export function JoinWaiting({ roomId, onJoined }: JoinWaitingProps) {
 
   return (
     <StatusScreen
+      testId='join-waiting'
       icon={<Hourglass className='size-9 animate-pulse text-muted-foreground' />}
       title='방장이 입장 승인 여부를 검토 중입니다…'
       description='승인되면 자동으로 복기실에 들어갑니다.'

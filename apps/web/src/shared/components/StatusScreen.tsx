@@ -7,15 +7,20 @@ type StatusScreenProps = {
   description: ReactNode;
   /** 아래쪽 버튼 영역. 버튼이 여럿이면 호출부가 감싸서 넘긴다 */
   actions: ReactNode;
+  /** e2e 가 어느 상태 화면인지 가리는 `data-testid` */
+  testId?: string;
 };
 
 /**
  * 화면 전체를 쓰는 상태 안내(오류 · 찾을 수 없음 · 대기 등).
  * 가운데 정렬된 원형 아이콘 + 제목 + 설명 + 버튼 레이아웃을 한곳에 둬서 상태 화면끼리 모양이 어긋나지 않게 한다.
  */
-export function StatusScreen({ icon, title, description, actions }: StatusScreenProps) {
+export function StatusScreen({ icon, title, description, actions, testId }: StatusScreenProps) {
   return (
-    <div className='flex min-h-svh flex-col items-center justify-center gap-6 bg-background px-4 text-center text-foreground'>
+    <div
+      data-testid={testId}
+      className='flex min-h-svh flex-col items-center justify-center gap-6 bg-background px-4 text-center text-foreground'
+    >
       <span className='flex size-20 items-center justify-center rounded-full bg-muted'>{icon}</span>
       <div className='flex flex-col gap-1'>
         <h1 className='text-xl font-bold'>{title}</h1>

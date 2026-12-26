@@ -16,14 +16,14 @@ test('방장의 착수·수순 이동이 참가자 화면에 실시간으로 반
   await expectSequence(member, 2, 2);
 
   // 재생 위치는 방 전원이 공유한다
-  await moveSequence(page, '처음으로');
+  await moveSequence(page, 'first');
   await expectSequence(member, 0, 2);
 
-  await moveSequence(page, '한 수 앞으로');
+  await moveSequence(page, 'next');
   await expectSequence(member, 1, 2);
 
   // 반대 방향 — 참가자(editor)가 옮겨도 방장 화면이 따라온다
-  await moveSequence(member, '마지막으로');
+  await moveSequence(member, 'last');
   await expectSequence(member, 2, 2);
   await expectSequence(page, 2, 2);
 });

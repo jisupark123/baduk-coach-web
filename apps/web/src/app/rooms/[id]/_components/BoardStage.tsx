@@ -25,6 +25,7 @@ import { cn } from '@/shared/utils/css';
  */
 const BOARD_MODE_STYLE = {
   branching: {
+    testId: 'board-mode-variation',
     borderClassName: 'border-red-500',
     badgeClassName:
       'pointer-events-none absolute bottom-full left-0 flex h-5 items-center gap-1 rounded-t bg-red-500 px-2 text-xs font-medium text-white',
@@ -32,6 +33,7 @@ const BOARD_MODE_STYLE = {
     label: '놓아보기 중',
   },
   viewOnly: {
+    testId: 'board-mode-view-only',
     borderClassName: 'border-zinc-500',
     badgeClassName:
       'pointer-events-none absolute bottom-full left-0 flex h-5 items-center gap-1 rounded-t bg-zinc-500 px-2 text-xs font-medium text-white',
@@ -183,7 +185,7 @@ export function BoardStage({ members }: { members: RoomMemberWithProfile[] }) {
           <div aria-hidden className={cn('pointer-events-none absolute inset-0 border-2', modeStyle.borderClassName)} />
 
           {/* 배지는 판을 가리지 않게 테두리 왼쪽 위 바깥(판 바로 위)에 탭처럼 붙인다 */}
-          <span className={modeStyle.badgeClassName}>
+          <span data-testid={modeStyle.testId} className={modeStyle.badgeClassName}>
             <modeStyle.icon className='size-3' />
             {modeStyle.label}
           </span>

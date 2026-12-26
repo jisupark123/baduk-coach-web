@@ -19,6 +19,7 @@ import { cn } from '@/shared/utils/css';
  * 켜져 있다는 사실은 테두리 · 상태 점과 반상 배지가 알린다.
  */
 function ModeButton({
+  testId,
   active,
   dismissible,
   disabled,
@@ -29,6 +30,7 @@ function ModeButton({
   dotClassName,
   onClick,
 }: {
+  testId: string;
   active: boolean;
   dismissible: boolean;
   disabled: boolean;
@@ -48,6 +50,7 @@ function ModeButton({
     // 툴팁은 감싸는 요소에 단다 — 비활성 버튼은 pointer-events 가 꺼져 버튼 자신의 title 이 뜨지 않는다
     <span title={tooltip} className='flex'>
       <Button
+        data-testid={testId}
         size='sm'
         variant='secondary'
         disabled={disabled}
@@ -125,6 +128,7 @@ export function BoardModeTools() {
   return (
     <div className='grid grid-cols-2 gap-2 border-b border-border p-4'>
       <ModeButton
+        testId='view-only-toggle'
         active={viewOnly}
         // 보기 전용은 방장만 끌 수 있다. 참가자에게는 ✕ 없이 상태만 보인다
         dismissible={isOwner && canPlay}
@@ -138,6 +142,7 @@ export function BoardModeTools() {
       />
 
       <ModeButton
+        testId='variation-toggle'
         active={isActive}
         dismissible={canPlay}
         disabled={variationDisabled}

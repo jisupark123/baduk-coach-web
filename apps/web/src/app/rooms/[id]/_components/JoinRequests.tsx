@@ -83,7 +83,7 @@ export function JoinRequests({ roomId, requests }: JoinRequestsProps) {
       </div>
 
       {requests.map((request) => (
-        <div key={request.id} className='flex items-center justify-between gap-2'>
+        <div key={request.id} data-testid='join-request' className='flex items-center justify-between gap-2'>
           <div className='flex min-w-0 items-center gap-2'>
             {/* 아직 멤버가 아니라 색이 배정되지 않았다 — 중립색으로 그린다 */}
             <MemberIcon />
@@ -92,6 +92,7 @@ export function JoinRequests({ roomId, requests }: JoinRequestsProps) {
 
           <div className='flex shrink-0 gap-1'>
             <Button
+              data-testid='join-approve'
               size='icon'
               className='size-7 bg-sky-500 text-white hover:bg-sky-600'
               title='입장 허용'

@@ -38,7 +38,7 @@ export function DeleteDialog({ label, title, description, onDelete }: DeleteDial
   return (
     <Dialog open={isOpen} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant='ghost' size='icon-sm' aria-label={label}>
+        <Button data-testid='delete-open' variant='ghost' size='icon-sm' aria-label={label}>
           <Trash2 />
         </Button>
       </DialogTrigger>
@@ -52,7 +52,13 @@ export function DeleteDialog({ label, title, description, onDelete }: DeleteDial
           <DialogClose asChild>
             <Button variant='outline'>취소</Button>
           </DialogClose>
-          <Button variant='destructive' className='dark:bg-destructive' disabled={isPending} onClick={remove}>
+          <Button
+            data-testid='delete-confirm'
+            variant='destructive'
+            className='dark:bg-destructive'
+            disabled={isPending}
+            onClick={remove}
+          >
             삭제
           </Button>
         </DialogFooter>

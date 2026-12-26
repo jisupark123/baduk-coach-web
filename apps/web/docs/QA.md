@@ -89,9 +89,9 @@ pnpm test:db                                   # supabase/tests/database/*.test.
 
 | #   | 시나리오                                                                                                                                                                                                                                                                                                                                                                                                                                                       | 파일                       |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| 1   | QA 로그인 → 관리 화면에서 복기실 만들기 → 방 화면 진입(방장 표시·초대 링크)                                                                                                                                                                                                                                                                                                                                                                                    | `e2e/room-basics.e2e.ts`   |
+| 1   | QA 로그인 → 관리 화면에서 복기실 만들기 → 방 화면 진입(초대 링크)                                                                                                                                                                                                                                                                                                                                                                                              | `e2e/room-basics.e2e.ts`   |
 | 2   | 방장 착수 → 수순이 는다, 둔 자리에는 다시 못 둔다, 처음·이전·다음·끝 이동, 새로고침해도 재생 위치 유지                                                                                                                                                                                                                                                                                                                                                         | `e2e/room-basics.e2e.ts`   |
-| 3   | 초대 링크 복사 → 새 브라우저에서 `게스트로 참여하기` → 승인 대기 → 방장 승인 → 참가자 입장                                                                                                                                                                                                                                                                                                                                                                     | `e2e/invite.e2e.ts`        |
+| 3   | 초대 링크 복사 → 새 브라우저에서 게스트로 참여 → 승인 대기 → 방장 승인 → 참가자 입장                                                                                                                                                                                                                                                                                                                                                                           | `e2e/invite.e2e.ts`        |
 | 4   | 방장의 착수·수순 이동이 참가자 화면에 반영, 참가자의 이동도 방장에게 반영                                                                                                                                                                                                                                                                                                                                                                                      | `e2e/realtime.e2e.ts`      |
 | 5   | 보기 전용: 판 클릭이 수순 넘기기가 되고 참가자에게 배지, 그 위에서 놓아보기 가능(그동안 보기 전용 버튼 비활성). 놓아보기: 전원이 분기로 들어가고 끝내면 원본 수순 그대로                                                                                                                                                                                                                                                                                       | `e2e/board-mode.e2e.ts`    |
 | 6   | 방치된 방 정리: 방 화면이 활동 신호를 보낸다, 열어 둔 방은 정리되지 않는다, 모두 탭을 닫고 10분이 지나면 정리돼 다시 열면 종료 안내, 열어 둔 탭도 방이 정리되면 종료 안내로 바뀐다. 시간 경과는 DB 에서 활동 시각을 돌려 흉내 낸다(`e2e/support/db.ts`)                                                                                                                                                                                                        | `e2e/room-cleanup.e2e.ts`  |
@@ -99,7 +99,6 @@ pnpm test:db                                   # supabase/tests/database/*.test.
 | 8   | 커서 통로: 두 브라우저가 같은 방에서 릴레이에 붙으면 방장의 커서가 **릴레이 소켓**으로 나가 참가자 화면에서 움직인다. 릴레이 프로세스를 죽이면 **Supabase Realtime 소켓**으로 넘어가 계속 보이고, 다시 띄우면(재연결 백오프 뒤) 다시 릴레이로 나간다. 릴레이를 SIGSTOP 으로 멈추면(TCP 는 살아 있다) ping 타임아웃으로 11초 안에 Supabase 로 넘어가고, 되살리면 릴레이로 돌아온다. 전환 · 복구 시간을 로그(`[cursor-relay]`)와 리포트 annotation 에 남긴다(§6) | `e2e/cursor-relay.e2e.ts`  |
 | 9   | 기보 리포트 샘플: 관리자가 SGF 로 만들고 장면·참고도·글을 채워 저장 → 초안은 방문자에게 404 → 공개하면 홈에서 골라 미리 보고 전체를 연다 → 초안으로 돌리면 사라진다 → 삭제                                                                                                                                                                                                                                                                                     | `e2e/reports.e2e.ts`       |
 | 10  | 관리 메뉴: 일반 회원에게는 관리 버튼이 없고 `/admin`은 404, 비로그인은 로그인 화면. 관리자는 홈의 관리 버튼으로 들어가 다른 사람의 복기방을 목록에서 보고 지운다(방 안에는 못 들어간다)                                                                                                                                                                                                                                                                        | `e2e/admin.e2e.ts`         |
-| 11  | 기보 리포트 신청 창: 홈 카드에서 묶음을 고르고 연다 → 잘못된 파일은 막는다 → SGF 를 올리고 신청하면 아직 준비 중이라고 알린다 → 거친 단계만 DB 에 남고 기보는 보내지 않는다                                                                                                                                                                                                                                                                                    | `e2e/report-demand.e2e.ts` |
 
 미포함(수동 확인):
 
@@ -120,18 +119,22 @@ pnpm test:db                                   # supabase/tests/database/*.test.
 | `playwright.config.ts`    | 설정 — `*.e2e.ts`, 워커 1, 설치된 Chrome, ko-KR, 실패 시 trace·스크린샷, `webServer: pnpm dev`(재사용)                                                                                                                                                         |
 | `e2e/support/auth.ts`     | `qaLogin` — QA 로그인 주소를 연다. `qaLoginAsAdmin` — QA 계정 `admin`으로 로그인하고 관리자 역할을 준다. `withAdminRole` — 잠깐만 관리자 역할을 준다(방장이 방을 만들 때)                                                                                      |
 | `e2e/support/fixtures.ts` | `test`·`expect`. 기본 `page`는 방장(워커당 한 번 로그인한 세션), `room`(새 방), `newVisitor`(로그인 안 한 새 컨텍스트), `admitMember`(QA 계정을 초대·승인해 들인 참가자)                                                                                       |
-| `e2e/support/room.ts`     | 방 만들기, 초대 링크 복사(클립보드), 승인 대기·승인·입장 확인                                                                                                                                                                                                  |
+| `e2e/support/room.ts`     | 방 만들기, 초대 링크 복사(클립보드), 승인 대기·승인·입장 확인, 상태 화면(`statusScreen`)                                                                                                                                                                       |
 | `e2e/support/db.ts`       | 로컬 DB 에 postgres 로 SQL 실행(`docker exec … psql`) — 활동 시각 돌리기·방 정리·멤버 정리 한 번 돌리기·방 존재·멤버 수 확인. 화면으로 만들 수 없는 것(시간 경과·관리자 역할)에만 쓴다                                                                         |
 | `e2e/support/cursor.ts`   | 커서 통로 판정 — 방장이 보낸 커서 메시지가 어느 소켓(릴레이 `/cursor` · Supabase `/realtime/v1/websocket`)으로 나갔는지 모으고(`watchSentCursors`), 마우스를 움직여 통로가 바뀔 때까지 기다리고(`moveUntilRoute`), 상대 화면 커서 위치 판정(`expectCursorVia`) |
 | `e2e/support/relay.ts`    | `pnpm dev`가 띄운 릴레이 죽이기(SIGKILL) · 멈추기(SIGSTOP/SIGCONT) · 다시 띄우기(dev.mjs 에 SIGUSR2). fixture `relay`가 테스트 뒤 되살린다(§6)                                                                                                                 |
-| `e2e/support/board.ts`    | 반상 교차점 클릭(`clickPoint`), 수순 표시 판정(`expectSequence`), 수순 이동 버튼, 모드 배지(`boardModeBadge`)·놓아보기 버튼(`variationToggle`)                                                                                                                 |
+| `e2e/support/board.ts`    | 반상 교차점 클릭(`clickPoint`), 수순 표시 판정(`expectSequence`), 수순 이동 버튼, 판 모드 표시(`boardMode`)·놓아보기 켜고 끄기(`setVariation`)                                                                                                                 |
 | `e2e/*.e2e.ts`            | 시나리오. 첫 줄 주석에 판정하는 것과 §3 번호를 적는다                                                                                                                                                                                                          |
 
 설계 기준:
 
-- **선택자**: 역할·이름(`getByRole`·`getByLabel`·`getByText`)으로 잡는다. 이름이 없어 잡을 수 없는 곳만 앱에 `data-testid`를 붙였다 —
-  `board-stage`(반상, `BoardStage.tsx`), `sequence-counter`(수순 "현재 / 전체", `SequenceControls.tsx`), `remote-cursor`(다른 참가자의 커서,
-  `CursorOverlay.tsx`). 클래스 이름·DOM 구조에 기대지 않는다.
+- **디자인·문구에 기대지 않는다**: 문구나 모양만 바꿔도 깨지는 시나리오는 추가하지 않는다. 안내 문구가 보이는지는 판정하지 않고, 화면이 바뀌었는지·
+  데이터가 바뀌었는지를 판정한다.
+- **선택자**: `data-testid`로 찾는다(`getByTestId`). 없으면 앱 요소에 붙인다. 버튼 이름·제목·안내 문구(`getByText`·`getByLabel`·`getByRole`의 `name`),
+  클래스 이름, DOM 구조로 찾지 않는다. 링크는 주소(`a[href="/admin"]`)로, 켜짐·선택은 상태 속성(`aria-pressed`·`data-published` 등)으로 본다.
+  시나리오가 직접 넣은 값(리포트 제목·설명, QA 계정 닉네임)만 글자로 찾아도 된다.
+- **상태 화면**: 종료·재입장·승인 대기 안내는 `statusScreen`(`e2e/support/room.ts`)으로 찾는다. 서버가 화면을 나눠 보내는 동안 숨은 사본이 함께 있어,
+  `getByTestId`만 쓰면 두 개가 잡힌다.
 - **반상**: canvas 라 교차점마다 요소가 없다. `clickPoint`가 `@dodagames/go` CanvasBoard 와 같은 식(여백 `폭 × 0.7 / 줄 수`)으로
   자리를 계산해 누른다. 시나리오는 9줄 판을 쓴다(칸이 커서 빗나가지 않는다). 돌이 놓였는지는 canvas 를 읽지 않고 수순 표시로 판정한다.
 - **시작 상태**: 시나리오마다 새 방을 만든다. 이전 시나리오가 남긴 상태에 기대지 않는다.
@@ -149,7 +152,7 @@ pnpm test:db                                   # supabase/tests/database/*.test.
 - 워커는 하나입니다. 같은 머신의 다른 작업과 Docker 자원을 나눠 쓰므로 병렬로 돌리지 않습니다.
 - 초대 링크는 클립보드에서 읽습니다. 시나리오가 방장 컨텍스트에 클립보드 권한을 줍니다.
 - 실패했을 때: ① QA 로그인 404 면 서버가 `pnpm dev`가 띄운 것인지(§1 차단) ② trace 로 어느 단계에서 무엇을 기다리다 멈췄는지 본다
-  ③ 문구·이름이 바뀌었으면 시나리오를 고치고, 화면이 기대와 다르면 앱 버그로 본다.
+  ③ `data-testid`가 바뀌거나 사라졌으면 앱이나 시나리오를 맞추고, 동작이 기대와 다르면 앱 버그로 본다.
 
 ## 6. 커서 릴레이 e2e (`e2e/cursor-relay.e2e.ts`)
 

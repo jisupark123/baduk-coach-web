@@ -4,6 +4,7 @@ import type { Page } from '@playwright/test';
 
 import { ageRoom, roomExists, roomIdleSeconds, runCleanup } from './support/db';
 import { expect, test } from './support/fixtures';
+import { statusScreen } from './support/room';
 
 /** 방 화면이 `touch_room` RPC 를 보내고 서버가 true(멤버)로 답하는 것을 기다린다 */
 async function waitForTouch(page: Page) {
@@ -16,8 +17,7 @@ async function waitForTouch(page: Page) {
 }
 
 async function expectRoomEnded(page: Page) {
-  await expect(page.getByRole('heading', { name: '복기실에 들어갈 수 없습니다' })).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText('참가자가 모두 떠나 종료된 복기실이거나')).toBeVisible();
+  await expect(statusScreen(page, 'room-unavailable')).toBeVisible({ timeout: 15_000 });
 }
 
 test('방 화면을 열면 활동 신호를 보내 마지막 활동 시각이 갱신된다', async ({ page, room }) => {

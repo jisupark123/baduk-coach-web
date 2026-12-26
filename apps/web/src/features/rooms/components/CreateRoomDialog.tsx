@@ -29,11 +29,15 @@ export function CreateRoomDialog({
     <Dialog>
       <DialogTrigger asChild>
         {compact ? (
-          <Button variant='outline' size='sm'>
+          <Button data-testid='create-room-open' variant='outline' size='sm'>
             복기 도구 시작하기
           </Button>
         ) : (
-          <Button size='lg' className='h-12 border-0 px-8 text-base shadow-none transition-all hover:shadow-lg'>
+          <Button
+            data-testid='create-room-open'
+            size='lg'
+            className='h-12 border-0 px-8 text-base shadow-none transition-all hover:shadow-lg'
+          >
             복기 도구 시작하기 <ArrowRight className='ml-2 h-4 w-4' />
           </Button>
         )}
@@ -53,6 +57,7 @@ export function CreateRoomDialog({
               </label>
               <select
                 id='boardSize'
+                data-testid='create-room-size'
                 name='boardSize'
                 defaultValue={String(DEFAULT_BOARD_SIZE)}
                 className='h-9 rounded-md border border-border bg-background px-3 text-sm outline-none focus-visible:border-sky-500'
@@ -67,7 +72,7 @@ export function CreateRoomDialog({
           </div>
 
           <DialogFooter>
-            <Button type='submit' className='gap-2'>
+            <Button data-testid='create-room-submit' type='submit' className='gap-2'>
               <Plus className='size-4' />
               만들기
             </Button>
