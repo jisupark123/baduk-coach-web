@@ -67,6 +67,33 @@ export type Database = {
         };
         Relationships: [];
       };
+      report_demand_events: {
+        Row: {
+          created_at: string;
+          id: number;
+          plan_id: string;
+          reports: number;
+          step: string;
+          visit_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          id?: never;
+          plan_id: string;
+          reports: number;
+          step: string;
+          visit_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: never;
+          plan_id?: string;
+          reports?: number;
+          step?: string;
+          visit_id?: string;
+        };
+        Relationships: [];
+      };
       reports: {
         Row: {
           content: Json;
