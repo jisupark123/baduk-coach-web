@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 
 import { useLessonChoice } from '@/app/_components/home/LessonChoiceProvider';
 import { LESSON_CHOICES } from '@/app/_components/home/lessonPlans';
@@ -58,7 +59,7 @@ export function ConsultForm() {
           className='h-12 border-stone-400 bg-white dark:bg-white'
         />
         <p id='consult-phone-hint' className='text-sm leading-6 text-stone-600'>
-          신청하면 이 번호로 전화드려요.
+          신청하면 이 번호로 연락드려요.
         </p>
       </div>
 
@@ -66,20 +67,27 @@ export function ConsultForm() {
         <label htmlFor='consult-lesson' className={FIELD_LABEL}>
           관심 있는 수업 <span className={OPTIONAL}>(선택)</span>
         </label>
-        <select
-          id='consult-lesson'
-          name='lesson'
-          value={choice}
-          onChange={(event) => setChoice(event.target.value)}
-          className='h-12 rounded-md border border-stone-400 bg-white px-3 text-base text-stone-900 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50'
-        >
-          <option value=''>아직 정하지 않았어요</option>
-          {LESSON_CHOICES.map((lesson) => (
-            <option key={lesson} value={lesson}>
-              {lesson}
-            </option>
-          ))}
-        </select>
+        {/* 브라우저 기본 화살표는 오른쪽 끝에 붙고 여백을 줄 수 없어, 숨기고 직접 그린다 */}
+        <div className='relative'>
+          <select
+            id='consult-lesson'
+            name='lesson'
+            value={choice}
+            onChange={(event) => setChoice(event.target.value)}
+            className='h-12 w-full appearance-none rounded-md border border-stone-400 bg-white pr-10 pl-3 text-base text-stone-900 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50'
+          >
+            <option value=''>아직 정하지 않았어요</option>
+            {LESSON_CHOICES.map((lesson) => (
+              <option key={lesson} value={lesson}>
+                {lesson}
+              </option>
+            ))}
+          </select>
+          <ChevronDown
+            aria-hidden
+            className='pointer-events-none absolute top-1/2 right-3 size-5 -translate-y-1/2 text-stone-600'
+          />
+        </div>
       </div>
 
       <div className='flex flex-col gap-2'>
