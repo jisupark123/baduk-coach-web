@@ -1,6 +1,11 @@
 import type { ReactNode } from 'react';
 
-import { BLACK, STUDENT_CURSOR, TEACHER_CURSOR, VARIATIONS, WHITE } from '@/app/_components/home/exampleGame';
+import {
+  STEP_PREPARE_BOARD,
+  STEP_REVIEW_BOARD,
+  STEP_STUDY_BOARD,
+  STEP_TRY_BOARD,
+} from '@/app/_components/home/exampleGame';
 import { GoBoardFigure } from '@/app/_components/home/GoBoardFigure';
 import { ReviewRoomDialog } from '@/app/_components/home/ReviewRoomDialog';
 import { cn } from '@/shared/utils/css';
@@ -24,34 +29,16 @@ function Speech({ by, children }: { by: 'teacher' | 'student'; children: ReactNo
   );
 }
 
-// 내가 먼저 놓고 사범님이 이어서 놓는 순서
-const STUDENT_FIRST = VARIATIONS.map((stone) => ({
-  ...stone,
-  by: stone.by === 'teacher' ? ('student' as const) : ('teacher' as const),
-}));
-
 const STEPS: readonly (Item & { figure: ReactNode; dialog?: ReactNode })[] = [
   {
     title: '복기할 판을 준비해요',
     body: '내가 둔 판을 가져오거나, 사범님과 한 판을 둬요.',
-    figure: <GoBoardFigure cols={9} rows={7} black={BLACK} white={WHITE} label='복기할 판이 놓인 바둑판' />,
+    figure: <GoBoardFigure {...STEP_PREPARE_BOARD} />,
   },
   {
     title: '같은 판에서 복기해요',
     body: '오프라인 복기의 경험을 최대한 녹여냈어요. 서로 보는 곳도, 놓은 수도 바로 보여요.',
-    figure: (
-      <GoBoardFigure
-        cols={9}
-        rows={7}
-        black={BLACK}
-        white={WHITE}
-        cursors={[
-          { ...TEACHER_CURSOR, at: [4.4, 3.4] },
-          { ...STUDENT_CURSOR, at: [7.2, 2.6] },
-        ]}
-        label='사범님과 나의 커서가 함께 보이는 복기실 바둑판'
-      />
-    ),
+    figure: <GoBoardFigure {...STEP_REVIEW_BOARD} />,
     dialog: <ReviewRoomDialog buttonText='자세히 보기' />,
   },
   {
@@ -59,14 +46,7 @@ const STEPS: readonly (Item & { figure: ReactNode; dialog?: ReactNode })[] = [
     body: '사범님이 중요한 장면을 짚고 왜 그런지 설명해 줘요. 궁금한 수는 직접 놓아 보며 물어볼 수 있어요.',
     figure: (
       <div className='relative sm:pb-8'>
-        <GoBoardFigure
-          cols={9}
-          rows={7}
-          black={BLACK}
-          white={WHITE}
-          variations={STUDENT_FIRST}
-          label='사범님과 내가 번갈아 놓은 수에 순서가 적힌 바둑판'
-        />
+        <GoBoardFigure {...STEP_TRY_BOARD} />
         <Speech by='teacher'>이 수를 두면 다음은 어떻게 될까요?</Speech>
       </div>
     ),
@@ -76,15 +56,8 @@ const STEPS: readonly (Item & { figure: ReactNode; dialog?: ReactNode })[] = [
     body: '복기한 판의 내용을 바탕으로, 지금 나에게 필요한 공부가 무엇인지 사범님이 알려 줘요.',
     figure: (
       <div className='relative sm:pb-8'>
-        <GoBoardFigure
-          cols={9}
-          rows={7}
-          black={BLACK}
-          white={WHITE}
-          mark={[5, 4]}
-          label='다시 볼 자리가 표시된 바둑판'
-        />
-        <Speech by='teacher'>이런 모양의 다음 수를 더 공부해 봐요.</Speech>
+        <GoBoardFigure {...STEP_STUDY_BOARD} />
+        <Speech by='teacher'>이 모양에 대해 더 공부해 봐요.</Speech>
       </div>
     ),
   },

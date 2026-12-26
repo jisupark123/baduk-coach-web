@@ -3,15 +3,7 @@ import Link from 'next/link';
 
 import { ConsultForm } from '@/app/_components/home/ConsultForm';
 import { DetailDialog } from '@/app/_components/home/DetailDialog';
-import {
-  BLACK,
-  SHARED_SCREEN_CURSOR,
-  STUDENT_CURSOR,
-  TEACHER_CURSOR,
-  TOGETHER_CURSORS,
-  VARIATIONS,
-  WHITE,
-} from '@/app/_components/home/exampleGame';
+import { AI_BOARD, HERO_BOARD, SCREEN_SHARE_BOARD, TOGETHER_BOARD } from '@/app/_components/home/exampleGame';
 import { GoBoardFigure } from '@/app/_components/home/GoBoardFigure';
 import { LessonChoiceProvider } from '@/app/_components/home/LessonChoiceProvider';
 import { LessonPlanCard } from '@/app/_components/home/LessonPlanCard';
@@ -141,15 +133,7 @@ export default async function Home({ searchParams }: HomeProps) {
 
             {/* 첫 화면에서 바로 "사범님과 같은 판에 함께 놓는다"가 보이게 한다 */}
             <div className={`${CARD} mx-auto w-full max-w-lg p-3 shadow-2xl shadow-stone-900/20 sm:p-5`}>
-              <GoBoardFigure
-                cols={9}
-                rows={7}
-                black={BLACK}
-                white={WHITE}
-                variations={VARIATIONS}
-                cursors={[TEACHER_CURSOR, STUDENT_CURSOR]}
-                label='사범님과 내가 같은 바둑판에 번갈아 수를 놓아 보는 모습'
-              />
+              <GoBoardFigure {...HERO_BOARD} />
             </div>
           </div>
         </section>
@@ -164,14 +148,7 @@ export default async function Home({ searchParams }: HomeProps) {
               </h2>
             </div>
             <div className={`${CARD} mx-auto w-full max-w-lg p-3 sm:p-5`}>
-              <GoBoardFigure
-                cols={9}
-                rows={7}
-                black={BLACK}
-                white={WHITE}
-                aiMove={[5, 4]}
-                label='AI가 추천한 자리만 표시된 바둑판'
-              />
+              <GoBoardFigure {...AI_BOARD} />
             </div>
           </div>
         </section>
@@ -200,16 +177,7 @@ export default async function Home({ searchParams }: HomeProps) {
                     <span aria-hidden className='size-2 rounded-full bg-stone-400' />
                     <span className='ml-1'>사범님 화면</span>
                   </div>
-                  <GoBoardFigure
-                    cols={9}
-                    rows={7}
-                    black={BLACK}
-                    white={WHITE}
-                    variations={VARIATIONS.slice(0, 1)}
-                    cursors={[SHARED_SCREEN_CURSOR]}
-                    isMuted
-                    label='사범님만 수를 놓는, 사범님 화면 속 바둑판'
-                  />
+                  <GoBoardFigure {...SCREEN_SHARE_BOARD} isMuted />
                 </div>
                 <div>
                   <p className='flex flex-wrap items-center gap-x-3 gap-y-1'>
@@ -242,15 +210,7 @@ export default async function Home({ searchParams }: HomeProps) {
                     <ReviewRoomDialog buttonText='자세히 알아보기' />
                   </div>
                 </div>
-                <GoBoardFigure
-                  cols={9}
-                  rows={7}
-                  black={BLACK}
-                  white={WHITE}
-                  variations={VARIATIONS}
-                  cursors={TOGETHER_CURSORS}
-                  label='사범님과 내가 같은 바둑판에 번갈아 수를 놓는 모습'
-                />
+                <GoBoardFigure {...TOGETHER_BOARD} />
               </li>
             </ul>
           </div>

@@ -1,4 +1,4 @@
-import { BLACK, WHITE } from '@/app/_components/home/exampleGame';
+import { REPORT_BOARD } from '@/app/_components/home/exampleGame';
 import { GoBoardFigure } from '@/app/_components/home/GoBoardFigure';
 import { ReportPaper } from '@/app/_components/home/ReportPaper';
 import { ReportSamples } from '@/app/_components/home/ReportSamples';
@@ -24,14 +24,7 @@ export function ReportGuide({ samples }: ReportGuideProps) {
     <div className='mt-12'>
       <ReportPaper title='기보 리포트에 담기는 것'>
         <div className='grid items-center gap-8 md:grid-cols-2'>
-          <GoBoardFigure
-            cols={9}
-            rows={7}
-            black={BLACK}
-            white={WHITE}
-            mark={[5, 4]}
-            label='사범님이 중요한 자리를 표시한 바둑판'
-          />
+          <GoBoardFigure {...REPORT_BOARD} />
           <dl className='flex flex-col gap-6'>
             {REPORT_CONTENTS.map(({ title, body }) => (
               <div key={title}>

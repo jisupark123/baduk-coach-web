@@ -9,7 +9,7 @@ type Actor = 'teacher' | 'student';
 export type VariationStone = { at: Point; stone: 'black' | 'white'; by: Actor; order: number };
 export type FigureCursor = { at: Point; by: Actor; label: string };
 
-type GoBoardFigureProps = {
+export type GoBoardFigureProps = {
   /** 보이는 세로줄 · 가로줄 수 */
   cols: number;
   rows: number;
