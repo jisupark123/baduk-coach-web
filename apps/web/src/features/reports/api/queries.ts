@@ -1,6 +1,12 @@
 import { cache } from 'react';
 
-import { EMPTY_CONTENT, parseReportContent, type ReportContent } from '@/features/reports/content';
+import {
+  EMPTY_CONTENT,
+  parseReportContent,
+  previewScene,
+  type ReportContent,
+  type ReportScene,
+} from '@/features/reports/content';
 import { createClient } from '@/shared/lib/supabase/server';
 
 export type Report = {
@@ -61,14 +67,21 @@ export async function getAllReports(): Promise<ReportSummary[]> {
   }));
 }
 
+/** 홈에서 미리 보는 견본. 장면은 하나만 담는다 */
+export type ReportSample = { id: string; title: string; sgf: string; scene: ReportScene };
+
 /** 홈에 보여 줄 견본. 읽지 못해도 홈은 떠야 하므로 빈 목록으로 본다 */
-export async function getPublishedReports(): Promise<{ id: string; title: string }[]> {
+export async function getPublishedReports(): Promise<ReportSample[]> {
   const supabase = await createClient();
   const { data } = await supabase
     .from('reports')
-    .select('id, title')
+    .select('id, title, sgf, content')
     .eq('is_published', true)
     .order('created_at', { ascending: true });
 
-  return data ?? [];
+  return (data ?? []).flatMap(({ id, title, sgf, content }) => {
+    const scene = previewScene(parseReportContent(content) ?? EMPTY_CONTENT);
+
+    return scene ? [{ id, title, sgf, scene }] : [];
+  });
 }

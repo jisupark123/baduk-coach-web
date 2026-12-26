@@ -14,6 +14,8 @@ import {
 import { cn } from '@/shared/utils/css';
 
 type DetailDialogProps = {
+  /** 버튼에 보이는 문구 */
+  buttonText: string;
   /** 무엇을 자세히 보는지 — 같은 문구의 버튼이 여럿이라 스크린 리더가 구분할 수 있게 앞에 붙여 읽는다 */
   subject: string;
   title: string;
@@ -23,8 +25,8 @@ type DetailDialogProps = {
   children: ReactNode;
 };
 
-/** 홈의 `자세히 알아보기` 버튼과 그 내용. 내용은 서버 컴포넌트 그대로 넘겨받는다 */
-export function DetailDialog({ subject, title, description, wide = false, children }: DetailDialogProps) {
+/** 홈에서 자세한 내용을 여는 버튼과 그 내용. 내용은 서버 컴포넌트 그대로 넘겨받는다 */
+export function DetailDialog({ buttonText, subject, title, description, wide = false, children }: DetailDialogProps) {
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -33,7 +35,7 @@ export function DetailDialog({ subject, title, description, wide = false, childr
           className='h-11 border border-stone-300 bg-white px-5 text-base font-bold text-stone-900 hover:bg-stone-100 hover:text-stone-900 dark:hover:bg-stone-100'
         >
           <span className='sr-only'>{subject} </span>
-          자세히 알아보기
+          {buttonText}
         </Button>
       </DialogTrigger>
 

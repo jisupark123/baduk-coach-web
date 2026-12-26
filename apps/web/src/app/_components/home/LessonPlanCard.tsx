@@ -5,6 +5,7 @@ import { Check } from 'lucide-react';
 
 import { useLessonChoice } from '@/app/_components/home/LessonChoiceProvider';
 import { describePrice, type Plan, planChoice } from '@/app/_components/home/lessonPlans';
+import { ReportApplyDialog } from '@/app/_components/home/ReportApplyDialog';
 import { SectionLink } from '@/app/_components/home/SectionLink';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/utils/css';
@@ -56,7 +57,7 @@ export function LessonPlanCard({ plan }: { plan: Plan }) {
       )}
 
       <p className='mt-6 text-sm font-bold text-stone-600'>{duration}</p>
-      <h4 className='mt-1 font-serif-kr text-2xl font-bold text-stone-900'>{name}</h4>
+      <h4 className='mt-1 font-serif-kr text-xl font-bold text-stone-900'>{name}</h4>
       <p className='mt-3 leading-7 text-stone-600'>{body}</p>
 
       <div className='mt-5 border-y border-stone-200 py-4'>
@@ -78,12 +79,16 @@ export function LessonPlanCard({ plan }: { plan: Plan }) {
           <span className='block text-sm text-stone-600'>{price.includes}</span>
           <span className='block text-3xl font-bold tracking-tight text-stone-900'>{price.total}</span>
         </p>
-        <Button asChild size='lg' className='h-12 px-5 text-base font-bold'>
-          <SectionLink sectionId='apply' onClick={() => setChoice(planChoice(plan, selected))}>
-            <span className='sr-only'>{name} </span>
-            상담 신청하기
-          </SectionLink>
-        </Button>
+        {selected.lessons === 0 ? (
+          <ReportApplyDialog plan={plan} option={selected} />
+        ) : (
+          <Button asChild size='lg' className='h-12 px-5 text-base font-bold'>
+            <SectionLink sectionId='apply' onClick={() => setChoice(planChoice(plan, selected))}>
+              <span className='sr-only'>{name} </span>
+              상담 신청하기
+            </SectionLink>
+          </Button>
+        )}
       </div>
       <p className='mt-3 text-sm text-stone-600'>{price.unit}</p>
     </li>

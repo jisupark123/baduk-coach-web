@@ -31,3 +31,10 @@ export const VARIATIONS: readonly VariationStone[] = [
 ];
 export const TEACHER_CURSOR: FigureCursor = { at: [4.3, 5.4], by: 'teacher', label: '사범님' };
 export const STUDENT_CURSOR: FigureCursor = { at: [7.2, 4.2], by: 'student', label: '나' };
+
+// 수업 방식 비교 장면의 커서 — 방금 놓은 돌 옆에 두고, 이름표가 돌을 가리지 않게 한다
+export const SHARED_SCREEN_CURSOR: FigureCursor = { at: [5.4, 4.4], by: 'teacher', label: '사범님' };
+export const TOGETHER_CURSORS: readonly FigureCursor[] = [
+  { at: [3.2, 5.4], by: 'teacher', label: '사범님' },
+  { at: [6.1, 4.6], by: 'student', label: '나' },
+];

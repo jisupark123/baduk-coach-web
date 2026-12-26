@@ -3,48 +3,36 @@ import Link from 'next/link';
 
 import { ConsultForm } from '@/app/_components/home/ConsultForm';
 import { DetailDialog } from '@/app/_components/home/DetailDialog';
-import { BLACK, STUDENT_CURSOR, TEACHER_CURSOR, VARIATIONS, WHITE } from '@/app/_components/home/exampleGame';
+import {
+  BLACK,
+  SHARED_SCREEN_CURSOR,
+  STUDENT_CURSOR,
+  TEACHER_CURSOR,
+  TOGETHER_CURSORS,
+  VARIATIONS,
+  WHITE,
+} from '@/app/_components/home/exampleGame';
 import { GoBoardFigure } from '@/app/_components/home/GoBoardFigure';
 import { LessonChoiceProvider } from '@/app/_components/home/LessonChoiceProvider';
 import { LessonPlanCard } from '@/app/_components/home/LessonPlanCard';
 import { LESSON_PLANS, REPORT_PLANS } from '@/app/_components/home/lessonPlans';
 import { LessonSteps } from '@/app/_components/home/LessonSteps';
 import { ReportGuide } from '@/app/_components/home/ReportGuide';
+import { ReviewMarquee } from '@/app/_components/home/ReviewMarquee';
+import { ReviewRoomDialog } from '@/app/_components/home/ReviewRoomDialog';
+import { REVIEWS } from '@/app/_components/home/reviews';
 import { SectionLink } from '@/app/_components/home/SectionLink';
+import { SiteFooter } from '@/app/_components/home/SiteFooter';
 import { TEACHERS } from '@/app/_components/home/teachers';
-import { getMyProfile } from '@/features/auth/api/profile';
 import { hasRole } from '@/features/auth/api/roles';
 import { AuthStatus } from '@/features/auth/components/AuthStatus';
 import { getPublishedReports } from '@/features/reports/api/queries';
-import { CreateRoomDialog } from '@/features/rooms/components/CreateRoomDialog';
 import { Alert, AlertDescription } from '@/shared/components/ui/alert';
 import { Button } from '@/shared/components/ui/button';
 
 type HomeProps = {
   searchParams: Promise<{ error?: string }>;
 };
-
-// 화면 공유 수업과의 비교 — 불편했다는 주장은 쓰지 않고 방식의 차이만 적는다 (docs/marketing/POSITIONING.md "대안과 경쟁")
-const COMPARISONS = [
-  {
-    name: '화면 공유 수업',
-    title: '화면을 보면서 배워요',
-    body: '판은 사범님 화면에 있어요. 내가 생각한 수는 말로 설명해요.',
-    cursors: [TEACHER_CURSOR],
-    variations: VARIATIONS.slice(0, 1),
-    label: '사범님의 커서만 보이는 바둑판',
-    isOurs: false,
-  },
-  {
-    name: '다음 한 수',
-    title: '나도 같은 판에 직접 놓아요',
-    body: '내가 생각한 수를 놓으면 사범님이 그 자리에서 이어서 놓아 줘요.',
-    cursors: [TEACHER_CURSOR, STUDENT_CURSOR],
-    variations: VARIATIONS,
-    label: '사범님과 나의 커서, 함께 놓아 본 수가 보이는 바둑판',
-    isOurs: true,
-  },
-];
 
 // 정한 내용은 docs/marketing/POSITIONING.md "일정 변경, 결석, 환불"이 소유한다
 const LESSON_POLICIES = [
@@ -62,28 +50,25 @@ const LESSON_POLICIES = [
 
 const PLAN_TRACKS = [
   {
+    id: 'lesson-price',
     name: '레슨',
-    title: '사범님과 실시간으로 배워요',
-    body: '정해진 시간에 온라인에서 1:1로 만나 같은 판을 보며 이야기해요.',
+    body: '사범님과 온라인에서 실시간 1:1로 수업해요.',
     plans: LESSON_PLANS,
+    background: '',
   },
   {
-    name: '기보 분석',
-    title: '사범님의 분석을 글로 받아요',
-    body: '시간을 맞추지 않아도 돼요. 기보를 보내면 사범님이 리포트를 써 드려요.',
+    id: 'report-price',
+    name: '기보 리포트',
+    body: '기보를 보내면 사범님이 분석을 글로 써 드려요.',
     plans: REPORT_PLANS,
+    // 위쪽 기보 리포트 소개 구역과 같은 배경
+    background: 'bg-stone-200/60',
   },
-];
-
-const OUTCOMES = [
-  { title: '내 바둑의 버릇이 보여요', body: '같은 실수가 어디서 되풀이되는지 사범님이 판 위에서 보여 줘요.' },
-  { title: '혼자 둘 때도 생각하는 순서가 생겨요', body: '수업에서 익힌 순서대로 장면을 보게 돼요.' },
-  { title: '다음 판에서 해 볼 것이 정해져요', body: '수업이 끝나면 다음 대국에서 무엇을 시도할지 알고 나가요.' },
 ];
 
 const SECTION = 'px-6 py-20 sm:py-24';
-// 첫 세 장면 — 화면 높이를 채우고, 스크롤이 멈출 때 가까운 장면에 맞춰진다 (globals.css `data-scroll-snap`)
-const SCENE = 'flex min-h-svh snap-start flex-col px-6';
+// 첫 세 장면 — 화면 높이를 채운다
+const SCENE = 'flex min-h-svh flex-col px-6';
 const SCENE_GRID = 'my-auto grid items-center gap-10 py-16 lg:grid-cols-2 lg:gap-16';
 const SCENE_HEADING =
   'font-serif-kr text-2xl leading-snug font-bold tracking-tight text-stone-900 sm:text-4xl sm:leading-snug';
@@ -92,24 +77,17 @@ const HEADING = 'font-serif-kr text-3xl leading-snug font-bold text-stone-900 sm
 const LEAD = 'mt-4 text-lg leading-8 text-balance text-stone-600';
 const CARD = 'rounded-2xl border border-stone-200 bg-white';
 
-function ApplyButton() {
+function ApplyButton({ text }: { text: string }) {
   return (
     <Button asChild size='lg' className='h-14 px-8 text-lg font-bold'>
-      <SectionLink sectionId='apply'>과외 상담 신청하기</SectionLink>
+      <SectionLink sectionId='apply'>{text}</SectionLink>
     </Button>
   );
 }
 
 export default async function Home({ searchParams }: HomeProps) {
   const { error } = await searchParams;
-  const [profile, sampleReports, isAdmin] = await Promise.all([
-    getMyProfile(),
-    getPublishedReports(),
-    hasRole('admin'),
-  ]);
-
-  // 게스트는 초대받은 방에만 들어간다. 방을 만들려면 로그인해야 한다 (create_room RPC 가 거부).
-  const canCreateRoom = Boolean(profile) && !profile?.is_guest;
+  const [sampleReports, isAdmin] = await Promise.all([getPublishedReports(), hasRole('admin')]);
 
   return (
     // 홈은 밝은 화면이다. `data-theme='light'` 가 토큰을 라이트로 되돌리고 메인 컬러를 짙은 녹색으로 바꾼다 (globals.css)
@@ -117,7 +95,7 @@ export default async function Home({ searchParams }: HomeProps) {
     <div
       id='top'
       data-theme='light'
-      data-scroll-snap
+      data-smooth-scroll
       className='relative min-h-screen bg-stone-50 font-sans-kr break-keep text-stone-900'
     >
       <header className='absolute inset-x-0 top-0 px-6 py-5'>
@@ -142,13 +120,11 @@ export default async function Home({ searchParams }: HomeProps) {
           <div className={`${CONTAINER} my-auto grid items-center gap-10 py-10 lg:grid-cols-2 lg:gap-16`}>
             <div className='flex flex-col items-start gap-7'>
               <h1 className='font-serif-kr text-4xl leading-tight font-bold tracking-tight text-stone-900 sm:text-5xl sm:leading-tight'>
-                많이 두는데도
+                바둑은 많이 두는데
                 <br />
                 기력이 그대로인가요?
               </h1>
-              <p className='text-lg leading-8 text-balance text-stone-600 sm:text-xl'>
-                혼자서는 찾기 어려운 이유를 사범님과 1:1로 함께 찾는 온라인 바둑 과외예요.
-              </p>
+              <p className='text-lg leading-8 text-balance text-stone-600 sm:text-xl'>혁신적인 1:1 온라인 바둑 과외</p>
 
               {error && (
                 <Alert variant='destructive' className='max-w-sm text-left'>
@@ -160,7 +136,7 @@ export default async function Home({ searchParams }: HomeProps) {
                 </Alert>
               )}
 
-              <ApplyButton />
+              <ApplyButton text='무료 상담 신청하기' />
             </div>
 
             {/* 첫 화면에서 바로 "사범님과 같은 판에 함께 놓는다"가 보이게 한다 */}
@@ -186,7 +162,6 @@ export default async function Home({ searchParams }: HomeProps) {
                 <br />
                 이유는 말해 주지 않아요
               </h2>
-              <p className={LEAD}>왜 좋은 수인지 모르면, 비슷한 장면에서 또 헤매게 돼요.</p>
             </div>
             <div className={`${CARD} mx-auto w-full max-w-lg p-3 sm:p-5`}>
               <GoBoardFigure
@@ -201,43 +176,82 @@ export default async function Home({ searchParams }: HomeProps) {
           </div>
         </section>
 
+        {/* 화면 공유 수업과의 비교 — 불편했다는 주장은 쓰지 않고 방식의 차이만 적는다 (docs/marketing/POSITIONING.md "대안과 경쟁") */}
         <section className={SCENE}>
-          <div className={`${CONTAINER} ${SCENE_GRID}`}>
+          <div className={`${CONTAINER} my-auto grid items-center gap-10 py-16 lg:grid-cols-2 lg:gap-16 lg:py-6`}>
             <div>
               <h2 className={SCENE_HEADING}>
                 사범님이 바로 앞에
                 <br />
                 앉아 있는 것처럼
               </h2>
-              <p className={`${LEAD} mb-8`}>
-                왜 그 수인지, 어떤 순서로 생각하면 되는지 사범님이 판 위에서 설명해 줘요.
-              </p>
-              <ApplyButton />
+              <p className={LEAD}>직접 만든 복기실에서, 설치 없이 링크 하나로 만나요.</p>
+              <div className='mt-8'>
+                <ApplyButton text='무료 상담 신청하기' />
+              </div>
             </div>
-            <ul className='flex flex-col gap-4'>
-              {COMPARISONS.map(({ name, title, body, cursors, variations, label, isOurs }) => (
-                <li
-                  key={name}
-                  className={`flex items-center gap-4 rounded-2xl border p-4 sm:gap-6 sm:p-5 ${isOurs ? 'border-emerald-800 bg-white shadow-lg shadow-stone-900/10' : 'border-stone-200 bg-stone-100'}`}
-                >
-                  <div className='w-28 shrink-0 sm:w-52'>
-                    <GoBoardFigure
-                      cols={9}
-                      rows={7}
-                      black={BLACK}
-                      white={WHITE}
-                      variations={variations}
-                      cursors={cursors}
-                      label={label}
-                    />
+
+            {/* 기존 방식은 작은 무채색 창 속의 판으로, 우리 방식은 큰 나무 판과 참가자 색으로 그려 한눈에 갈리게 한다 */}
+            <ul className='mx-auto flex w-full max-w-lg flex-col gap-6'>
+              <li className='flex items-center gap-4 sm:gap-6 sm:px-5'>
+                <div className='w-32 shrink-0 overflow-hidden rounded-xl bg-stone-700 px-2 pb-2 sm:w-44'>
+                  <div className='flex items-center gap-1.5 px-1 py-2 text-xs font-medium whitespace-nowrap text-white sm:text-sm'>
+                    <span aria-hidden className='size-2 rounded-full bg-stone-400' />
+                    <span aria-hidden className='size-2 rounded-full bg-stone-400' />
+                    <span className='ml-1'>사범님 화면</span>
                   </div>
-                  <div>
-                    <p className={`text-sm font-bold ${isOurs ? 'text-emerald-800' : 'text-stone-600'}`}>{name}</p>
-                    <h3 className='mt-1 text-lg leading-7 font-bold text-stone-900'>{title}</h3>
-                    <p className='mt-1 leading-7 text-stone-600'>{body}</p>
+                  <GoBoardFigure
+                    cols={9}
+                    rows={7}
+                    black={BLACK}
+                    white={WHITE}
+                    variations={VARIATIONS.slice(0, 1)}
+                    cursors={[SHARED_SCREEN_CURSOR]}
+                    isMuted
+                    label='사범님만 수를 놓는, 사범님 화면 속 바둑판'
+                  />
+                </div>
+                <div>
+                  <p className='flex flex-wrap items-center gap-x-3 gap-y-1'>
+                    <span className='rounded-full bg-stone-700 px-4 py-1 font-bold text-white'>기존 방식</span>
+                  </p>
+                  <h3 className='mt-2 text-lg leading-7 font-bold text-stone-700'>단순 화면 공유</h3>
+                  <p className='mt-1 text-sm leading-5 text-stone-600'>
+                    사범님의 화면만 볼 수 있어요.
+                    <br />내 생각을 말로만 설명해야 해요.
+                  </p>
+                </div>
+              </li>
+
+              <li className='flex flex-col gap-4 rounded-2xl border-2 border-emerald-800 bg-white p-3 shadow-xl shadow-stone-900/15 sm:p-4'>
+                <div className='px-1 pt-1'>
+                  <p className='flex flex-wrap items-center gap-x-3 gap-y-1'>
+                    <span className='rounded-full bg-emerald-800 px-4 py-1 text-lg font-bold text-white sm:text-xl'>
+                      우리 방식
+                    </span>
+                  </p>
+                  <h3 className='mt-3 text-xl leading-8 font-bold text-stone-900 sm:text-2xl'>
+                    실시간 마우스 공유 & 같은 판 편집
+                  </h3>
+                  <div className='mt-2 flex flex-wrap items-end justify-between gap-3'>
+                    <p className='text-base leading-snug text-stone-600'>
+                      {/* 내가 생각한 수를 놓으면 사범님이 그 자리에서 이어서 놓아 줘요. */}
+                      사범님과 같은 판에서 소통해요.
+                      <br />내 생각을 판에 바로 놓아볼 수 있어요.
+                    </p>
+                    <ReviewRoomDialog buttonText='자세히 알아보기' />
                   </div>
-                </li>
-              ))}
+                </div>
+                <GoBoardFigure
+                  cols={9}
+                  rows={7}
+                  black={BLACK}
+                  white={WHITE}
+                  variations={VARIATIONS}
+                  cursors={TOGETHER_CURSORS}
+                  label='사범님과 내가 같은 바둑판에 번갈아 수를 놓는 모습'
+                />
+              </li>
             </ul>
           </div>
         </section>
@@ -247,9 +261,20 @@ export default async function Home({ searchParams }: HomeProps) {
             <h2 className={`${HEADING} text-center`}>레슨은 이렇게 진행해요</h2>
 
             <LessonSteps />
+          </div>
+        </section>
 
-            <h2 className={`${HEADING} mt-24 text-center`}>수업이 없는 날에는 기보 리포트</h2>
-            <p className={`${LEAD} text-center`}>레슨에 들어 있고, 레슨 없이 따로 신청할 수도 있어요.</p>
+        <section id='report' className={`${SECTION} bg-stone-200/60`}>
+          <div className={CONTAINER}>
+            <div className='flex flex-wrap items-end justify-between gap-6'>
+              <div>
+                <h2 className={`${HEADING} text-balance`}>내 기보가 한 권의 책으로</h2>
+                <p className={LEAD}>사범님이 한 수 한 수 직접 살펴보고, 해설을 써 드려요.</p>
+              </div>
+              <Button asChild size='lg' className='h-14 px-8 text-lg font-bold'>
+                <SectionLink sectionId='report-price'>1판 체험하기</SectionLink>
+              </Button>
+            </div>
 
             <ReportGuide samples={sampleReports} />
           </div>
@@ -257,11 +282,8 @@ export default async function Home({ searchParams }: HomeProps) {
 
         <section id='teachers' className={SECTION}>
           <div className={CONTAINER}>
-            <h2 className={HEADING}>직접 모신 사범님께 배워요</h2>
-            <p className={LEAD}>실력뿐 아니라 전문적인 교육 경력까지 갖춘 사범님을 직접 모셨어요.</p>
-            <p className='mt-2 text-lg leading-8 text-stone-600'>
-              사범님을 직접 찾지 않아도 돼요. 기력과 배우고 싶은 것, 가능한 시간에 맞춰 연결해 드려요.
-            </p>
+            <h2 className={HEADING}>바둑은 누구에게 배우는지가 중요해요</h2>
+            <p className={LEAD}>실력은 물론이고, 전문적인 교육 경력까지 갖춘 사범님이 직접 알려 드려요.</p>
 
             {TEACHERS.length > 0 && (
               <ul className='mt-12 flex flex-col gap-6'>
@@ -316,34 +338,28 @@ export default async function Home({ searchParams }: HomeProps) {
           </div>
         </section>
 
-        <section className={`${SECTION} bg-stone-100`}>
-          <div className={CONTAINER}>
-            <h2 className={`${HEADING} text-center`}>수업을 받고 나면</h2>
-            <ol className='mt-12 grid gap-5 lg:grid-cols-3'>
-              {OUTCOMES.map(({ title, body }, index) => (
-                <li key={title} className={`${CARD} p-7`}>
-                  <span aria-hidden className='font-serif-kr text-2xl font-bold text-emerald-800'>
-                    {index + 1}
-                  </span>
-                  <h3 className='mt-3 text-lg leading-7 font-bold text-stone-900'>{title}</h3>
-                  <p className='mt-2 leading-7 text-stone-600'>{body}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
+        {REVIEWS.length > 0 && (
+          <section className='bg-stone-100 py-20 sm:py-24'>
+            <h2 className={`${HEADING} px-6 text-center`}>수강생 후기</h2>
+            <ReviewMarquee reviews={REVIEWS} />
+          </section>
+        )}
 
         <LessonChoiceProvider>
-          <section id='price' className={SECTION}>
-            <div className={CONTAINER}>
-              <h2 className={HEADING}>수업료</h2>
-              <p className={LEAD}>사범님과 실시간으로 배우거나, 내 기보의 분석을 글로 받아 보세요.</p>
+          <section id='price'>
+            <div className='px-6 pt-20 sm:pt-24'>
+              <div className={CONTAINER}>
+                <h2 className={HEADING}>한 번 배워 보고 정하세요</h2>
+                <p className={LEAD}>나와 맞는지, 체험으로 먼저 확인해 보세요.</p>
+              </div>
+            </div>
 
-              {PLAN_TRACKS.map(({ name, title, body, plans }) => (
-                <div key={name} className='mt-16'>
-                  <p className='font-bold text-emerald-800'>{name}</p>
-                  <h3 className='mt-1 font-serif-kr text-2xl leading-snug font-bold text-stone-900'>{title}</h3>
-                  <p className='mt-2 text-lg leading-8 text-stone-600'>{body}</p>
+            {/* 트랙마다 화면 폭을 채우는 띠로 나눠, 배경이 바뀌는 곳에서 다른 상품이 시작된다는 것을 보여 준다 */}
+            {PLAN_TRACKS.map(({ id, name, body, plans, background }) => (
+              <div key={id} id={id} className={`px-6 py-16 sm:py-20 ${background}`}>
+                <div className={CONTAINER}>
+                  <h3 className='font-serif-kr text-2xl leading-snug font-bold text-stone-900 sm:text-3xl'>{name}</h3>
+                  <p className='mt-3 text-lg leading-8 text-stone-600'>{body}</p>
                   <ul
                     className={`mt-10 grid gap-8 lg:gap-5 ${plans.length === 2 ? 'lg:grid-cols-2' : 'lg:grid-cols-3'}`}
                   >
@@ -352,14 +368,17 @@ export default async function Home({ searchParams }: HomeProps) {
                     ))}
                   </ul>
                 </div>
-              ))}
+              </div>
+            ))}
 
-              <div className='mt-8 flex flex-wrap items-center justify-between gap-5'>
+            <div id='policy' className='px-6 py-12'>
+              <div className={`${CONTAINER} flex flex-wrap items-center justify-between gap-5`}>
                 <div className='leading-7 text-stone-600'>
                   <p>레슨 일정은 24시간 전까지 자유롭게 바꿀 수 있어요.</p>
                   <p>중간에 그만두면 남은 만큼 돌려드려요. 위약금은 없어요.</p>
                 </div>
                 <DetailDialog
+                  buttonText='자세히 알아보기'
                   subject='일정 변경과 환불'
                   title='일정 변경과 환불'
                   description='일정 변경과 결석 기준은 레슨에만 적용돼요.'
@@ -380,12 +399,11 @@ export default async function Home({ searchParams }: HomeProps) {
           <section id='apply' className={`${SECTION} bg-stone-100`}>
             <div className={`${CONTAINER} grid gap-12 lg:grid-cols-2 lg:gap-16`}>
               <div>
-                <h2 className={HEADING}>상담부터 시작해요</h2>
-                <p className={LEAD}>
-                  상담에서 지금 기력과 배우고 싶은 것, 수업 가능한 시간을 듣고 잘 맞는 사범님을 연결해 드려요.
-                </p>
-                <p className='mt-4 text-lg leading-8 text-stone-600'>신청하면 전화로 연락드려요.</p>
-                <p className='mt-4 text-lg leading-8 text-stone-600'>초보부터 인터넷 9단까지 배울 수 있어요.</p>
+                <h2 className={HEADING}>
+                  <span className='text-emerald-800'>무료 상담</span>부터 시작해요
+                </h2>
+
+                <p className='mt-4 text-lg leading-8 text-stone-600'>상담은 언제나 환영입니다. 편하게 연락주세요.</p>
               </div>
 
               <ConsultForm />
@@ -394,16 +412,7 @@ export default async function Home({ searchParams }: HomeProps) {
         </LessonChoiceProvider>
       </main>
 
-      <footer className='border-t border-stone-200 px-6 py-10'>
-        <div className={`${CONTAINER} flex flex-wrap justify-between gap-3 text-sm text-stone-600`}>
-          <span className='font-serif-kr font-bold text-stone-900'>다음 한 수</span>
-          <div className='flex flex-wrap items-center gap-4'>
-            {/* 복기실은 홈에서 알리지 않는다. 방을 만들 수 있는 사람(사범님)에게만 진입을 보여 준다 */}
-            {canCreateRoom && <CreateRoomDialog compact />}
-            <span>hansu.app</span>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

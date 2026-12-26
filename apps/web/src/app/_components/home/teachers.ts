@@ -19,7 +19,7 @@ export const TEACHERS: readonly Teacher[] = [
   {
     name: '박지수',
     rank: '아마 7단',
-    summary: '한국기원 연구생 1조 출신 · 2019년부터 성인 1:1 과외 지도',
+    summary: '한국기원 연구생 1조 출신 · 지도 경력 7년',
     photoSrc: '/teachers/park-jisu.jpg',
     careers: [
       {

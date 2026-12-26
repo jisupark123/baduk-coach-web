@@ -95,6 +95,13 @@ export function parseReportContent(value: unknown): ReportContent | null {
   return scenes && { scenes, summary: value.summary, studyPlan: value.studyPlan };
 }
 
+/** 홈에서 미리 보여 줄 장면 — 참고도가 있는 첫 장면, 없으면 첫 장면. 참고도는 하나만 남긴다 */
+export function previewScene({ scenes }: ReportContent): ReportScene | null {
+  const scene = scenes.find(({ variations }) => variations.length > 0) ?? scenes[0];
+
+  return scene ? { ...scene, variations: scene.variations.slice(0, 1) } : null;
+}
+
 /** 공개하려면 더 채워야 하는 것. 비어 있으면 공개할 수 있다 */
 export function missingForPublish({ scenes, summary, studyPlan }: ReportContent): string[] {
   return [

@@ -43,5 +43,5 @@ test('관리자는 관리 메뉴에서 복기방을 보고 지운다', async ({ 
   expect(roomExists(room.id)).toBe(false);
 
   await admin.getByRole('link', { name: '기보 리포트' }).click();
-  await expect(admin.getByRole('heading', { name: '기보 리포트 견본' })).toBeVisible();
+  await expect(admin.getByRole('heading', { name: '기보 리포트 샘플' })).toBeVisible();
 });

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 
 import { useLessonChoice } from '@/app/_components/home/LessonChoiceProvider';
-import { PLAN_CHOICES } from '@/app/_components/home/lessonPlans';
+import { LESSON_CHOICES } from '@/app/_components/home/lessonPlans';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 
@@ -28,7 +28,7 @@ export function ConsultForm() {
         setSubmitted(true);
       }}
     >
-      <h3 className='font-serif-kr text-2xl font-bold text-stone-900'>과외 상담 신청</h3>
+      <h3 className='font-serif-kr text-2xl font-bold text-stone-900'>무료 상담 신청</h3>
 
       <div className='flex flex-col gap-2'>
         <label htmlFor='consult-name' className={FIELD_LABEL}>
@@ -74,14 +74,10 @@ export function ConsultForm() {
           className='h-12 rounded-md border border-stone-400 bg-white px-3 text-base text-stone-900 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50'
         >
           <option value=''>아직 정하지 않았어요</option>
-          {PLAN_CHOICES.map(({ track, choices }) => (
-            <optgroup key={track} label={track}>
-              {choices.map((lesson) => (
-                <option key={lesson} value={lesson}>
-                  {lesson}
-                </option>
-              ))}
-            </optgroup>
+          {LESSON_CHOICES.map((lesson) => (
+            <option key={lesson} value={lesson}>
+              {lesson}
+            </option>
           ))}
         </select>
       </div>
@@ -124,7 +120,7 @@ export function ConsultForm() {
       </div>
 
       <Button type='submit' size='lg' className='h-12 text-base font-bold'>
-        과외 상담 신청하기
+        무료 상담 신청하기
       </Button>
 
       {submitted && (

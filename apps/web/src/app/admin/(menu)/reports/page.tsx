@@ -18,7 +18,7 @@ export default async function ReportManagePage() {
     <>
       <div className='flex flex-wrap items-end justify-between gap-4'>
         <div>
-          <h1 className='text-2xl font-bold'>기보 리포트 견본</h1>
+          <h1 className='text-2xl font-bold'>기보 리포트 샘플</h1>
           <p className='mt-1 text-stone-600'>공개한 견본은 홈의 기보 리포트 소개에 보여요.</p>
         </div>
         <NewReportButton />

@@ -6,7 +6,7 @@ const INCLUDED_REPORT_PRICE = 20_000;
 export type PlanOption = {
   /** 카드 위쪽 선택 버튼에 적는 말 */
   label: string;
-  /** 묶음에 들어 있는 수업 횟수. 기보 분석 트랙에는 수업이 없다 */
+  /** 묶음에 들어 있는 수업 횟수. 기보 리포트 트랙에는 수업이 없다 */
   lessons: number;
   reports: number;
   total: number;
@@ -33,7 +33,7 @@ export const LESSON_PLANS: readonly Plan[] = [
     recommendedFor: '수업이 나와 맞는지 먼저 보고 싶은 분',
     points: ['사범님과 1:1 수업', '내 기보로 복기', '한 사람이 한 번만 신청'],
     options: [{ label: '1회 체험', lessons: 1, reports: 0, total: 20_000 }],
-    isRecommended: false,
+    isRecommended: true,
   },
   {
     id: 'review',
@@ -46,7 +46,7 @@ export const LESSON_PLANS: readonly Plan[] = [
       { label: '주 1회', lessons: 4, reports: 1, total: 150_000 },
       { label: '주 2회', lessons: 8, reports: 2, total: 280_000 },
     ],
-    isRecommended: true,
+    isRecommended: false,
   },
   {
     id: 'game-review',
@@ -111,10 +111,5 @@ export function describePrice({ lessons, reports, total }: PlanOption) {
 export const planChoice = (plan: Plan, option: PlanOption) =>
   plan.options.length === 1 ? plan.name : `${plan.name} · ${option.label}`;
 
-const choicesOf = (plans: readonly Plan[]) =>
-  plans.flatMap((plan) => plan.options.map((option) => planChoice(plan, option)));
-
-export const PLAN_CHOICES = [
-  { track: '레슨', choices: choicesOf(LESSON_PLANS) },
-  { track: '기보 분석', choices: choicesOf(REPORT_PLANS) },
-];
+/** 상담 신청 양식의 선택지. 기보 리포트는 상담을 거치지 않아 넣지 않는다 */
+export const LESSON_CHOICES = LESSON_PLANS.flatMap((plan) => plan.options.map((option) => planChoice(plan, option)));

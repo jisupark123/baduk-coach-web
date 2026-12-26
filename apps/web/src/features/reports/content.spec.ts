@@ -5,6 +5,7 @@ import {
   LIMITS,
   missingForPublish,
   parseReportContent,
+  previewScene,
   type ReportContent,
 } from '@/features/reports/content';
 
@@ -69,5 +70,21 @@ describe('missingForPublish', () => {
     )!;
 
     expect(missingForPublish(content)).toEqual(['장면 설명', '참고도의 수순']);
+  });
+});
+
+describe('previewScene', () => {
+  const [scene] = FULL.scenes;
+
+  it('참고도가 있는 첫 장면을 고르고 참고도는 하나만 남긴다', () => {
+    const plain = { ...scene, id: 's0', variations: [] };
+    const rich = { ...scene, variations: [scene.variations[0], { ...scene.variations[0], id: 'v2' }] };
+
+    expect(previewScene({ ...FULL, scenes: [plain, rich] })).toEqual(scene);
+    expect(previewScene({ ...FULL, scenes: [plain] })).toEqual(plain);
+  });
+
+  it('장면이 없으면 null 이다', () => {
+    expect(previewScene(EMPTY_CONTENT)).toBeNull();
   });
 });
