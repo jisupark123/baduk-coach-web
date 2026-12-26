@@ -1,3 +1,5 @@
+import Link from 'next/link';
+
 import { SectionLink } from '@/app/_components/home/SectionLink';
 
 const FOOTER_MENUS = [
@@ -13,10 +15,15 @@ const FOOTER_MENUS = [
     title: '신청',
     links: [
       { sectionId: 'price', label: '수업료' },
-      { sectionId: 'policy', label: '일정 변경과 환불' },
       { sectionId: 'apply', label: '무료 상담 신청' },
+      { sectionId: 'faq', label: '자주 묻는 질문' },
     ],
   },
+];
+
+const POLICY_LINKS = [
+  { href: '/lesson-policy', label: '수업 변경·취소·환불 안내', className: '' },
+  { href: '/privacy', label: '개인정보 처리방침', className: 'font-bold text-stone-900' },
 ];
 
 /** 홈의 푸터 */
@@ -53,7 +60,18 @@ export function SiteFooter() {
           </nav>
         </div>
 
-        <p className='mt-12 border-t border-stone-200 pt-6'>© {new Date().getFullYear()} 다음 한 수</p>
+        <div className='mt-12 flex flex-col gap-4 border-t border-stone-200 pt-6 sm:flex-row-reverse sm:items-center sm:justify-between'>
+          <ul className='flex flex-wrap gap-x-6'>
+            {POLICY_LINKS.map(({ href, label, className }) => (
+              <li key={href}>
+                <Link href={href} className={`inline-block py-1.5 hover:text-stone-900 hover:underline ${className}`}>
+                  {label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p>© {new Date().getFullYear()} 다음 한 수</p>
+        </div>
       </div>
     </footer>
   );

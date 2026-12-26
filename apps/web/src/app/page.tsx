@@ -1,9 +1,10 @@
+import { ChevronDown } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 
 import { ConsultForm } from '@/app/_components/home/ConsultForm';
-import { DetailDialog } from '@/app/_components/home/DetailDialog';
 import { AI_BOARD, HERO_BOARD, SCREEN_SHARE_BOARD, TOGETHER_BOARD } from '@/app/_components/home/exampleGame';
+import { FAQS } from '@/app/_components/home/faqs';
 import { GoBoardFigure } from '@/app/_components/home/GoBoardFigure';
 import { LessonChoiceProvider } from '@/app/_components/home/LessonChoiceProvider';
 import { LessonPlanCard } from '@/app/_components/home/LessonPlanCard';
@@ -25,20 +26,6 @@ import { Button } from '@/shared/components/ui/button';
 type HomeProps = {
   searchParams: Promise<{ error?: string }>;
 };
-
-// 정한 내용은 docs/marketing/POSITIONING.md "일정 변경, 결석, 환불"이 소유한다
-const LESSON_POLICIES = [
-  { title: '일정 변경', body: '수업 24시간 전까지는 자유롭게 바꿀 수 있어요.' },
-  { title: '24시간 이내 변경과 결석', body: '수업 1회를 쓴 것으로 계산해요. 첫 한 번은 보강해 드려요.' },
-  { title: '지각', body: '늦게 들어와도 예정된 시간에 끝나요.' },
-  { title: '사범님 사정으로 취소', body: '보강과 환불 중에 고를 수 있어요.' },
-  {
-    title: '환불',
-    body: '첫 수업 전에는 전액, 시작한 뒤에는 남은 수업과 쓰지 않은 리포트만큼 돌려드려요. 레슨에 들어 있는 리포트는 1판을 2만 원으로 계산해요. 위약금은 없고, 요청하면 3영업일 안에 돌려드려요.',
-  },
-  { title: '이용 기간', body: '수업 4회와 8회 모두 6주 안에 쓰면 돼요.' },
-  { title: '레슨 바꾸기', body: '한 묶음 안에서 복기 레슨과 대국 + 복기 레슨을 섞을 수는 없어요.' },
-];
 
 const PLAN_TRACKS = [
   {
@@ -330,30 +317,6 @@ export default async function Home({ searchParams }: HomeProps) {
                 </div>
               </div>
             ))}
-
-            <div id='policy' className='px-6 py-12'>
-              <div className={`${CONTAINER} flex flex-wrap items-center justify-between gap-5`}>
-                <div className='leading-7 text-stone-600'>
-                  <p>레슨 일정은 24시간 전까지 자유롭게 바꿀 수 있어요.</p>
-                  <p>중간에 그만두면 남은 만큼 돌려드려요. 위약금은 없어요.</p>
-                </div>
-                <DetailDialog
-                  buttonText='자세히 알아보기'
-                  subject='일정 변경과 환불'
-                  title='일정 변경과 환불'
-                  description='일정 변경과 결석 기준은 레슨에만 적용돼요.'
-                >
-                  <dl className='flex flex-col gap-4'>
-                    {LESSON_POLICIES.map(({ title, body }) => (
-                      <div key={title}>
-                        <dt className='font-bold'>{title}</dt>
-                        <dd className='leading-7 text-stone-600'>{body}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </DetailDialog>
-              </div>
-            </div>
           </section>
 
           <section id='apply' className={`${SECTION} bg-stone-100`}>
@@ -370,6 +333,23 @@ export default async function Home({ searchParams }: HomeProps) {
             </div>
           </section>
         </LessonChoiceProvider>
+
+        <section id='faq' className={SECTION}>
+          <div className='mx-auto w-full max-w-3xl'>
+            <h2 className={HEADING}>자주 묻는 질문</h2>
+            <div className='mt-10 border-t border-stone-200'>
+              {FAQS.map(({ question, answer }) => (
+                <details key={question} className='group border-b border-stone-200'>
+                  <summary className='flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-lg leading-7 font-bold [&::-webkit-details-marker]:hidden'>
+                    {question}
+                    <ChevronDown aria-hidden className='size-5 shrink-0 text-stone-600 group-open:rotate-180' />
+                  </summary>
+                  <p className='pb-6 leading-7 text-stone-600'>{answer}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
       </main>
 
       <SiteFooter />
