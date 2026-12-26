@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   ...(IS_DRAFT && { robots: { index: false } }),
 };
 
-// 코드가 실제로 다루는 정보만 적는다. 새로 모으는 정보가 생기면(예: 상담 신청 접수) 여기도 함께 고친다
+// 코드가 실제로 다루는 정보만 적는다. 새로 모으는 정보가 생기면 여기도 함께 고친다
 const COLLECTED_ITEMS = [
   {
     title: '구글로 로그인할 때',
@@ -31,6 +31,11 @@ const COLLECTED_ITEMS = [
     title: '복기실을 쓸 때',
     items: '올린 기보와 그 안에 적힌 대국 정보, 놓은 수, 참가자와 접속 상태',
     purpose: '같은 판을 함께 보며 복기하는 데 써요.',
+  },
+  {
+    title: '무료 상담을 신청할 때',
+    items: '이름, 전화번호, 신청한 시각, 골라 적은 내용(관심 있는 수업, 기력, 수업 가능한 시간, 배우고 싶은 것)',
+    purpose: '전화로 상담하고 맞는 사범님을 연결하는 데 써요. 동의한 분의 신청만 받아요.',
   },
   {
     title: '기보 리포트 출시 알림을 신청할 때',
@@ -65,11 +70,8 @@ export default function PrivacyPage() {
         </dl>
       </PolicySection>
 
-      <PolicySection title='2. 상담과 기보 리포트 신청'>
-        <p>
-          지금은 상담과 기보 리포트 신청을 받지 않아요. 상담 양식에 적은 내용과 신청 창에서 고른 기보는 보내거나
-          저장하지 않아요.
-        </p>
+      <PolicySection title='2. 기보 리포트 신청'>
+        <p>지금은 기보 리포트 신청을 받지 않아요. 신청 창에서 고른 기보는 보내거나 저장하지 않아요.</p>
         <p>
           기보 리포트 신청 창은 이용한 단계와 고른 상품만 기록해요. 이 기록은 이름, 계정, 전화번호와 연결하지 않아요.
         </p>
@@ -78,6 +80,7 @@ export default function PrivacyPage() {
       <PolicySection title='3. 보관하고 지우는 때'>
         <ul className='flex list-disc flex-col gap-1 pl-5'>
           <li>로그인 정보와 게스트 식별값은 지워 달라고 요청하면 지워요.</li>
+          <li>상담 신청 내용은 신청한 날부터 6개월 동안 보관한 뒤 지워요.</li>
           <li>출시 알림을 받을 전화번호는 안내를 보내면 바로 지우고, 늦어도 동의한 날부터 6개월 안에 지워요.</li>
           <li>복기실과 그 안의 기보는 아무도 쓰지 않으면 보통 20분 안에 자동으로 지워요.</li>
           <li>법에서 보관하도록 정한 정보는 그 기간 동안 따로 보관해요.</li>
@@ -89,6 +92,7 @@ export default function PrivacyPage() {
         <ul className='flex list-disc flex-col gap-1 pl-5'>
           <li>Supabase, Inc.: 로그인, 데이터 보관, 실시간 연결</li>
           <li>Vercel Inc.: 웹사이트 운영</li>
+          <li>Slack Technologies, LLC: 새 상담 신청 알림(이름과 전화번호는 보내지 않아요)</li>
         </ul>
         <p>구글 로그인을 고르면 Google의 로그인 화면을 거쳐요.</p>
       </PolicySection>

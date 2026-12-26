@@ -84,6 +84,7 @@ pnpm test:db                                   # supabase/tests/database/*.test.
 | `apps/server/supabase/tests/database/room_member_expiry.test.sql` | 떠난 참가자 정리 — 멤버 활동 기록(입장·신호·throttle·비멤버), 5분 경계, 방장 넘기기(접속 중·editor·입장 순, 넘길 사람 없음), 재입장 요청 자격·승인, 권한, cron 예약 |
 | `apps/server/supabase/tests/database/reports.test.sql`            | 기보 리포트 — 공개한 것만 보인다(비로그인·회원), 관리자만 쓰고 고치고 지운다                                                                                        |
 | `apps/server/supabase/tests/database/user_roles.test.sql`         | 회원 역할 — 본인 역할만 보인다, 스스로 관리자가 될 수 없다, 관리자만 모든 방의 목록을 보고 지운다, 관리자에게도 멤버가 아닌 방의 내용은 열리지 않는다               |
+| `apps/server/supabase/tests/database/consult_requests.test.sql`   | 상담 신청 — 방문자는 넣기만 하고, 관리자만 읽고 지운다                                                                                                              |
 
 ## 3. 시나리오
 
@@ -99,6 +100,7 @@ pnpm test:db                                   # supabase/tests/database/*.test.
 | 8   | 커서 통로: 두 브라우저가 같은 방에서 릴레이에 붙으면 방장의 커서가 **릴레이 소켓**으로 나가 참가자 화면에서 움직인다. 릴레이 프로세스를 죽이면 **Supabase Realtime 소켓**으로 넘어가 계속 보이고, 다시 띄우면(재연결 백오프 뒤) 다시 릴레이로 나간다. 릴레이를 SIGSTOP 으로 멈추면(TCP 는 살아 있다) ping 타임아웃으로 11초 안에 Supabase 로 넘어가고, 되살리면 릴레이로 돌아온다. 전환 · 복구 시간을 로그(`[cursor-relay]`)와 리포트 annotation 에 남긴다(§6) | `e2e/cursor-relay.e2e.ts`  |
 | 9   | 기보 리포트 샘플: 관리자가 SGF 로 만들고 장면·참고도·글을 채워 저장 → 초안은 방문자에게 404 → 공개하면 홈에서 골라 미리 보고 전체를 연다 → 초안으로 돌리면 사라진다 → 삭제                                                                                                                                                                                                                                                                                     | `e2e/reports.e2e.ts`       |
 | 10  | 관리 메뉴: 일반 회원에게는 관리 버튼이 없고 `/admin`은 404, 비로그인은 로그인 화면. 관리자는 홈의 관리 버튼으로 들어가 다른 사람의 복기방을 목록에서 보고 지운다(방 안에는 못 들어간다)                                                                                                                                                                                                                                                                        | `e2e/admin.e2e.ts`         |
+| 11  | 상담 신청: 방문자가 홈에서 신청한다(전화번호가 틀리면 보내지 않고 적은 내용이 남는다) → 관리자가 목록에서 보고 지운다                                                                                                                                                                                                                                                                                                                                          | `e2e/consults.e2e.ts`      |
 
 미포함(수동 확인):
 

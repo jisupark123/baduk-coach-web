@@ -1,33 +1,85 @@
 'use client';
 
-import { useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
+import Link from 'next/link';
 
 import { useLessonChoice } from '@/app/_components/home/LessonChoiceProvider';
 import { LESSON_CHOICES } from '@/app/_components/home/lessonPlans';
+import { type ConsultError, submitConsult } from '@/features/consults/api/actions';
+import { CONSULT_LIMITS } from '@/features/consults/consult';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 
 const FIELD_LABEL = 'text-sm font-bold text-stone-900';
 const OPTIONAL = 'font-normal text-stone-600';
 
-/**
- * 과외 상담 신청 양식.
- *
- * TODO: 신청을 어디로 보낼지(DB 저장 · 알림) 정해지지 않았다. 정해지면 서버 액션으로 바꾼다.
- * 그때까지는 받은 척하지 않고, 아직 받지 못한다고 그대로 알린다.
- */
+const ERROR_MESSAGE: Record<ConsultError, string> = {
+  phone: '전화번호를 확인해 주세요.',
+  invalid: '이름을 적었는지, 너무 길게 적은 칸이 없는지 확인해 주세요.',
+  failed: '신청을 보내지 못했어요. 잠시 뒤에 다시 시도해 주세요.',
+};
+
+/** 양식이 완료 안내로 바뀌면 초점도 옮겨, 화면 낭독기와 키보드가 자리를 잃지 않게 한다 */
+const focusOnMount = (element: HTMLElement | null) => element?.focus();
+
+/** 과외 상담 신청 양식. 받은 신청은 관리 화면(/admin/consults)에서 본다 */
 export function ConsultForm() {
-  const [submitted, setSubmitted] = useState(false);
+  const [isSubmitted, setSubmitted] = useState(false);
+  const [isPending, setPending] = useState(false);
+  const [error, setError] = useState<ConsultError | null>(null);
   const { choice, setChoice } = useLessonChoice();
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const read = (name: string) => String(data.get(name) ?? '');
+
+    setError(null);
+    setPending(true);
+    try {
+      const result = await submitConsult({
+        name: read('name'),
+        phone: read('phone'),
+        lesson: read('lesson'),
+        rank: read('rank'),
+        availableTime: read('availableTime'),
+        wish: read('wish'),
+      });
+
+      if (result.ok) {
+        setSubmitted(true);
+      } else {
+        setError(result.error);
+        if (result.error === 'phone') form.querySelector<HTMLInputElement>('[name="phone"]')?.focus();
+      }
+    } catch {
+      setError('failed');
+    } finally {
+      setPending(false);
+    }
+  };
+
+  if (isSubmitted) {
+    return (
+      <div
+        ref={focusOnMount}
+        tabIndex={-1}
+        data-testid='consult-done'
+        className='flex flex-col gap-3 self-start rounded-2xl border border-stone-200 bg-white p-6 outline-none sm:p-9'
+      >
+        <h3 className='font-serif-kr text-2xl font-bold text-stone-900'>상담 신청이 완료되었어요</h3>
+        <p className='leading-7 text-stone-600'>남겨 주신 번호로 연락드릴게요.</p>
+      </div>
+    );
+  }
 
   return (
     <form
       className='flex flex-col gap-5 rounded-2xl border border-stone-200 bg-white p-6 sm:p-9'
-      onSubmit={(event) => {
-        event.preventDefault();
-        setSubmitted(true);
-      }}
+      onSubmit={(event) => void handleSubmit(event)}
     >
       <h3 className='font-serif-kr text-2xl font-bold text-stone-900'>무료 상담 신청</h3>
 
@@ -38,7 +90,9 @@ export function ConsultForm() {
         <Input
           id='consult-name'
           name='name'
+          data-testid='consult-name'
           required
+          maxLength={CONSULT_LIMITS.name}
           autoComplete='name'
           className='h-12 border-stone-400 bg-white dark:bg-white'
         />
@@ -54,7 +108,9 @@ export function ConsultForm() {
           type='tel'
           required
           autoComplete='tel'
-          aria-describedby='consult-phone-hint'
+          data-testid='consult-phone'
+          aria-invalid={error === 'phone'}
+          aria-describedby={error === 'phone' ? 'consult-error consult-phone-hint' : 'consult-phone-hint'}
           placeholder='예: 010-1234-5678'
           className='h-12 border-stone-400 bg-white dark:bg-white'
         />
@@ -72,6 +128,7 @@ export function ConsultForm() {
           <select
             id='consult-lesson'
             name='lesson'
+            data-testid='consult-lesson'
             value={choice}
             onChange={(event) => setChoice(event.target.value)}
             className='h-12 w-full appearance-none rounded-md border border-stone-400 bg-white pr-10 pl-3 text-base text-stone-900 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50'
@@ -97,6 +154,7 @@ export function ConsultForm() {
         <Input
           id='consult-rank'
           name='rank'
+          maxLength={CONSULT_LIMITS.rank}
           placeholder='예: 타이젬 3단, 한게임 5급'
           className='h-12 border-stone-400 bg-white dark:bg-white'
         />
@@ -109,6 +167,7 @@ export function ConsultForm() {
         <Input
           id='consult-time'
           name='availableTime'
+          maxLength={CONSULT_LIMITS.availableTime}
           placeholder='예: 평일 저녁 8시 이후, 주말 오전'
           className='h-12 border-stone-400 bg-white dark:bg-white'
         />
@@ -121,21 +180,48 @@ export function ConsultForm() {
         <textarea
           id='consult-wish'
           name='wish'
+          data-testid='consult-wish'
+          maxLength={CONSULT_LIMITS.wish}
           rows={4}
           placeholder='예: 중반 전투에서 자꾸 무너져요'
           className='rounded-md border border-stone-400 bg-white px-3 py-3 text-base text-stone-900 outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50'
         />
       </div>
 
-      <Button type='submit' size='lg' className='h-12 text-base font-bold'>
-        무료 상담 신청하기
-      </Button>
+      <div className='flex flex-col gap-2'>
+        <label className='flex cursor-pointer items-start gap-3 leading-6'>
+          <input
+            type='checkbox'
+            required
+            data-testid='consult-agree'
+            aria-describedby='consult-privacy'
+            className='mt-0.5 size-5 shrink-0 cursor-pointer accent-emerald-800'
+          />
+          상담을 위한 개인정보 수집에 동의해요
+        </label>
+        <p id='consult-privacy' className='pl-8 text-sm leading-6 text-stone-600'>
+          이름과 전화번호, 양식에 적은 내용을 상담하는 데 쓰고 6개월 동안 보관해요. 동의하지 않으면 신청할 수 없어요.{' '}
+          <Link href='/privacy' target='_blank' className='underline underline-offset-4'>
+            개인정보 처리방침
+          </Link>
+        </p>
+      </div>
 
-      {submitted && (
-        <p role='status' className='text-sm leading-6 text-stone-700'>
-          아직 신청을 받을 준비를 하고 있어요. 조금만 기다려 주세요.
+      {error && (
+        <p id='consult-error' role='alert' className='text-sm leading-6 text-red-700'>
+          {ERROR_MESSAGE[error]}
         </p>
       )}
+
+      <Button
+        type='submit'
+        size='lg'
+        data-testid='consult-submit'
+        disabled={isPending}
+        className='h-12 text-base font-bold'
+      >
+        무료 상담 신청하기
+      </Button>
     </form>
   );
 }

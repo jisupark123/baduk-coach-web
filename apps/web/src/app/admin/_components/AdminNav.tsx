@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 
 const MENU = [
   { href: '/admin/rooms', label: '복기방' },
+  { href: '/admin/consults', label: '상담 신청' },
   { href: '/admin/reports', label: '기보 리포트' },
 ];
 

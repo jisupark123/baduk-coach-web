@@ -10,7 +10,7 @@ test('관리자가 아니면 관리 버튼이 없고 관리 화면도 열리지 
   await expect(page.getByRole('button', { name: /QA owner/ })).toBeVisible();
   await expect(page.locator('a[href="/admin"]')).toHaveCount(0);
 
-  for (const path of ['/admin', '/admin/rooms', '/admin/reports']) {
+  for (const path of ['/admin', '/admin/rooms', '/admin/consults', '/admin/reports']) {
     expect((await page.goto(path))?.status()).toBe(404);
   }
 

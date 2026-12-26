@@ -43,6 +43,39 @@ export type Database = {
           },
         ];
       };
+      consult_requests: {
+        Row: {
+          available_time: string;
+          created_at: string;
+          id: string;
+          lesson: string;
+          name: string;
+          phone: string;
+          rank: string;
+          wish: string;
+        };
+        Insert: {
+          available_time?: string;
+          created_at?: string;
+          id?: string;
+          lesson?: string;
+          name: string;
+          phone: string;
+          rank?: string;
+          wish?: string;
+        };
+        Update: {
+          available_time?: string;
+          created_at?: string;
+          id?: string;
+          lesson?: string;
+          name?: string;
+          phone?: string;
+          rank?: string;
+          wish?: string;
+        };
+        Relationships: [];
+      };
       profiles: {
         Row: {
           avatar_url: string | null;
