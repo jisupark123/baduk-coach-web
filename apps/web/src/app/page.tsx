@@ -13,7 +13,7 @@ import { LessonSteps } from '@/app/_components/home/LessonSteps';
 import { ReportGuide } from '@/app/_components/home/ReportGuide';
 import { ReviewMarquee } from '@/app/_components/home/ReviewMarquee';
 import { ReviewRoomDialog } from '@/app/_components/home/ReviewRoomDialog';
-import { REVIEWS } from '@/app/_components/home/reviews';
+import { IS_REVIEWS_ENABLED, REVIEWS } from '@/app/_components/home/reviews';
 import { SectionLink } from '@/app/_components/home/SectionLink';
 import { SiteFooter } from '@/app/_components/home/SiteFooter';
 import { TEACHERS } from '@/app/_components/home/teachers';
@@ -285,7 +285,7 @@ export default async function Home({ searchParams }: HomeProps) {
           </div>
         </section>
 
-        {REVIEWS.length > 0 && (
+        {IS_REVIEWS_ENABLED && REVIEWS.length > 0 && (
           <section className='bg-stone-100 py-20 sm:py-24'>
             <h2 className={`${HEADING} px-6 text-center`}>수강생 후기</h2>
             <ReviewMarquee reviews={REVIEWS} />

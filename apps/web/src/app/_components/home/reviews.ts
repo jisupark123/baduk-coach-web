@@ -8,6 +8,9 @@ export type Review = {
   isSample: boolean;
 };
 
+/** 홈에 후기 구역을 보일지. 다시 쓸 때 true 로 바꾼다 */
+export const IS_REVIEWS_ENABLED: boolean = false;
+
 // TODO: 실제 수강생에게 게시 동의를 받은 후기로 바꾸고 isSample 을 false 로 적는다
 const ALL_REVIEWS: readonly Review[] = [
   {
