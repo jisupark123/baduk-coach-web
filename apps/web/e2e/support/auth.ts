@@ -23,11 +23,28 @@ export async function qaLogin(page: Page, name: string, next = '/') {
   }
 }
 
+function grantAdmin(name: string) {
+  sql(
+    `insert into public.user_roles (user_id, role) select id, 'admin' from auth.users where email = 'qa-${name}@next-hansu.test' on conflict do nothing`,
+  );
+}
+
+/** `run`이 도는 동안만 QA 계정에 관리자 역할을 준다. 실패해도 역할을 되돌린다 */
+export async function withAdminRole(name: string, run: () => Promise<void>) {
+  grantAdmin(name);
+
+  try {
+    await run();
+  } finally {
+    sql(
+      `delete from public.user_roles where role = 'admin' and user_id = (select id from auth.users where email = 'qa-${name}@next-hansu.test')`,
+    );
+  }
+}
+
 /** 관리자 역할을 가진 QA 계정. 역할은 화면으로 줄 수 없어 DB 에 넣는다 */
 export async function qaLoginAsAdmin(page: Page, next = '/') {
   await qaLogin(page, ADMIN);
-  sql(
-    `insert into public.user_roles (user_id, role) select id, 'admin' from auth.users where email = 'qa-${ADMIN}@next-hansu.test' on conflict do nothing`,
-  );
+  grantAdmin(ADMIN);
   await page.goto(next);
 }

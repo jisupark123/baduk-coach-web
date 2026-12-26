@@ -1,7 +1,9 @@
 import { execFileSync } from 'node:child_process';
 
-import { ROOM_ID_PATTERN } from './room';
 import { requireContext } from '../../../../scripts/dev/worktree-info.mjs';
+
+/** 방 ID(uuid) 패턴. 앵커 없이 두고 쓰는 쪽에서 위치를 정한다 */
+export const ROOM_ID_PATTERN = '[0-9a-f-]{36}';
 
 /**
  * 이 체크아웃의 로컬 Supabase DB 에 postgres 로 SQL 을 실행한다 — 화면으로 만들 수 없는 상태(시간 경과 · cron 실행)를 흉내 낼 때만 쓴다.
