@@ -59,11 +59,23 @@ test('관리자가 만든 리포트는 공개한 동안에만 방문자에게 �
     await expect(page.getByText('공개 중 · 저장됨')).toBeVisible();
 
     await visitor.goto('/');
-    await visitor.getByRole('link', { name: title }).click();
+    // 견본을 고르면 장면과 참고도를 미리 보고, 전체 보기로 리포트를 연다
+    await visitor.getByRole('button', { name: title }).click();
+    await expect(visitor.getByText('여기가 급했어요.')).toBeVisible();
+    await expect(visitor.getByRole('img', { name: '급한 자리의 참고도, 2수' })).toBeVisible();
+    await visitor.getByRole('link', { name: `${title} 리포트 전체 보기` }).click();
     await expect(visitor.getByRole('heading', { name: title })).toBeVisible();
+    // 첫 장의 하이라이트에서 장면으로, 책갈피로 총평까지 넘긴다
+    await visitor.getByRole('button', { name: '급한 자리' }).click();
     await expect(visitor.getByRole('heading', { name: '급한 자리' })).toBeVisible();
     await expect(visitor.getByRole('img', { name: '급한 자리의 참고도 1, 2수' })).toBeVisible();
+    await visitor.getByRole('navigation', { name: '책갈피' }).getByRole('button', { name: '총평' }).click();
     await expect(visitor.getByText('총평이에요.')).toBeVisible();
+    // 방향키와 버튼으로도 넘긴다
+    await visitor.keyboard.press('ArrowLeft');
+    await expect(visitor.getByRole('heading', { name: '급한 자리' })).toBeVisible();
+    await visitor.getByRole('button', { name: '다음 장' }).click();
+    await expect(visitor.getByRole('button', { name: '다음 장' })).toBeDisabled();
     await expect(visitor.getByText('사활을 풀어 보세요.')).toBeVisible();
     expect(await visitor.content()).not.toContain('비공개 메모');
 
@@ -74,7 +86,7 @@ test('관리자가 만든 리포트는 공개한 동안에만 방문자에게 �
     await expect(page.getByRole('switch', { name: `${title} 홈에 공개` })).toBeEnabled();
     expect((await visitor.goto(reportPath))?.status()).toBe(404);
     await visitor.goto('/');
-    await expect(visitor.getByRole('link', { name: title })).toHaveCount(0);
+    await expect(visitor.getByRole('button', { name: title })).toHaveCount(0);
 
     await page.getByRole('button', { name: `${title} 삭제` }).click();
     await page.getByRole('dialog').getByRole('button', { name: '삭제' }).click();

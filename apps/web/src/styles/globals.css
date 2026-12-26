@@ -162,3 +162,46 @@ html:has([data-theme='light']) {
     @apply bg-background text-foreground;
   }
 }
+
+/* 펼친 책의 가운데 — 종이가 책등으로 말려 들어가는 그늘 (기보 리포트 상세). 빛이 왼쪽 위에서 와서 왼쪽 면이 더 어둡다 */
+@utility book-gutter-left {
+  background-image: linear-gradient(
+    to left,
+    --alpha(var(--color-stone-700) / 36%),
+    --alpha(var(--color-stone-700) / 20%) 1%,
+    --alpha(var(--color-stone-700) / 10%) 4%,
+    --alpha(var(--color-stone-700) / 4%) 10%,
+    --alpha(var(--color-stone-700) / 1%) 19%,
+    transparent 30%
+  );
+}
+
+@utility book-gutter-right {
+  background-image: linear-gradient(
+    to right,
+    --alpha(var(--color-stone-700) / 28%),
+    --alpha(var(--color-stone-700) / 10%) 1%,
+    --alpha(var(--color-stone-700) / 4%) 4%,
+    --alpha(var(--color-stone-700) / 1%) 9%,
+    transparent 15%
+  );
+}
+
+/*
+ * 화면에 맞춰 통째로 줄이는 책 (기보 리포트 상세). 실제 크기는 73.75 × 42.75rem 으로 고정이라 어느 화면에서나 같은 곳에서 면이 나뉜다.
+ * 너비에서는 양옆의 버튼과 책갈피를, 높이에서는 머리글과 아래 여백을 뺀다. 글자가 너무 작아지지 않게 70%에서 멈춘다.
+ */
+@utility book-frame {
+  --book-width: clamp(51.625rem, min(100vw - 17rem, (100svh - 6rem) * 73.75 / 42.75), 73.75rem);
+
+  width: var(--book-width);
+  height: calc(var(--book-width) * 42.75 / 73.75);
+}
+
+@utility book-fit {
+  width: 73.75rem;
+  height: 42.75rem;
+  /* 길이끼리 나눈 비율. calc 의 길이 나눗셈은 아직 지원하지 않는 브라우저가 많다 */
+  transform: scale(tan(atan2(var(--book-width), 73.75rem)));
+  transform-origin: top left;
+}
