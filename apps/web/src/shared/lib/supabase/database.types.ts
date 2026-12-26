@@ -477,6 +477,10 @@ export type Database = {
         Returns: string;
       };
       reject_join_request: { Args: { p_request_id: string }; Returns: boolean };
+      request_report_launch_alert: {
+        Args: { p_phone: string; p_plan_id: string; p_reports: number };
+        Returns: undefined;
+      };
       request_room_rejoin: { Args: { p_room_id: string }; Returns: Json };
       load_sgf_game: {
         Args: {

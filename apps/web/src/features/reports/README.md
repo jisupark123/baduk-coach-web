@@ -69,8 +69,20 @@ group by 1, 2, 3
 order by 1, 2, 3;
 ```
 
+## 출시 알림
+
+신청을 마친 사람 가운데 원하는 사람만 출시 안내를 받을 휴대폰 번호를 남긴다([launch-alert.ts](./launch-alert.ts)). 번호는 `private.report_launch_alerts`에 저장하고, 익명 수요 기록과 이어지지 않게 `visit_id`는 담지 않는다. 화면에서는 볼 수 없고 SQL 로만 읽는다. 본인 확인은 하지 않으므로 잘못되거나 남의 번호가 섞일 수 있다.
+
+```sql
+select phone, plan_id, reports, agreed_at
+from private.report_launch_alerts
+order by agreed_at;
+```
+
+안내 문자는 자동으로 나가지 않는다. 출시하면 직접 보내고, 보낸 뒤 바로 지운다(`delete from private.report_launch_alerts;`). 보내지 않은 번호도 동의한 지 6개월이 되기 전에 매일 도는 cron 이 지운다. 지워 달라는 요청을 받으면 그 번호만 지운다. 보관 기간을 바꾸면 신청 창과 개인정보 처리방침의 문구도 함께 바꾼다.
+
 ## 운영에 처음 올릴 때
 
-1. 마이그레이션(`20261224023200_reports.sql`, `20261224031042_user_roles.sql`, `20261224130000_report_demand_events.sql`)을 운영에 적용한다 (레포 루트의 `docs/LOCAL_DEV.md` §8).
+1. 마이그레이션(`20261224023200_reports.sql`, `20261224031042_user_roles.sql`, `20261224130000_report_demand_events.sql`, `20261226123000_report_launch_alerts.sql`)을 운영에 적용한다 (레포 루트의 `docs/LOCAL_DEV.md` §8).
 2. 웹을 배포한다.
 3. 관리자를 등록한다.

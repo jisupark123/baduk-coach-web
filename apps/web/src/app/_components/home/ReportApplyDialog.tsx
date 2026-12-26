@@ -1,12 +1,14 @@
 'use client';
 
-import { type ChangeEvent, useRef, useState } from 'react';
+import { type ChangeEvent, type DragEvent, useRef, useState } from 'react';
 import { FileUp } from 'lucide-react';
+import { toast } from 'sonner';
 
+import { LaunchAlertForm } from '@/app/_components/home/LaunchAlertForm';
 import { describePrice, type Plan, type PlanOption } from '@/app/_components/home/lessonPlans';
 import { type DemandStep, recordReportDemand } from '@/features/reports/demand';
 import { readSgfFile } from '@/features/reports/read-sgf-file';
-import { validateSgf } from '@/features/rooms/sgf';
+import { MAX_SGF_BYTES, validateSgf } from '@/features/rooms/sgf';
 import { Button } from '@/shared/components/ui/button';
 import {
   Dialog,
@@ -17,18 +19,22 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/shared/components/ui/dialog';
+import { cn } from '@/shared/utils/css';
 
 /**
  * 기보 리포트 신청 창.
  *
  * 기보 리포트는 아직 팔지 않는다. 신청하려는 사람이 얼마나 되는지 보려고 신청 직전까지만 제공한다.
  * 받은 척하지 않는다 — 마지막에 접수되지 않았다고 알리고, 고른 기보는 브라우저 밖으로 보내지 않는다.
+ * 원하는 사람만 출시 안내를 받을 전화번호를 남긴다.
  */
 export function ReportApplyDialog({ plan, option }: { plan: Plan; option: PlanOption }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [fileName, setFileName] = useState('');
   const [isInvalid, setInvalid] = useState(false);
+  const [isDragOver, setDragOver] = useState(false);
   const [isSubmitted, setSubmitted] = useState(false);
+  const [isAlertRequested, setAlertRequested] = useState(false);
   const price = describePrice(option);
 
   const record = (step: DemandStep) => void recordReportDemand(plan.id, option.reports, step);
@@ -38,18 +44,27 @@ export function ReportApplyDialog({ plan, option }: { plan: Plan; option: PlanOp
 
     setFileName('');
     setInvalid(false);
+    setDragOver(false);
     setSubmitted(false);
+    setAlertRequested(false);
     record('open');
   };
 
   const checkFile = async (file: File) => {
-    const isValid = await readSgfFile(file).then(
-      (content) => validateSgf(file.name, content) === null,
-      () => false,
-    );
+    // 너무 큰 파일은 읽지 않고 바로 거른다
+    const error =
+      file.size > MAX_SGF_BYTES
+        ? 'too_large'
+        : await readSgfFile(file).then(
+            (content) => validateSgf(file.name, content),
+            () => 'malformed' as const,
+          );
+    const isValid = error === null;
+
+    if (error === 'too_large') toast.warning('파일이 1MB를 넘어요. 더 작은 파일을 올려 주세요.');
 
     setFileName(isValid ? file.name : '');
-    setInvalid(!isValid);
+    setInvalid(!isValid && error !== 'too_large');
     record(isValid ? 'file' : 'file_invalid');
   };
 
@@ -58,6 +73,26 @@ export function ReportApplyDialog({ plan, option }: { plan: Plan; option: PlanOp
 
     // 같은 파일을 다시 골라도 change 가 오게 비운다
     event.target.value = '';
+    if (file) void checkFile(file);
+  };
+
+  // dragover 를 막아야 drop 이 온다
+  const handleDragOver = (event: DragEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    setDragOver(true);
+  };
+
+  const handleDragLeave = (event: DragEvent<HTMLButtonElement>) => {
+    // 안쪽 글자나 아이콘으로 옮겨 간 것은 나간 것이 아니다
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragOver(false);
+  };
+
+  const handleDrop = (event: DragEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    setDragOver(false);
+
+    const file = event.dataTransfer.files[0];
+
     if (file) void checkFile(file);
   };
 
@@ -73,24 +108,31 @@ export function ReportApplyDialog({ plan, option }: { plan: Plan; option: PlanOp
       {/* 다이얼로그는 body 아래에 그려져 홈의 라이트 범위를 벗어난다 — 여기서 다시 라이트로 되돌린다 (globals.css) */}
       <DialogContent
         data-theme='light'
+        // 알림을 신청한 뒤에는 설명 없이 제목만 보여 준다
+        {...(isAlertRequested && { 'aria-describedby': undefined })}
         className='max-h-[calc(100svh-2rem)] gap-6 overflow-y-auto border-stone-200 bg-white font-sans-kr break-keep text-stone-900 sm:p-8'
       >
         {isSubmitted ? (
           <>
             <DialogHeader className='pr-6 text-left' role='status'>
               <DialogTitle className='font-serif-kr text-2xl leading-snug font-bold'>
-                기보 리포트는 아직 준비하고 있어요
+                {isAlertRequested ? '출시하면 문자로 알려 드릴게요' : '기보 리포트는 아직 준비 중이에요!'}
               </DialogTitle>
-              <DialogDescription className='text-base leading-7 text-stone-600'>
-                그래서 이번 신청은 접수되지 않았고, 내실 금액도 없어요. 고른 기보는 저장하지 않았어요. 얼마나 많은 분이
-                찾는지 알고 싶어 신청 과정을 먼저 열어 두었고, 이용한 횟수만 이름 없이 세고 있어요.
-              </DialogDescription>
+              {!isAlertRequested && (
+                <DialogDescription className='text-base leading-7 text-stone-600'>
+                  이번 신청은 접수되지 않았어요. 출시할 때 문자로 알려 드릴게요.
+                </DialogDescription>
+              )}
             </DialogHeader>
-            <DialogClose asChild>
-              <Button size='lg' className='h-12 text-base font-bold'>
-                확인했어요
-              </Button>
-            </DialogClose>
+            {isAlertRequested ? (
+              <DialogClose asChild>
+                <Button size='lg' className='h-12 text-base font-bold'>
+                  확인했어요
+                </Button>
+              </DialogClose>
+            ) : (
+              <LaunchAlertForm planId={plan.id} reports={option.reports} onDone={() => setAlertRequested(true)} />
+            )}
           </>
         ) : (
           <>
@@ -122,17 +164,23 @@ export function ReportApplyDialog({ plan, option }: { plan: Plan; option: PlanOp
               <button
                 type='button'
                 onClick={() => inputRef.current?.click()}
-                className='flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-stone-400 px-5 py-4 outline-none hover:bg-stone-50 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50'
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+                onDrop={handleDrop}
+                className={cn(
+                  'flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-stone-400 px-5 py-4 outline-none hover:bg-stone-50 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50',
+                  isDragOver && 'border-emerald-800 bg-emerald-50 hover:bg-emerald-50',
+                )}
               >
                 <FileUp aria-hidden className='size-6 text-emerald-800' />
                 <span className='font-bold break-all'>{fileName || '기보 파일 올리기'}</span>
                 <span className='text-sm text-stone-600'>
-                  {fileName ? '다른 파일로 바꾸려면 누르세요' : 'SGF 파일, 1MB 이하'}
+                  {fileName ? '다른 파일로 바꾸려면 누르거나 끌어다 놓으세요' : 'SGF 파일을 고르거나 끌어다 놓으세요'}
                 </span>
               </button>
               {isInvalid && (
                 <p role='alert' className='text-sm leading-6 text-red-700'>
-                  기보를 읽지 못했어요. 1MB 이하의 SGF 파일(.sgf)인지 확인해 주세요.
+                  기보를 읽지 못했어요. SGF 파일(.sgf)인지 확인해 주세요.
                 </p>
               )}
             </div>
