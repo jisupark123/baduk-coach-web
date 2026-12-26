@@ -3,12 +3,12 @@
 import { type CSSProperties, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 
 import { TEXT_CLASS } from '@/app/reports/[id]/_components/BookBlocks';
-import { BookTabs } from '@/app/reports/[id]/_components/BookTabs';
 import { ClosingSpread } from '@/app/reports/[id]/_components/ClosingSpread';
 import { HighlightSpread } from '@/app/reports/[id]/_components/HighlightSpread';
 import { SceneSpread } from '@/app/reports/[id]/_components/SceneSpread';
 import { TurnButton } from '@/app/reports/[id]/_components/TurnButton';
 import { continuousLayout, useBookLayout } from '@/app/reports/[id]/_components/useBookLayout';
+import { BookTabs } from '@/features/reports/components/BookTabs';
 import type { ReportContent } from '@/features/reports/content';
 import { parseReportGame } from '@/features/reports/game';
 import { useIsWide } from '@/shared/hooks/use-is-wide';
@@ -51,7 +51,7 @@ export function ReportBook({ title, info, sgf, content }: ReportBookProps) {
   // 화면 너비가 바뀌어 면이 다시 나뉘어도 읽던 책갈피에 머물게, 순번 대신 책갈피와 그 안의 몇 번째 장인지를 기억한다
   const [place, setPlace] = useState({ chapter: 0, part: 0 });
 
-  const names = ['하이라이트', ...scenes.map((_, index) => `장면 ${index + 1}`), '총평'];
+  const names = ['하이라이트', ...scenes.map(({ moveNumber }) => `${moveNumber}수`), '총평'];
   const { chapter } = place;
   const parts = chapter > 0 ? layout[chapter - 1] : [];
   const part = Math.min(place.part, Math.max(parts.length - 1, 0));
@@ -135,7 +135,6 @@ export function ReportBook({ title, info, sgf, content }: ReportBookProps) {
           {scene && spread && (
             <SceneSpread
               key={`${scene.id}-${part}`}
-              title={title}
               name={names[chapter]}
               scene={scene}
               spread={spread}
@@ -143,7 +142,7 @@ export function ReportBook({ title, info, sgf, content }: ReportBookProps) {
               page={page}
             />
           )}
-          {chapter === names.length - 1 && spread && <ClosingSpread title={title} spread={spread} page={page} />}
+          {chapter === names.length - 1 && spread && <ClosingSpread spread={spread} page={page} />}
 
           {/* 글 높이를 재는 자리. 너비는 한 면의 글 너비와 참고도 옆 설명의 너비다 */}
           <div ref={probeRef} aria-hidden className='invisible absolute top-0 left-0 h-0 overflow-hidden max-xl:hidden'>
@@ -160,7 +159,13 @@ export function ReportBook({ title, info, sgf, content }: ReportBookProps) {
         </div>
       </div>
 
-      <BookTabs names={names} current={chapter} onSelect={openChapter} />
+      <BookTabs
+        side='right'
+        tabs={names.map((name) => ({ name }))}
+        current={chapter}
+        onSelect={openChapter}
+        className='sticky top-4 mt-6 max-h-[min(100svh-2rem,28rem)] xl:mt-12 xl:max-h-[min(100svh-10rem,36rem)] xl:gap-4'
+      />
       <div className={SIDE}>
         <TurnButton {...next} />
       </div>

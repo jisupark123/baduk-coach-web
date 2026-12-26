@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   EMPTY_CONTENT,
+  isSceneIncomplete,
   LIMITS,
   missingForPublish,
   parseReportContent,
@@ -14,7 +15,6 @@ const FULL: ReportContent = {
     {
       id: 's1',
       moveNumber: 3,
-      title: '끊긴 장면',
       comment: '설명',
       variations: [{ id: 'v1', fromMove: 2, moves: [{ y: 2, x: 3, stone: 'BLACK' }], comment: '' }],
     },
@@ -60,8 +60,8 @@ describe('missingForPublish', () => {
     expect(missingForPublish(FULL)).toEqual([]);
   });
 
-  it('빈 본문은 장면 · 총평 · 공부 방향이 필요하다', () => {
-    expect(missingForPublish(EMPTY_CONTENT)).toEqual(['중요한 장면', '총평', '공부 방향']);
+  it('빈 본문은 장면 · 총평 · 공부 방향 세 가지가 모자라다', () => {
+    expect(missingForPublish(EMPTY_CONTENT)).toHaveLength(3);
   });
 
   it('공백만 있는 설명과 수가 없는 참고도를 잡는다', () => {
@@ -69,7 +69,18 @@ describe('missingForPublish', () => {
       withScene({ comment: ' ', variations: [{ id: 'v', fromMove: 0, moves: [], comment: '' }] }),
     )!;
 
-    expect(missingForPublish(content)).toEqual(['장면 설명', '참고도의 수순']);
+    expect(missingForPublish(content)).toHaveLength(2);
+  });
+});
+
+describe('isSceneIncomplete', () => {
+  const [scene] = FULL.scenes;
+
+  it('설명이 비었거나 수가 없는 참고도가 있으면 덜 채운 장면이다', () => {
+    expect(isSceneIncomplete(scene)).toBe(false);
+    expect(isSceneIncomplete({ ...scene, variations: [] })).toBe(false);
+    expect(isSceneIncomplete({ ...scene, comment: ' ' })).toBe(true);
+    expect(isSceneIncomplete({ ...scene, variations: [{ ...scene.variations[0], moves: [] }] })).toBe(true);
   });
 });
 

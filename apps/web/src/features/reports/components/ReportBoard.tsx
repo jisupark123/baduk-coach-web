@@ -27,6 +27,8 @@ type ReportBoardProps = {
   label: string;
   /** 넘기면 판을 눌러 둘 수 있다 */
   onSelect?: (coord: Coordinate) => void;
+  /** 판을 오른쪽 클릭했을 때. `onSelect`와 함께 넘긴다 */
+  onAltSelect?: () => void;
   hoverPreview?: StoneColor | null;
 };
 
@@ -40,6 +42,7 @@ export function ReportBoard({
   crop,
   label,
   onSelect,
+  onAltSelect,
   hoverPreview = null,
 }: ReportBoardProps) {
   const [numberLayer] = useState(() => new SequenceNumberLayer(false));
@@ -63,6 +66,7 @@ export function ReportBoard({
           hoverPreview={onSelect ? hoverPreview : null}
           disabled={!onSelect}
           onSelect={onSelect ?? ignoreSelect}
+          {...(onAltSelect && { onAltSelect })}
         />
       </div>
     </div>

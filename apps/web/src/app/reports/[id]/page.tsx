@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { ReportBook } from '@/app/reports/[id]/_components/ReportBook';
 import { hasRole } from '@/features/auth/api/roles';
 import { getReport } from '@/features/reports/api/queries';
+import { reportInfoLine } from '@/features/reports/content';
 import { Button } from '@/shared/components/ui/button';
 
 type ReportPageProps = { params: Promise<{ id: string }> };
@@ -24,7 +25,6 @@ export default async function ReportPage({ params }: ReportPageProps) {
   if (!report) notFound();
 
   const { title, playerBlack, playerWhite, result, sgf, content, isPublished } = report;
-  const info = [playerBlack && `흑 ${playerBlack}`, playerWhite && `백 ${playerWhite}`, result].filter(Boolean);
 
   return (
     <div data-theme='light' className='min-h-screen bg-stone-200 font-sans-kr break-keep text-stone-900'>
@@ -45,7 +45,12 @@ export default async function ReportPage({ params }: ReportPageProps) {
       </header>
 
       <main className='px-3 pb-6 sm:px-6 xl:px-1'>
-        <ReportBook title={title} info={info.join(' · ')} sgf={sgf} content={content} />
+        <ReportBook
+          title={title}
+          info={reportInfoLine({ playerBlack, playerWhite, result })}
+          sgf={sgf}
+          content={content}
+        />
       </main>
     </div>
   );

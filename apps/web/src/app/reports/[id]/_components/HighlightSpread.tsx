@@ -25,8 +25,6 @@ export function HighlightSpread({ title, info, summary, scenes, history, onOpenS
   return (
     <Spread
       page={2}
-      leftFooter='사범님이 쓴 기보 리포트'
-      rightFooter='하이라이트'
       left={
         <div className='flex h-full flex-col justify-center'>
           <h1
@@ -53,7 +51,7 @@ export function HighlightSpread({ title, info, summary, scenes, history, onOpenS
         <>
           <h2 className='font-serif-kr text-2xl leading-snug font-bold'>이 판의 하이라이트</h2>
           <ol className='mt-4 flex flex-col gap-4'>
-            {scenes.slice(0, HIGHLIGHT_COUNT).map(({ id, moveNumber, title: sceneTitle }, index) => (
+            {scenes.slice(0, HIGHLIGHT_COUNT).map(({ id, moveNumber }, index) => (
               <li key={id}>
                 <button
                   type='button'
@@ -63,11 +61,8 @@ export function HighlightSpread({ title, info, summary, scenes, history, onOpenS
                   <span aria-hidden className='w-2/5 max-w-40 shrink-0'>
                     <SceneBoard history={history} moveNumber={moveNumber} cropLines={CROP_LINES} label='' />
                   </span>
-                  <span className='min-w-0'>
-                    <span className='block text-sm text-stone-600'>실전 {moveNumber}수</span>
-                    <span className='mt-1 line-clamp-3 font-serif-kr text-xl leading-normal font-bold text-balance wrap-anywhere group-hover:underline'>
-                      {sceneTitle || `장면 ${index + 1}`}
-                    </span>
+                  <span className='font-serif-kr text-xl leading-normal font-bold group-hover:underline'>
+                    {moveNumber}수
                   </span>
                 </button>
               </li>

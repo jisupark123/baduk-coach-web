@@ -20,7 +20,6 @@ export function ReportSamples({ samples }: { samples: readonly ReportSample[] })
   const [selectedId, setSelectedId] = useState(samples[0].id);
   // 화면이 갱신되며 고른 견본이 사라지면 첫 견본을 보여 준다
   const { id, title, sgf, scene } = samples.find((sample) => sample.id === selectedId) ?? samples[0];
-  const heading = scene.title || '중요한 장면';
   const variation = scene.variations.at(0);
 
   return (
@@ -35,6 +34,7 @@ export function ReportSamples({ samples }: { samples: readonly ReportSample[] })
               <li key={sample.id}>
                 <button
                   type='button'
+                  data-testid={`report-sample-${sample.id}`}
                   aria-pressed={isSelected}
                   onClick={() => setSelectedId(sample.id)}
                   className={cn(
@@ -59,22 +59,24 @@ export function ReportSamples({ samples }: { samples: readonly ReportSample[] })
               key={id}
               sgf={sgf}
               moveNumber={scene.moveNumber}
-              label={`${heading}, ${scene.moveNumber}수까지 둔 바둑판`}
+              label={`중요한 장면, ${scene.moveNumber}수까지 둔 바둑판`}
             />
             <div className='min-w-0'>
-              <p className='text-sm font-bold text-emerald-800'>실전 {scene.moveNumber}수</p>
-              <h4 className='mt-1 font-serif-kr text-xl leading-snug font-bold wrap-anywhere'>{heading}</h4>
+              <h4 className='font-serif-kr text-xl leading-snug font-bold'>{scene.moveNumber}수</h4>
               <p className='mt-3 line-clamp-5 leading-7 wrap-anywhere whitespace-pre-line text-stone-700'>
                 {scene.comment}
               </p>
               {variation && (
-                <div className='mt-6 grid grid-cols-2 gap-4 border-t border-stone-200 pt-6'>
+                <div
+                  data-testid='report-sample-variation'
+                  className='mt-6 grid grid-cols-2 gap-4 border-t border-stone-200 pt-6'
+                >
                   <SampleBoard
                     key={id}
                     sgf={sgf}
                     moveNumber={scene.moveNumber}
                     variation={variation}
-                    label={`${heading}의 참고도, ${variation.moves.length}수`}
+                    label={`중요한 장면의 참고도, ${variation.moves.length}수`}
                   />
                   <div className='min-w-0'>
                     <h4 className='font-bold text-emerald-800'>참고도</h4>

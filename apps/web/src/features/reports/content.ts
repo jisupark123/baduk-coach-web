@@ -13,7 +13,6 @@ export type ReportVariation = { id: string; fromMove: number; moves: ReportMove[
 export type ReportScene = {
   id: string;
   moveNumber: number;
-  title: string;
   comment: string;
   variations: ReportVariation[];
 };
@@ -22,6 +21,13 @@ export type ReportContent = { scenes: ReportScene[]; summary: string; studyPlan:
 
 export const EMPTY_CONTENT: ReportContent = { scenes: [], summary: '', studyPlan: '' };
 
+/** 대국자와 결과 한 줄. 비어 있는 것은 뺀다 */
+export function reportInfoLine(info: { playerBlack: string; playerWhite: string; result: string }): string {
+  const { playerBlack, playerWhite, result } = info;
+
+  return [playerBlack && `흑 ${playerBlack}`, playerWhite && `백 ${playerWhite}`, result].filter(Boolean).join(' · ');
+}
+
 /** 입력 상한. 화면의 maxLength 와 서버 검사가 같은 값을 쓴다 */
 export const LIMITS = {
   title: 100,
@@ -29,7 +35,6 @@ export const LIMITS = {
   scenes: 30,
   variations: 10,
   moves: 100,
-  sceneTitle: 100,
   comment: 3000,
   longText: 10_000,
 } as const;
@@ -69,7 +74,7 @@ function parseVariation(value: unknown): ReportVariation | null {
 
 function parseScene(value: unknown): ReportScene | null {
   if (!isRecord(value) || !isText(value.id, 50) || !isIndex(value.moveNumber, 1000)) return null;
-  if (!isText(value.title, LIMITS.sceneTitle) || !isText(value.comment, LIMITS.comment)) return null;
+  if (!isText(value.comment, LIMITS.comment)) return null;
 
   const variations = parseList(value.variations, LIMITS.variations, parseVariation);
 
@@ -77,7 +82,6 @@ function parseScene(value: unknown): ReportScene | null {
     variations && {
       id: value.id,
       moveNumber: value.moveNumber,
-      title: value.title,
       comment: value.comment,
       variations,
     }
@@ -102,12 +106,18 @@ export function previewScene({ scenes }: ReportContent): ReportScene | null {
   return scene ? { ...scene, variations: scene.variations.slice(0, 1) } : null;
 }
 
+const lacksComment = ({ comment }: ReportScene) => !comment.trim();
+const lacksMoves = ({ variations }: ReportScene) => variations.some(({ moves }) => moves.length === 0);
+
+/** 공개하기 전에 더 채워야 하는 장면인가 */
+export const isSceneIncomplete = (scene: ReportScene) => lacksComment(scene) || lacksMoves(scene);
+
 /** 공개하려면 더 채워야 하는 것. 비어 있으면 공개할 수 있다 */
 export function missingForPublish({ scenes, summary, studyPlan }: ReportContent): string[] {
   return [
     ...(scenes.length === 0 ? ['중요한 장면'] : []),
-    ...(scenes.some(({ comment }) => !comment.trim()) ? ['장면 설명'] : []),
-    ...(scenes.some(({ variations }) => variations.some(({ moves }) => moves.length === 0)) ? ['참고도의 수순'] : []),
+    ...(scenes.some(lacksComment) ? ['장면 설명'] : []),
+    ...(scenes.some(lacksMoves) ? ['참고도의 수순'] : []),
     ...(!summary.trim() ? ['총평'] : []),
     ...(!studyPlan.trim() ? ['공부 방향'] : []),
   ];
