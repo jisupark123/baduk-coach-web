@@ -12,10 +12,17 @@ import { cn } from '@/shared/utils/css';
 
 /** 상품 하나의 카드. 위쪽에서 묶음을 바꾸면 그 묶음의 금액을 보여 준다 */
 export function LessonPlanCard({ plan }: { plan: Plan }) {
-  const [selected, setSelected] = useState(plan.options[0]);
+  // 서버가 페이지를 다시 그리면 plan 이 새 객체로 오므로, 객체 대신 라벨을 기억한다
+  const [selectedLabel, setSelectedLabel] = useState(plan.options[0].label);
   const { setChoice } = useLessonChoice();
   const { id, name, duration, body, recommendedFor, points, options, isRecommended } = plan;
+  const selected = options.find((option) => option.label === selectedLabel) ?? options[0];
   const price = describePrice(selected);
+  // 묶음을 고르는 레슨은 횟수를 첫 줄에 적는다. 체험과 기보 리포트는 카드 위쪽에 이미 적혀 있다
+  const includedItems =
+    options.length > 1 && selected.lessons > 0
+      ? [`${selected.label} · 총 ${selected.lessons}회 수업`, ...points]
+      : points;
 
   return (
     <li
@@ -45,7 +52,7 @@ export function LessonPlanCard({ plan }: { plan: Plan }) {
                 name={`${id}-option`}
                 value={option.label}
                 checked={selected === option}
-                onChange={() => setSelected(option)}
+                onChange={() => setSelectedLabel(option.label)}
                 className='peer sr-only'
               />
               <span className='flex h-12 items-center justify-center rounded-lg font-bold text-stone-600 peer-checked:bg-white peer-checked:text-emerald-800 peer-checked:shadow-sm peer-focus-visible:ring-3 peer-focus-visible:ring-ring'>
@@ -66,7 +73,7 @@ export function LessonPlanCard({ plan }: { plan: Plan }) {
       </div>
 
       <ul className='mt-5 mb-7 flex flex-col gap-3'>
-        {points.map((point) => (
+        {includedItems.map((point) => (
           <li key={point} className='flex gap-2 leading-7 text-stone-700'>
             <Check aria-hidden className='mt-1.5 size-4 shrink-0 text-emerald-800' />
             {point}
@@ -74,10 +81,12 @@ export function LessonPlanCard({ plan }: { plan: Plan }) {
         ))}
       </ul>
 
-      <div className='mt-auto flex flex-wrap items-end justify-between gap-x-3 gap-y-4'>
-        <p aria-live='polite'>
-          <span className='block text-sm text-stone-600'>{price.includes}</span>
-          <span className='block text-3xl font-bold tracking-tight text-stone-900'>{price.total}</span>
+      <p aria-live='polite' className='mt-auto text-sm text-stone-600'>
+        {price.includes} · {price.unit}
+      </p>
+      <div className='mt-1 flex flex-wrap items-end justify-between gap-x-3 gap-y-4'>
+        <p aria-live='polite' className='text-3xl font-bold tracking-tight text-stone-900'>
+          {price.total}
         </p>
         {selected.lessons === 0 ? (
           <ReportApplyDialog plan={plan} option={selected} />
@@ -90,7 +99,6 @@ export function LessonPlanCard({ plan }: { plan: Plan }) {
           </Button>
         )}
       </div>
-      <p className='mt-3 text-sm text-stone-600'>{price.unit}</p>
     </li>
   );
 }
