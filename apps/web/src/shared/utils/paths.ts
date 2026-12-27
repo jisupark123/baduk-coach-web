@@ -11,3 +11,6 @@ export const reportEditPath = (id: string) => `/admin/reports/edit?id=${encodeUR
 
 /** 로그인하고 `next` 로 돌아온다 */
 export const loginPath = (next: string) => `/login?next=${encodeURIComponent(next)}`;
+
+/** 로그인에 실패했거나 취소했을 때. 다시 로그인하면 원래 가려던 `next` 로 간다 */
+export const loginFailedPath = (next: string) => `${loginPath(next)}&error=auth`;

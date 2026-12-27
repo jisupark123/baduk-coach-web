@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 
-import { Logo } from '@/app/_components/Logo';
+import { Logo } from '@/shared/components/Logo';
 
 type PolicyPageProps = {
   title: string;

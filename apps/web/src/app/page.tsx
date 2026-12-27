@@ -18,10 +18,10 @@ import { SectionLink } from '@/app/_components/home/SectionLink';
 import { SiteFooter } from '@/app/_components/home/SiteFooter';
 import { SiteJsonLd } from '@/app/_components/home/SiteJsonLd';
 import { TEACHERS } from '@/app/_components/home/teachers';
-import { Logo } from '@/app/_components/Logo';
 import { SectionViews } from '@/features/analytics/components/SectionViews';
 import type { SectionLinkPlace } from '@/features/analytics/events/home.type';
 import { AuthStatus } from '@/features/auth/components/AuthStatus';
+import { Logo } from '@/shared/components/Logo';
 import { Button } from '@/shared/components/ui/button';
 
 // 제목과 설명은 layout.tsx 의 것을 쓴다

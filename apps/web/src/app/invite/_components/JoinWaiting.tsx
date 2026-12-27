@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Hourglass, XCircle } from 'lucide-react';
+import { DoorClosed, Hourglass, XCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
@@ -43,9 +43,10 @@ export function JoinWaiting({ roomId, onJoined }: JoinWaitingProps) {
     };
 
     const timer = setInterval(async () => {
-      const next = await getMyJoinStatus(roomId);
+      // 연결이 잠깐 끊겨 읽지 못했으면 지금 화면을 그대로 두고 다음 차례에 다시 읽는다
+      const next = await getMyJoinStatus(roomId).catch(() => undefined);
 
-      if (cancelled) return;
+      if (cancelled || next === undefined) return;
 
       setStatus(next);
       if (next === 'rejected') trackResult('rejected');
@@ -67,9 +68,27 @@ export function JoinWaiting({ roomId, onJoined }: JoinWaitingProps) {
   if (status === 'rejected') {
     return (
       <StatusScreen
+        theme='dark'
         icon={<XCircle className='size-9 text-rose-400' />}
-        title='입장이 거부되었습니다'
-        description='초대 링크를 다시 열면 새로 요청할 수 있습니다.'
+        title='입장이 거부되었어요'
+        description='초대 링크를 다시 열면 새로 요청할 수 있어요.'
+        actions={
+          <Button asChild variant='outline'>
+            <Link href='/'>홈으로</Link>
+          </Button>
+        }
+      />
+    );
+  }
+
+  if (status === null) {
+    return (
+      <StatusScreen
+        theme='dark'
+        testId='join-gone'
+        icon={<DoorClosed className='size-9 text-muted-foreground' />}
+        title='입장 요청이 사라졌어요'
+        description='복기실이 종료되었을 수 있어요. 방장에게 확인해 주세요.'
         actions={
           <Button asChild variant='outline'>
             <Link href='/'>홈으로</Link>
@@ -83,10 +102,11 @@ export function JoinWaiting({ roomId, onJoined }: JoinWaitingProps) {
     <>
       <TrackOnMount event={{ kind: 'room_join_waiting', props: {} }} />
       <StatusScreen
+        theme='dark'
         testId='join-waiting'
         icon={<Hourglass className='size-9 animate-pulse text-muted-foreground' />}
-        title='방장이 입장 승인 여부를 검토 중입니다…'
-        description='승인되면 자동으로 복기실에 들어갑니다.'
+        title='방장이 입장 승인 여부를 검토 중이에요…'
+        description='승인되면 자동으로 복기실에 들어가요.'
         actions={
           <Button asChild variant='outline' size='sm'>
             <Link href='/'>홈으로</Link>

@@ -33,7 +33,8 @@ export function UserMenu({ profile }: { profile: Profile }) {
           <span className='hidden max-w-32 truncate text-sm text-foreground sm:block'>{profile.nickname}</span>
         </button>
       </PopoverTrigger>
-      <PopoverContent align='end' className='w-56'>
+      {/* 팝오버는 body 아래에 그려져 홈의 라이트 범위를 벗어난다 — 여기서 다시 라이트로 되돌린다 (globals.css) */}
+      <PopoverContent data-theme='light' align='end' className='w-56 font-sans-kr'>
         <div className='flex flex-col gap-3'>
           <div className='flex items-center gap-3'>
             <Avatar size='lg'>

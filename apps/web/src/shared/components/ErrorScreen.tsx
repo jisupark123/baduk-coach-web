@@ -5,6 +5,7 @@ import { useQueryErrorResetBoundary } from '@tanstack/react-query';
 import { TriangleAlert } from 'lucide-react';
 import Link from 'next/link';
 
+import type { ScreenTheme } from '@/shared/components/ScreenFrame';
 import { StatusScreen } from '@/shared/components/StatusScreen';
 import { Button } from '@/shared/components/ui/button';
 
@@ -12,12 +13,13 @@ type ErrorScreenProps = {
   /** error.tsx 가 받는 props 그대로 */
   error: Error & { digest?: string };
   reset: () => void;
+  theme: ScreenTheme;
   title: string;
   description: string;
 };
 
 /** error.tsx 공용 화면. 라우트마다 다른 건 문구뿐이고, 재시도 · 홈으로 동작은 같다 */
-export function ErrorScreen({ error, reset, title, description }: ErrorScreenProps) {
+export function ErrorScreen({ error, reset, theme, title, description }: ErrorScreenProps) {
   const queryErrors = useQueryErrorResetBoundary();
 
   useEffect(() => {
@@ -27,6 +29,7 @@ export function ErrorScreen({ error, reset, title, description }: ErrorScreenPro
 
   return (
     <StatusScreen
+      theme={theme}
       icon={<TriangleAlert className='size-9 text-amber-500' />}
       title={title}
       description={description}

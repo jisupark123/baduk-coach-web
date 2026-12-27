@@ -7,7 +7,13 @@ export default function AppError({ error, reset }: { error: Error & { digest?: s
   return (
     <>
       <TrackOnMount event={{ kind: 'error_shown', props: { digest: error.digest ?? null } }} />
-      <ErrorScreen error={error} reset={reset} title='문제가 발생했습니다' description='잠시 후 다시 시도해 주세요.' />
+      <ErrorScreen
+        error={error}
+        reset={reset}
+        theme='light'
+        title='문제가 발생했어요'
+        description='잠시 후 다시 시도해 주세요.'
+      />
     </>
   );
 }

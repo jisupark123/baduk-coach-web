@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { XCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 
@@ -10,7 +11,7 @@ import { JoinWaiting } from '@/app/invite/_components/JoinWaiting';
 import { TrackOnMount } from '@/features/analytics/components/TrackOnMount';
 import { requestJoin } from '@/features/rooms/api/join-actions';
 import { joinRequestErrorMessage, joinRequestFailReason } from '@/features/rooms/api/join-errors';
-import { Alert, AlertDescription } from '@/shared/components/ui/alert';
+import { StatusScreen } from '@/shared/components/StatusScreen';
 import { Button } from '@/shared/components/ui/button';
 import { throwWithoutData } from '@/shared/lib/query-client';
 import { getCurrentUser } from '@/shared/lib/supabase/user';
@@ -60,15 +61,19 @@ export function InviteScreen() {
   if (result.status === 'pending') return <JoinWaiting roomId={result.roomId} />;
 
   return (
-    <div className='flex min-h-svh flex-col items-center justify-center gap-6 bg-background px-4 text-foreground'>
+    <>
       <TrackOnMount event={{ kind: 'room_join_failed', props: { reason: joinRequestFailReason(result.error) } }} />
-      <Alert variant='destructive' className='max-w-sm'>
-        <AlertDescription>{joinRequestErrorMessage(result.error)}</AlertDescription>
-      </Alert>
-
-      <Button asChild variant='outline'>
-        <Link href='/'>홈으로</Link>
-      </Button>
-    </div>
+      <StatusScreen
+        theme='dark'
+        icon={<XCircle className='size-9 text-rose-400' />}
+        title='복기실에 들어갈 수 없어요'
+        description={joinRequestErrorMessage(result.error)}
+        actions={
+          <Button asChild variant='outline'>
+            <Link href='/'>홈으로</Link>
+          </Button>
+        }
+      />
+    </>
   );
 }

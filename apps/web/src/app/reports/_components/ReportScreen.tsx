@@ -5,13 +5,13 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 
-import { Logo } from '@/app/_components/Logo';
 import NotFound from '@/app/not-found';
 import { ReportBook } from '@/app/reports/_components/ReportBook';
 import { TrackOnMount } from '@/features/analytics/components/TrackOnMount';
 import { useMyAccount } from '@/features/auth/useMyAccount';
 import { getReport } from '@/features/reports/api/queries';
 import { reportInfoLine } from '@/features/reports/content';
+import { Logo } from '@/shared/components/Logo';
 import { Button } from '@/shared/components/ui/button';
 import { throwWithoutData } from '@/shared/lib/query-client';
 import { reportEditPath } from '@/shared/utils/paths';

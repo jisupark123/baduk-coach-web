@@ -50,15 +50,16 @@ export function RoomRejoin({ roomId, initialWaiting }: { roomId: string; initial
 
   return (
     <StatusScreen
+      theme='dark'
       testId='room-rejoin'
       icon={<DoorOpen className='size-9 text-muted-foreground' />}
-      title='자리를 오래 비워 복기실에서 나왔습니다'
-      description='다시 들어가려면 방장의 승인이 필요합니다.'
+      title='자리를 오래 비워 복기실에서 나왔어요'
+      description='다시 들어가려면 방장의 승인이 필요해요.'
       actions={
         <div className='flex flex-col items-center gap-3'>
           {failed && (
             <Alert variant='destructive' className='max-w-sm'>
-              <AlertDescription>입장을 요청하지 못했습니다. 잠시 후 다시 시도해 주세요.</AlertDescription>
+              <AlertDescription>입장을 요청하지 못했어요. 잠시 후 다시 시도해 주세요.</AlertDescription>
             </Alert>
           )}
 

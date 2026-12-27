@@ -9,17 +9,9 @@ export type OauthProvider = 'google';
  * (카카오는 provider 설정 후 OauthProvider에 추가)
  */
 export async function signInWith(provider: OauthProvider, next: string = '/') {
-  const supabase = getSupabase();
-
-  // 게스트 세션이 남아 있으면 먼저 비운다.
-  // 익명 계정 위에 OAuth 를 얹으면 어느 user_id 로 앉을지가 모호해진다.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (user?.is_anonymous) await supabase.auth.signOut();
-
-  return supabase.auth.signInWithOAuth({
+  // 게스트 세션은 비우지 않는다. 로그인을 취소하면 게스트로 계속 있어야 한다.
+  // `linkIdentity` 와 달리 익명 계정에 이어 붙이지 않고, 로그인에 성공하면 새 세션이 게스트 세션을 덮어쓴다.
+  return getSupabase().auth.signInWithOAuth({
     provider,
     options: {
       redirectTo: `${location.origin}/auth/callback?next=${encodeURIComponent(next)}`,

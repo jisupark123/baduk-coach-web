@@ -28,6 +28,7 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-destructive-text: var(--destructive-text);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -76,6 +77,8 @@
   --accent: hsl(0 0% 96%);
   --accent-foreground: hsl(0 0% 11%);
   --destructive: hsl(0 84% 60%);
+  /* 바탕 위에 바로 쓰는 오류 글자. --destructive 는 버튼을 채우는 색이라 글자로 쓰면 대비가 부족하다 */
+  --destructive-text: var(--color-red-700);
   --border: hsl(0 0% 90%);
   --input: hsl(0 0% 90%);
   --ring: hsl(153 60% 53%);
@@ -110,6 +113,7 @@
   --accent: hsl(0 0% 16%);
   --accent-foreground: hsl(0 0% 98%);
   --destructive: hsl(0 62% 30%);
+  --destructive-text: var(--color-red-400);
   --border: hsl(0 0% 20%);
   --input: hsl(0 0% 20%);
   --ring: hsl(153 60% 53%);

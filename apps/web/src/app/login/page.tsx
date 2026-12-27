@@ -14,7 +14,7 @@ export default function LoginPage() {
   });
 
   return (
-    <Suspense fallback={<div className='min-h-screen bg-background' />}>
+    <Suspense fallback={<div data-theme='light' className='min-h-svh bg-stone-50' />}>
       <LoginScreen qaLoginEnabled={qaLoginEnabled} />
     </Suspense>
   );

@@ -10,6 +10,7 @@ import { signInAsGuest } from '@/features/auth/api/sign-in';
 import { GoogleLoginButton } from '@/features/auth/components/GoogleLoginButton';
 import { requestJoin } from '@/features/rooms/api/join-actions';
 import { joinRequestErrorMessage, joinRequestFailReason } from '@/features/rooms/api/join-errors';
+import { ScreenFrame } from '@/shared/components/ScreenFrame';
 import { Alert, AlertDescription } from '@/shared/components/ui/alert';
 import { Button } from '@/shared/components/ui/button';
 import { Separator } from '@/shared/components/ui/separator';
@@ -40,8 +41,8 @@ export function InviteGate({ token }: { token: string }) {
       track({ kind: 'room_join_failed', props: { reason: isDisabled ? 'guest_disabled' : 'guest_failed' } });
       setError(
         isDisabled
-          ? '지금은 게스트로 참여할 수 없습니다. 로그인으로 참여해 주세요.'
-          : '게스트로 참여하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+          ? '지금은 게스트로 참여할 수 없어요. 로그인으로 참여해 주세요.'
+          : '게스트로 참여하지 못했어요. 잠시 후 다시 시도해 주세요.',
       );
       setLoading(false);
 
@@ -72,11 +73,11 @@ export function InviteGate({ token }: { token: string }) {
   if (waitingRoomId) return <JoinWaiting roomId={waitingRoomId} />;
 
   return (
-    <div className='flex min-h-svh flex-col items-center justify-center gap-8 bg-background px-4 text-foreground'>
+    <ScreenFrame theme='dark'>
       <div className='flex w-full max-w-sm flex-col gap-8'>
         <div className='flex flex-col gap-2 text-center'>
-          <h1 className='text-2xl font-bold tracking-tight'>복기실에 초대받았습니다</h1>
-          <p className='text-sm text-muted-foreground'>참여 방식을 고르면 방장에게 입장 요청이 전달됩니다.</p>
+          <h1 className='text-2xl font-bold tracking-tight'>복기실에 초대받았어요</h1>
+          <p className='text-sm text-muted-foreground'>참여 방식을 고르면 방장에게 입장을 요청해요.</p>
         </div>
 
         {error && (
@@ -106,10 +107,10 @@ export function InviteGate({ token }: { token: string }) {
           <GoogleLoginButton next={invitePath(token)} />
         </div>
 
-        <p className='text-center text-xs text-muted-foreground'>
-          게스트는 이 방에만 참여할 수 있고, 브라우저를 바꾸면 다시 요청해야 합니다.
+        <p className='text-center text-sm text-balance text-muted-foreground'>
+          게스트는 이 방에만 참여할 수 있고, 브라우저를 바꾸면 다시 요청해야 해요.
         </p>
       </div>
-    </div>
+    </ScreenFrame>
   );
 }

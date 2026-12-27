@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
 import { SectionLink } from '@/app/_components/home/SectionLink';
-import { Logo } from '@/app/_components/Logo';
+import { Logo } from '@/shared/components/Logo';
 
 const FOOTER_MENUS = [
   {

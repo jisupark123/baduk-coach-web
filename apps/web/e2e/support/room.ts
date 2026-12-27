@@ -46,9 +46,12 @@ export async function copyInviteUrl(page: Page): Promise<string> {
 
 /**
  * 화면 전체를 쓰는 상태 안내(StatusScreen).
- * `page-not-found` 없는 페이지, `room-unavailable` 들어갈 수 없는 방, `room-rejoin` 재입장 안내, `join-waiting` 승인 대기
+ * `page-not-found` 없는 페이지, `room-unavailable` 들어갈 수 없는 방, `room-rejoin` 재입장 안내, `join-waiting` 승인 대기, `join-gone` 기다리던 요청이 사라짐
  */
-export function statusScreen(page: Page, id: 'page-not-found' | 'room-unavailable' | 'room-rejoin' | 'join-waiting') {
+export function statusScreen(
+  page: Page,
+  id: 'page-not-found' | 'room-unavailable' | 'room-rejoin' | 'join-waiting' | 'join-gone',
+) {
   return page.getByTestId(id).filter({ visible: true });
 }
 

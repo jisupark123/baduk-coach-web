@@ -39,6 +39,7 @@ export async function requestRejoin(roomId: string) {
 /**
  * 내 입장 요청의 현재 상태.
  * 요청자는 아직 멤버가 아니라 방 채널을 구독할 수 없으므로 대기 화면이 이 값을 폴링한다.
+ * 방이나 요청이 사라졌으면 null 이다. 읽지 못한 것은 사라진 것과 다르므로 던진다.
  */
 export async function getMyJoinStatus(roomId: string): Promise<JoinRequestStatus | 'joined' | null> {
   const supabase = getSupabase();
@@ -46,16 +47,17 @@ export async function getMyJoinStatus(roomId: string): Promise<JoinRequestStatus
 
   if (!userId) return null;
 
-  const { data: member } = await supabase
+  const { data: member, error: memberError } = await supabase
     .from('room_members')
     .select('user_id')
     .eq('room_id', roomId)
     .eq('user_id', userId)
     .maybeSingle();
 
+  if (memberError) throw new Error(`참가 여부를 읽지 못했습니다: ${memberError.message}`);
   if (member) return 'joined';
 
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('room_join_requests')
     .select('status')
     .eq('room_id', roomId)
@@ -63,6 +65,8 @@ export async function getMyJoinStatus(roomId: string): Promise<JoinRequestStatus
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle();
+
+  if (error) throw new Error(`입장 요청을 읽지 못했습니다: ${error.message}`);
 
   return (data?.status as JoinRequestStatus | undefined) ?? null;
 }
