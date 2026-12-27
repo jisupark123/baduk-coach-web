@@ -214,7 +214,7 @@ export function ConsultForm() {
             aria-describedby='consult-privacy'
             className='mt-0.5 size-5 shrink-0 cursor-pointer accent-emerald-800'
           />
-          상담을 위한 개인정보 수집에 동의해요
+          만 14세 이상이고, 상담을 위한 개인정보 수집에 동의해요
         </label>
         <p id='consult-privacy' className='pl-8 text-sm leading-6 text-stone-600'>
           이름과 전화번호, 양식에 적은 내용을 상담하는 데 쓰고 6개월 동안 보관해요. 동의하지 않으면 신청할 수 없어요.{' '}

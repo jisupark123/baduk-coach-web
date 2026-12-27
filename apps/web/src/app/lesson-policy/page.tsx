@@ -17,6 +17,7 @@ export default function LessonPolicyPage() {
     <PolicyPage title='수업 변경·취소·환불 안내' description={`시행일: ${EFFECTIVE_DATE}`}>
       <PolicySection title='1. 예약과 결제'>
         <p>상담 신청은 결제가 아니에요. 상담에서 일정을 정하고, 결제가 확인되면 수업이 확정돼요.</p>
+        <p>수업과 기보 리포트는 만 14세 이상만 신청할 수 있어요.</p>
       </PolicySection>
 
       <PolicySection title='2. 일정 변경과 결석'>

@@ -81,6 +81,7 @@ export default function PrivacyPage() {
   return (
     <PolicyPage title='개인정보 처리방침' description={`시행일: ${OPERATOR.effectiveDate}`}>
       <PolicySection title='1. 모으는 정보와 쓰는 곳, 보관 기간'>
+        <p>만 14세 이상만 이용할 수 있어요. 만 14세 미만의 정보를 받은 것을 알게 되면 바로 지워요.</p>
         <ul className='flex flex-col gap-4'>
           {COLLECTED_ITEMS.map(({ title, items, optionalItems, purpose, retention }) => (
             <li key={title}>

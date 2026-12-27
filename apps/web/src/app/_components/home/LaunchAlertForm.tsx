@@ -77,7 +77,7 @@ export function LaunchAlertForm({ planId, reports, sgf, onDone }: LaunchAlertFor
             aria-describedby='launch-alert-privacy'
             className='mt-0.5 size-5 shrink-0 cursor-pointer accent-emerald-800'
           />
-          출시 안내를 위한 전화번호·기보 수집과 문자 수신에 동의해요
+          만 14세 이상이고, 출시 안내를 위한 전화번호·기보 수집과 문자 수신에 동의해요
         </label>
         <p id='launch-alert-privacy' className='pl-8 text-sm leading-6 text-stone-600'>
           올린 기보를 전화번호와 함께 저장하고, 늦어도 6개월 안에 지워요.{' '}
