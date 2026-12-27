@@ -2,6 +2,7 @@
 
 import { toast } from 'sonner';
 
+import { track } from '@/features/analytics/track';
 import { rejectSgfUpload } from '@/features/rooms/api/upload-actions';
 import { loadSgfIntoRoom, SGF_LOAD_ERROR_MESSAGE } from '@/features/rooms/upload/load-sgf';
 
@@ -21,6 +22,8 @@ export async function approveSgfUpload({
   fileName: string;
 }) {
   const loaded = await loadSgfIntoRoom({ roomId, requestId, boardSize });
+
+  track({ kind: 'sgf_load_result', props: { result: loaded.ok ? 'ok' : loaded.error } });
 
   if (loaded.ok) {
     toast.success(`${fileName} 을 불러왔습니다. (${loaded.total}수)`);

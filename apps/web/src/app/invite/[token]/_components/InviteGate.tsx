@@ -5,10 +5,11 @@ import { UserRound } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 import { JoinWaiting } from '@/app/invite/[token]/_components/JoinWaiting';
+import { track } from '@/features/analytics/track';
 import { signInAsGuest } from '@/features/auth/api/sign-in';
 import { GoogleLoginButton } from '@/features/auth/components/GoogleLoginButton';
 import { requestJoin } from '@/features/rooms/api/join-actions';
-import { joinRequestErrorMessage } from '@/features/rooms/api/join-errors';
+import { joinRequestErrorMessage, joinRequestFailReason } from '@/features/rooms/api/join-errors';
 import { Alert, AlertDescription } from '@/shared/components/ui/alert';
 import { Button } from '@/shared/components/ui/button';
 import { Separator } from '@/shared/components/ui/separator';
@@ -28,12 +29,16 @@ export function InviteGate({ token }: { token: string }) {
   const handleGuest = async () => {
     setLoading(true);
     setError(null);
+    track({ kind: 'guest_join_clicked', props: {} });
 
     const session = await signInAsGuest();
 
     if (!session.ok) {
+      const isDisabled = session.code === 'anonymous_provider_disabled';
+
+      track({ kind: 'room_join_failed', props: { reason: isDisabled ? 'guest_disabled' : 'guest_failed' } });
       setError(
-        session.code === 'anonymous_provider_disabled'
+        isDisabled
           ? '지금은 게스트로 참여할 수 없습니다. 로그인으로 참여해 주세요.'
           : '게스트로 참여하지 못했습니다. 잠시 후 다시 시도해 주세요.',
       );
@@ -46,6 +51,7 @@ export function InviteGate({ token }: { token: string }) {
     const result = await requestJoin(token);
 
     if (!result.ok) {
+      track({ kind: 'room_join_failed', props: { reason: joinRequestFailReason(result.error) } });
       setError(joinRequestErrorMessage(result.error));
       setLoading(false);
 

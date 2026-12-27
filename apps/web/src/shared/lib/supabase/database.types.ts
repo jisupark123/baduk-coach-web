@@ -130,33 +130,6 @@ export type Database = {
         };
         Relationships: [];
       };
-      report_demand_events: {
-        Row: {
-          created_at: string;
-          id: number;
-          plan_id: string;
-          reports: number;
-          step: string;
-          visit_id: string;
-        };
-        Insert: {
-          created_at?: string;
-          id?: never;
-          plan_id: string;
-          reports: number;
-          step: string;
-          visit_id: string;
-        };
-        Update: {
-          created_at?: string;
-          id?: never;
-          plan_id?: string;
-          reports?: number;
-          step?: string;
-          visit_id?: string;
-        };
-        Relationships: [];
-      };
       reports: {
         Row: {
           content: Json;
@@ -541,7 +514,7 @@ export type Database = {
       };
       reject_join_request: { Args: { p_request_id: string }; Returns: boolean };
       request_report_launch_alert: {
-        Args: { p_phone: string; p_plan_id: string; p_reports: number };
+        Args: { p_phone: string; p_plan_id: string; p_reports: number; p_sgf: string; p_is_internal: boolean };
         Returns: undefined;
       };
       request_room_rejoin: { Args: { p_room_id: string }; Returns: Json };

@@ -39,7 +39,7 @@ const STEPS: readonly (Item & { figure: ReactNode; dialog?: ReactNode })[] = [
     title: '같은 판에서 복기해요',
     body: '오프라인 복기의 경험을 최대한 녹여냈어요. 서로 보는 곳도, 놓은 수도 바로 보여요.',
     figure: <GoBoardFigure {...STEP_REVIEW_BOARD} />,
-    dialog: <ReviewRoomDialog buttonText='자세히 보기' />,
+    dialog: <ReviewRoomDialog buttonText='자세히 보기' place='lesson_steps' />,
   },
   {
     title: '짚어 주고, 함께 놓아 봐요',

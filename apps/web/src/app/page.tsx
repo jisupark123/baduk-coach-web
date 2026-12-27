@@ -1,9 +1,9 @@
-import { ChevronDown } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 
 import { ConsultForm } from '@/app/_components/home/ConsultForm';
 import { AI_BOARD, HERO_BOARD, SCREEN_SHARE_BOARD, TOGETHER_BOARD } from '@/app/_components/home/exampleGame';
+import { FaqItem } from '@/app/_components/home/FaqItem';
 import { FAQS } from '@/app/_components/home/faqs';
 import { GoBoardFigure } from '@/app/_components/home/GoBoardFigure';
 import { LessonChoiceProvider } from '@/app/_components/home/LessonChoiceProvider';
@@ -17,6 +17,9 @@ import { IS_REVIEWS_ENABLED, REVIEWS } from '@/app/_components/home/reviews';
 import { SectionLink } from '@/app/_components/home/SectionLink';
 import { SiteFooter } from '@/app/_components/home/SiteFooter';
 import { TEACHERS } from '@/app/_components/home/teachers';
+import { SectionViews } from '@/features/analytics/components/SectionViews';
+import { TrackOnMount } from '@/features/analytics/components/TrackOnMount';
+import type { SectionLinkPlace } from '@/features/analytics/events/home.type';
 import { hasRole } from '@/features/auth/api/roles';
 import { AuthStatus } from '@/features/auth/components/AuthStatus';
 import { getPublishedReports } from '@/features/reports/api/queries';
@@ -56,10 +59,12 @@ const HEADING = 'font-serif-kr text-3xl leading-snug font-bold text-stone-900 sm
 const LEAD = 'mt-4 text-lg leading-8 text-balance text-stone-600';
 const CARD = 'rounded-2xl border border-stone-200 bg-white';
 
-function ApplyButton({ text }: { text: string }) {
+function ApplyButton({ text, place }: { text: string; place: SectionLinkPlace }) {
   return (
     <Button asChild size='lg' className='h-14 px-8 text-lg font-bold'>
-      <SectionLink sectionId='apply'>{text}</SectionLink>
+      <SectionLink sectionId='apply' place={place}>
+        {text}
+      </SectionLink>
     </Button>
   );
 }
@@ -77,9 +82,16 @@ export default async function Home({ searchParams }: HomeProps) {
       data-smooth-scroll
       className='relative min-h-screen bg-stone-50 font-sans-kr break-keep text-stone-900'
     >
+      <SectionViews />
+      {error && (
+        <TrackOnMount
+          event={{ kind: 'room_create_failed', props: { reason: error === 'guest' ? 'guest' : 'other' } }}
+        />
+      )}
+
       <header className='absolute inset-x-0 top-0 px-6 py-5'>
         <div className={`${CONTAINER} flex flex-wrap items-center justify-between gap-4`}>
-          <SectionLink sectionId='top' className='font-serif-kr text-2xl font-bold text-stone-900'>
+          <SectionLink sectionId='top' place='header' className='font-serif-kr text-2xl font-bold text-stone-900'>
             다음 한 수
           </SectionLink>
 
@@ -115,7 +127,7 @@ export default async function Home({ searchParams }: HomeProps) {
                 </Alert>
               )}
 
-              <ApplyButton text='무료 상담 신청하기' />
+              <ApplyButton text='무료 상담 신청하기' place='hero' />
             </div>
 
             {/* 첫 화면에서 바로 "사범님과 같은 판에 함께 놓는다"가 보이게 한다 */}
@@ -151,7 +163,7 @@ export default async function Home({ searchParams }: HomeProps) {
               </h2>
               <p className={LEAD}>직접 만든 복기실에서, 설치 없이 링크 하나로 만나요.</p>
               <div className='mt-8'>
-                <ApplyButton text='무료 상담 신청하기' />
+                <ApplyButton text='무료 상담 신청하기' place='comparison' />
               </div>
             </div>
 
@@ -194,7 +206,7 @@ export default async function Home({ searchParams }: HomeProps) {
                       사범님과 같은 판에서 소통해요.
                       <br />내 생각을 판에 바로 놓아볼 수 있어요.
                     </p>
-                    <ReviewRoomDialog buttonText='자세히 알아보기' />
+                    <ReviewRoomDialog buttonText='자세히 알아보기' place='comparison' />
                   </div>
                 </div>
                 <GoBoardFigure {...TOGETHER_BOARD} />
@@ -219,7 +231,9 @@ export default async function Home({ searchParams }: HomeProps) {
                 <p className={LEAD}>사범님이 한 수 한 수 직접 살펴보고, 해설을 써 드려요.</p>
               </div>
               <Button asChild size='lg' className='h-14 px-8 text-lg font-bold'>
-                <SectionLink sectionId='report-price'>1판 체험하기</SectionLink>
+                <SectionLink sectionId='report-price' place='report_intro'>
+                  1판 체험하기
+                </SectionLink>
               </Button>
             </div>
 
@@ -338,14 +352,8 @@ export default async function Home({ searchParams }: HomeProps) {
           <div className='mx-auto w-full max-w-3xl'>
             <h2 className={HEADING}>자주 묻는 질문</h2>
             <div className='mt-10 border-t border-stone-200'>
-              {FAQS.map(({ question, answer }) => (
-                <details key={question} className='group border-b border-stone-200'>
-                  <summary className='flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-lg leading-7 font-bold [&::-webkit-details-marker]:hidden'>
-                    {question}
-                    <ChevronDown aria-hidden className='size-5 shrink-0 text-stone-600 group-open:rotate-180' />
-                  </summary>
-                  <p className='pb-6 leading-7 text-stone-600'>{answer}</p>
-                </details>
+              {FAQS.map((faq) => (
+                <FaqItem key={faq.id} {...faq} />
               ))}
             </div>
           </div>

@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { toast } from 'sonner';
 
+import { track } from '@/features/analytics/track';
 import { submitSgfUpload } from '@/features/rooms/api/upload-actions';
 import { useRoomState } from '@/features/rooms/realtime/RoomStateProvider';
 import { SGF_ERROR_MESSAGE, validateSgf } from '@/features/rooms/sgf';
@@ -72,6 +73,14 @@ export function SgfUploadProvider({
       startTransition(async () => {
         const result = await submitSgfUpload(roomId, fileName, content);
 
+        track({
+          kind: 'sgf_upload_result',
+          props: {
+            is_owner: selfApprove,
+            result: result.ok ? 'submitted' : result.error === 'already_pending' ? 'already_pending' : 'failed',
+          },
+        });
+
         if (!result.ok) {
           toast.error(
             result.error === 'already_pending'
@@ -110,6 +119,7 @@ export function SgfUploadProvider({
         const invalid = validateSgf(file.name, content);
 
         if (invalid) {
+          track({ kind: 'sgf_upload_result', props: { is_owner: isOwner, result: invalid } });
           toast.error(SGF_ERROR_MESSAGE[invalid]);
 
           return;

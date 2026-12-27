@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 
 import { ReportPaper } from '@/app/_components/home/ReportPaper';
+import { track } from '@/features/analytics/track';
 import type { ReportSample } from '@/features/reports/api/queries';
 import { cn } from '@/shared/utils/css';
 
@@ -36,7 +37,10 @@ export function ReportSamples({ samples }: { samples: readonly ReportSample[] })
                   type='button'
                   data-testid={`report-sample-${sample.id}`}
                   aria-pressed={isSelected}
-                  onClick={() => setSelectedId(sample.id)}
+                  onClick={() => {
+                    setSelectedId(sample.id);
+                    track({ kind: 'report_sample_selected', props: { report_id: sample.id } });
+                  }}
                   className={cn(
                     'w-full cursor-pointer rounded-xl border px-4 py-3.5 text-left font-serif-kr text-lg leading-7 font-bold wrap-anywhere outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
                     isSelected

@@ -78,14 +78,16 @@ pnpm test:db                                   # supabase/tests/database/*.test.
   파일마다 트랜잭션 안에서 돌고 롤백하므로 개발 DB 에 데이터를 남기지 않습니다.
 - 처음 실행할 때 Supabase CLI 가 `supabase/pg_prove` 이미지를 받습니다. 이 이미지는 이미지 장부([LOCAL_DEV.md](../../../docs/LOCAL_DEV.md) §4)에 들어가지 않습니다.
 
-| 파일                                                              | 판정                                                                                                                                                                |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/server/supabase/tests/database/room_idle_cleanup.test.sql`  | 방치된 방 정리 — 활동 신호 기록(방 생성·멤버·viewer·게스트, throttle, 비멤버 거부), 10분 경계, 활동 행 없는 방, cascade, 한도, 권한, cron 예약                      |
-| `apps/server/supabase/tests/database/room_member_expiry.test.sql` | 떠난 참가자 정리 — 멤버 활동 기록(입장·신호·throttle·비멤버), 5분 경계, 방장 넘기기(접속 중·editor·입장 순, 넘길 사람 없음), 재입장 요청 자격·승인, 권한, cron 예약 |
-| `apps/server/supabase/tests/database/reports.test.sql`            | 기보 리포트 — 공개한 것만 보인다(비로그인·회원), 관리자만 쓰고 고치고 지운다                                                                                        |
-| `apps/server/supabase/tests/database/user_roles.test.sql`         | 회원 역할 — 본인 역할만 보인다, 스스로 관리자가 될 수 없다, 관리자만 모든 방의 목록을 보고 지운다, 관리자에게도 멤버가 아닌 방의 내용은 열리지 않는다               |
-| `apps/server/supabase/tests/database/consult_requests.test.sql`   | 상담 신청 — 방문자는 넣기만 하고, 관리자만 읽고 지운다                                                                                                              |
-| `apps/server/supabase/tests/database/lesson_requests.test.sql`    | 수업 변경·취소·환불 요청 — 방문자는 넣기만 하고, 관리자만 읽고 지운다                                                                                               |
+| 파일                                                                   | 판정                                                                                                                                                                |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/server/supabase/tests/database/room_idle_cleanup.test.sql`       | 방치된 방 정리 — 활동 신호 기록(방 생성·멤버·viewer·게스트, throttle, 비멤버 거부), 10분 경계, 활동 행 없는 방, cascade, 한도, 권한, cron 예약                      |
+| `apps/server/supabase/tests/database/room_member_expiry.test.sql`      | 떠난 참가자 정리 — 멤버 활동 기록(입장·신호·throttle·비멤버), 5분 경계, 방장 넘기기(접속 중·editor·입장 순, 넘길 사람 없음), 재입장 요청 자격·승인, 권한, cron 예약 |
+| `apps/server/supabase/tests/database/reports.test.sql`                 | 기보 리포트 — 공개한 것만 보인다(비로그인·회원), 관리자만 쓰고 고치고 지운다                                                                                        |
+| `apps/server/supabase/tests/database/user_roles.test.sql`              | 회원 역할 — 본인 역할만 보인다, 스스로 관리자가 될 수 없다, 관리자만 모든 방의 목록을 보고 지운다, 관리자에게도 멤버가 아닌 방의 내용은 열리지 않는다               |
+| `apps/server/supabase/tests/database/consult_requests.test.sql`        | 상담 신청 — 방문자는 넣기만 하고, 관리자만 읽고 지운다                                                                                                              |
+| `apps/server/supabase/tests/database/lesson_requests.test.sql`         | 수업 변경·취소·환불 요청 — 방문자는 넣기만 하고, 관리자만 읽고 지운다                                                                                               |
+| `apps/server/supabase/tests/database/analytics_events.test.sql`        | 방문 기록 — 방문자는 넣기만 하고 아무도 API 로 읽지 못한다, 다시 보낸 기록은 한 번만 남는다, 1년이 되면 지운다                                                      |
+| `apps/server/supabase/tests/database/analytics_daily_summary.test.sql` | 하루 요약 — 그날의 운영 손님만 센다(관리자와 시험 기록은 뺀다), 넣은 값이 Slack 의 명령으로 읽히지 않는다, 웹훅 주소가 있을 때만 보낸다                             |
 
 ## 3. 시나리오
 
@@ -103,6 +105,8 @@ pnpm test:db                                   # supabase/tests/database/*.test.
 | 10  | 관리 메뉴: 일반 회원에게는 관리 버튼이 없고 `/admin`은 404, 비로그인은 로그인 화면. 관리자는 홈의 관리 버튼으로 들어가 다른 사람의 복기방을 목록에서 보고 지운다(방 안에는 못 들어간다)                                                                                                                                                                                                                                                                        | `e2e/admin.e2e.ts`           |
 | 11  | 상담 신청: 방문자가 홈에서 신청한다(전화번호가 틀리면 보내지 않고 적은 내용이 남는다) → 관리자가 목록에서 보고 지운다                                                                                                                                                                                                                                                                                                                                          | `e2e/consults.e2e.ts`        |
 | 12  | 수업 요청: 방문자가 수업 안내 페이지에서 환불을 요청한다(전화번호가 틀리면 보내지 않고 적은 내용이 남는다) → 관리자가 목록에서 보고 지운다                                                                                                                                                                                                                                                                                                                     | `e2e/lesson-requests.e2e.ts` |
+| 13  | 방문 기록: 방문자가 홈에서 질문을 펼치고 수업 안내 페이지로 옮겨 가면 유입 경로·화면·행동이 한 방문으로 DB 에 남는다, 초대 주소의 토큰은 남지 않는다                                                                                                                                                                                                                                                                                                           | `e2e/analytics.e2e.ts`       |
+| 14  | 출시 알림: 방문자가 기보 리포트 신청 창에서 기보를 올리고 번호를 남기면(전화번호가 틀리면 남지 않는다) 번호·상품·기보가 DB 에 한 줄로 저장된다                                                                                                                                                                                                                                                                                                                 | `e2e/launch-alert.e2e.ts`    |
 
 미포함(수동 확인):
 

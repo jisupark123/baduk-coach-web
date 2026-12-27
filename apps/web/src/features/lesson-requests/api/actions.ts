@@ -4,9 +4,10 @@ import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { after } from 'next/server';
 
+import { isInternalRequest } from '@/features/auth/api/internal-request';
 import { type LessonRequestInput, parseLessonRequest } from '@/features/lesson-requests/lesson-request';
 import { buildLessonRequestMessage } from '@/features/lesson-requests/message';
-import { adminUrl, notifySlack } from '@/shared/lib/slack/notify';
+import { adminUrl, notifySaveFailure, notifySlack } from '@/shared/lib/slack/notify';
 import { createClient } from '@/shared/lib/supabase/server';
 
 export type LessonRequestError = 'phone' | 'invalid' | 'failed';
@@ -24,8 +25,7 @@ export async function submitLessonRequest(
   const { error } = await supabase.from('lesson_requests').insert({ kind, name, phone, lesson, detail });
 
   if (error) {
-    // 요청 내용이 섞일 수 있는 메시지 대신 코드만 남긴다
-    console.error(`수업 요청을 저장하지 못했습니다: ${error.code}`);
+    after(async () => notifySaveFailure('수업 요청', error.code, await isInternalRequest()));
 
     return { ok: false, error: 'failed' };
   }
@@ -37,7 +37,9 @@ export async function submitLessonRequest(
   );
 
   // 요청한 사람이 알림을 기다리지 않게 응답한 뒤에 보낸다
-  after(() => notifySlack('수업 요청', message));
+  after(async () =>
+    notifySlack({ channel: 'request', label: '수업 요청', text: message, isInternal: await isInternalRequest() }),
+  );
 
   return { ok: true };
 }

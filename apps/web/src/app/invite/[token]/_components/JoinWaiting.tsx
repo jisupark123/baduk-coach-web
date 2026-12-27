@@ -1,10 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Hourglass, XCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
+import { TrackOnMount } from '@/features/analytics/components/TrackOnMount';
+import { track } from '@/features/analytics/track';
 import { getMyJoinStatus, type JoinRequestStatus } from '@/features/rooms/api/join-actions';
 import { StatusScreen } from '@/shared/components/StatusScreen';
 import { Button } from '@/shared/components/ui/button';
@@ -22,9 +24,22 @@ type JoinWaitingProps = {
 export function JoinWaiting({ roomId, onJoined }: JoinWaitingProps) {
   const router = useRouter();
   const [status, setStatus] = useState<JoinRequestStatus | 'joined' | null>('pending');
+  const isResultTrackedRef = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
+    const startedAt = performance.now();
+
+    // 결과가 나온 뒤에도 화면이 바뀔 때까지 폴링이 이어지므로 한 번만 기록한다
+    const trackResult = (result: 'approved' | 'rejected') => {
+      if (isResultTrackedRef.current) return;
+
+      isResultTrackedRef.current = true;
+      track({
+        kind: 'room_join_result',
+        props: { result, wait_ms: Math.round(performance.now() - startedAt) },
+      });
+    };
 
     const timer = setInterval(async () => {
       const next = await getMyJoinStatus(roomId);
@@ -32,9 +47,11 @@ export function JoinWaiting({ roomId, onJoined }: JoinWaitingProps) {
       if (cancelled) return;
 
       setStatus(next);
+      if (next === 'rejected') trackResult('rejected');
 
       // 승인되면 멤버로 등록되므로 방으로 들어갈 수 있다
       if (next === 'joined' || next === 'approved') {
+        trackResult('approved');
         if (onJoined) onJoined();
         else router.replace(`/rooms/${roomId}`);
       }
@@ -62,16 +79,19 @@ export function JoinWaiting({ roomId, onJoined }: JoinWaitingProps) {
   }
 
   return (
-    <StatusScreen
-      testId='join-waiting'
-      icon={<Hourglass className='size-9 animate-pulse text-muted-foreground' />}
-      title='방장이 입장 승인 여부를 검토 중입니다…'
-      description='승인되면 자동으로 복기실에 들어갑니다.'
-      actions={
-        <Button asChild variant='outline' size='sm'>
-          <Link href='/'>홈으로</Link>
-        </Button>
-      }
-    />
+    <>
+      <TrackOnMount event={{ kind: 'room_join_waiting', props: {} }} />
+      <StatusScreen
+        testId='join-waiting'
+        icon={<Hourglass className='size-9 animate-pulse text-muted-foreground' />}
+        title='방장이 입장 승인 여부를 검토 중입니다…'
+        description='승인되면 자동으로 복기실에 들어갑니다.'
+        actions={
+          <Button asChild variant='outline' size='sm'>
+            <Link href='/'>홈으로</Link>
+          </Button>
+        }
+      />
+    </>
   );
 }

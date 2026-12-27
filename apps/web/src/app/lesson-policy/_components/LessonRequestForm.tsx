@@ -1,8 +1,9 @@
 'use client';
 
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useRef, useState } from 'react';
 import Link from 'next/link';
 
+import { track } from '@/features/analytics/track';
 import { type LessonRequestError, submitLessonRequest } from '@/features/lesson-requests/api/actions';
 import {
   LESSON_REQUEST_KINDS,
@@ -26,9 +27,17 @@ const focusOnMount = (element: HTMLElement | null) => element?.focus();
 
 /** 수업 변경·취소·환불 요청 양식. 받은 요청은 관리 화면(/admin/lesson-requests)에서 본다 */
 export function LessonRequestForm() {
+  const isStartedRef = useRef(false);
   const [isSubmitted, setSubmitted] = useState(false);
   const [isPending, setPending] = useState(false);
   const [error, setError] = useState<LessonRequestError | null>(null);
+
+  const handleFirstChange = () => {
+    if (isStartedRef.current) return;
+
+    isStartedRef.current = true;
+    track({ kind: 'lesson_request_form_started', props: {} });
+  };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -37,17 +46,22 @@ export function LessonRequestForm() {
     const data = new FormData(form);
     const read = (name: string) => String(data.get(name) ?? '');
 
+    const kind = read('kind') as LessonRequestKind;
+    const trackResult = (outcome: 'submitted' | LessonRequestError) =>
+      track({ kind: 'lesson_request_submit_result', props: { request_kind: kind, result: outcome } });
+
     setError(null);
     setPending(true);
     try {
       const result = await submitLessonRequest({
-        kind: read('kind') as LessonRequestKind,
+        kind,
         name: read('name'),
         phone: read('phone'),
         lesson: read('lesson'),
         detail: read('detail'),
       });
 
+      trackResult(result.ok ? 'submitted' : result.error);
       if (result.ok) {
         setSubmitted(true);
       } else {
@@ -55,6 +69,7 @@ export function LessonRequestForm() {
         if (result.error === 'phone') form.querySelector<HTMLInputElement>('[name="phone"]')?.focus();
       }
     } catch {
+      trackResult('failed');
       setError('failed');
     } finally {
       setPending(false);
@@ -78,6 +93,7 @@ export function LessonRequestForm() {
   return (
     <form
       className='flex flex-col gap-5 rounded-2xl border border-stone-200 bg-white p-5 sm:p-7'
+      onChange={handleFirstChange}
       onSubmit={(event) => void handleSubmit(event)}
     >
       <fieldset>

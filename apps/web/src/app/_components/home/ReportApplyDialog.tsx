@@ -5,8 +5,8 @@ import { FileUp } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { LaunchAlertForm } from '@/app/_components/home/LaunchAlertForm';
-import { describePrice, type Plan, type PlanOption } from '@/app/_components/home/lessonPlans';
-import { type DemandStep, recordReportDemand } from '@/features/reports/demand';
+import { describePrice, type Plan, planEventProps, type PlanOption } from '@/app/_components/home/lessonPlans';
+import { track } from '@/features/analytics/track';
 import { readSgfFile } from '@/features/reports/read-sgf-file';
 import { MAX_SGF_BYTES, validateSgf } from '@/features/rooms/sgf';
 import { Button } from '@/shared/components/ui/button';
@@ -25,55 +25,51 @@ import { cn } from '@/shared/utils/css';
  * 기보 리포트 신청 창.
  *
  * 기보 리포트는 아직 팔지 않는다. 신청하려는 사람이 얼마나 되는지 보려고 신청 직전까지만 제공한다.
- * 받은 척하지 않는다 — 마지막에 접수되지 않았다고 알리고, 고른 기보는 브라우저 밖으로 보내지 않는다.
- * 원하는 사람만 출시 안내를 받을 전화번호를 남긴다.
+ * 받은 척하지 않는다 — 마지막에 접수되지 않았다고 알린다.
+ * 원하는 사람만 출시 안내를 받을 전화번호를 남긴다. 기보는 그때만 함께 저장하고, 그 전에는 브라우저 밖으로 보내지 않는다.
  */
 export function ReportApplyDialog({ plan, option }: { plan: Plan; option: PlanOption }) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [fileName, setFileName] = useState('');
+  const [file, setFile] = useState<{ name: string; sgf: string } | null>(null);
+  const fileName = file?.name;
   const [isInvalid, setInvalid] = useState(false);
   const [isDragOver, setDragOver] = useState(false);
   const [isSubmitted, setSubmitted] = useState(false);
   const [isAlertRequested, setAlertRequested] = useState(false);
   const price = describePrice(option);
 
-  const record = (step: DemandStep) => void recordReportDemand(plan.id, option.reports, step);
+  const planProps = planEventProps(plan, option);
 
   const handleOpenChange = (isOpen: boolean) => {
     if (!isOpen) return;
 
-    setFileName('');
+    setFile(null);
     setInvalid(false);
     setDragOver(false);
     setSubmitted(false);
     setAlertRequested(false);
-    record('open');
+    track({ kind: 'report_apply_opened', props: planProps });
   };
 
-  const checkFile = async (file: File) => {
+  const checkFile = async (picked: File) => {
     // 너무 큰 파일은 읽지 않고 바로 거른다
-    const error =
-      file.size > MAX_SGF_BYTES
-        ? 'too_large'
-        : await readSgfFile(file).then(
-            (content) => validateSgf(file.name, content),
-            () => 'malformed' as const,
-          );
+    const content = picked.size > MAX_SGF_BYTES ? null : await readSgfFile(picked).catch(() => '');
+    const error = content === null ? 'too_large' : validateSgf(picked.name, content);
     const isValid = error === null;
 
     if (error === 'too_large') toast.warning('파일이 1MB를 넘어요. 더 작은 파일을 올려 주세요.');
 
-    setFileName(isValid ? file.name : '');
+    setFile(isValid && content !== null ? { name: picked.name, sgf: content } : null);
     setInvalid(!isValid && error !== 'too_large');
-    record(isValid ? 'file' : 'file_invalid');
+    track({ kind: 'report_apply_file_checked', props: { ...planProps, result: error ?? 'ok' } });
   };
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+    const picked = event.target.files?.[0];
 
     // 같은 파일을 다시 골라도 change 가 오게 비운다
     event.target.value = '';
-    if (file) void checkFile(file);
+    if (picked) void checkFile(picked);
   };
 
   // dragover 를 막아야 drop 이 온다
@@ -91,15 +87,15 @@ export function ReportApplyDialog({ plan, option }: { plan: Plan; option: PlanOp
     event.preventDefault();
     setDragOver(false);
 
-    const file = event.dataTransfer.files[0];
+    const picked = event.dataTransfer.files[0];
 
-    if (file) void checkFile(file);
+    if (picked) void checkFile(picked);
   };
 
   return (
     <Dialog onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button size='lg' className='h-12 px-5 text-base font-bold'>
+        <Button size='lg' data-testid={`report-apply-${plan.id}`} className='h-12 px-5 text-base font-bold'>
           <span className='sr-only'>{plan.name} </span>
           신청하기
         </Button>
@@ -112,7 +108,7 @@ export function ReportApplyDialog({ plan, option }: { plan: Plan; option: PlanOp
         {...(isAlertRequested && { 'aria-describedby': undefined })}
         className='max-h-[calc(100svh-2rem)] gap-6 overflow-y-auto border-stone-200 bg-white font-sans-kr break-keep text-stone-900 sm:p-8'
       >
-        {isSubmitted ? (
+        {isSubmitted && file ? (
           <>
             <DialogHeader className='pr-6 text-left' role='status'>
               <DialogTitle className='font-serif-kr text-2xl leading-snug font-bold'>
@@ -126,12 +122,17 @@ export function ReportApplyDialog({ plan, option }: { plan: Plan; option: PlanOp
             </DialogHeader>
             {isAlertRequested ? (
               <DialogClose asChild>
-                <Button size='lg' className='h-12 text-base font-bold'>
+                <Button size='lg' data-testid='launch-alert-done' className='h-12 text-base font-bold'>
                   확인했어요
                 </Button>
               </DialogClose>
             ) : (
-              <LaunchAlertForm planId={plan.id} reports={option.reports} onDone={() => setAlertRequested(true)} />
+              <LaunchAlertForm
+                planId={plan.id}
+                reports={option.reports}
+                sgf={file.sgf}
+                onDone={() => setAlertRequested(true)}
+              />
             )}
           </>
         ) : (
@@ -156,6 +157,7 @@ export function ReportApplyDialog({ plan, option }: { plan: Plan; option: PlanOp
               <input
                 ref={inputRef}
                 type='file'
+                data-testid='report-apply-file'
                 accept='.sgf'
                 aria-label='기보 파일'
                 className='hidden'
@@ -187,11 +189,12 @@ export function ReportApplyDialog({ plan, option }: { plan: Plan; option: PlanOp
 
             <Button
               size='lg'
-              disabled={!fileName}
+              data-testid='report-apply-submit'
+              disabled={!file}
               className='h-12 text-base font-bold'
               onClick={() => {
                 setSubmitted(true);
-                record('submit');
+                track({ kind: 'report_apply_submitted', props: planProps });
               }}
             >
               신청하기

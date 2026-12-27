@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useSound, type Board, type Coordinate, type SequenceHistory, type StoneColor } from '@dodagames/go';
 import { toast } from 'sonner';
 
+import { track } from '@/features/analytics/track';
 import { useBoard } from '@/features/rooms/board/BoardProvider';
 import {
   BOARD_OP_COLUMNS,
@@ -304,6 +305,8 @@ export function VariationProvider({ members, children }: { members: RoomMemberWi
 
         return;
       }
+
+      track({ kind: 'variation_started', props: {} });
 
       // 낙관적 — 내 화면부터 분기로 들어간다. 나머지는 rooms 트리거의 'room' 이벤트로 따라온다
       if (firstMove) queuedMoveRef.current = { session: data, coord: firstMove };

@@ -8,6 +8,7 @@ import { HighlightSpread } from '@/app/reports/[id]/_components/HighlightSpread'
 import { SceneSpread } from '@/app/reports/[id]/_components/SceneSpread';
 import { TurnButton } from '@/app/reports/[id]/_components/TurnButton';
 import { continuousLayout, useBookLayout } from '@/app/reports/[id]/_components/useBookLayout';
+import { track } from '@/features/analytics/track';
 import { BookTabs } from '@/features/reports/components/BookTabs';
 import type { ReportContent } from '@/features/reports/content';
 import { parseReportGame } from '@/features/reports/game';
@@ -15,6 +16,8 @@ import { useIsWide } from '@/shared/hooks/use-is-wide';
 import { cn } from '@/shared/utils/css';
 
 type ReportBookProps = {
+  /** 어디까지 읽었는지 기록할 때 쓴다. 편집 화면의 미리보기는 넘기지 않는다 */
+  reportId?: string;
   title: string;
   /** 대국자와 결과 한 줄. 없으면 빈 문자열 */
   info: string;
@@ -40,12 +43,13 @@ function paperEdge(count: number, side: -1 | 1) {
  * 펼친 책 모양의 리포트. 하이라이트, 장면들, 총평의 순서이고 장은 애니메이션 없이 바로 바뀐다. ←/→ 키로도 넘긴다.
  * 넓은 화면에서는 책의 크기가 늘 같고 넘치는 내용은 다음 장으로 이어진다. 좁은 화면에서는 책갈피마다 한 줄로 이어 읽는다.
  */
-export function ReportBook({ title, info, sgf, content }: ReportBookProps) {
+export function ReportBook({ reportId, title, info, sgf, content }: ReportBookProps) {
   const { scenes, summary } = content;
   const history = useMemo(() => parseReportGame(sgf), [sgf]);
   const isWide = useIsWide();
   const bookRef = useRef<HTMLDivElement>(null);
   const probeRef = useRef<HTMLDivElement>(null);
+  const openedChaptersRef = useRef(new Set([0]));
   const measured = useBookLayout(probeRef, content, history, isWide);
   const layout = useMemo(() => measured ?? continuousLayout(content, history !== null), [measured, content, history]);
   // 화면 너비가 바뀌어 면이 다시 나뉘어도 읽던 책갈피에 머물게, 순번 대신 책갈피와 그 안의 몇 번째 장인지를 기억한다
@@ -72,6 +76,14 @@ export function ReportBook({ title, info, sgf, content }: ReportBookProps) {
 
   const open = (to: { chapter: number; part: number }) => {
     setPlace(to);
+
+    if (reportId && !openedChaptersRef.current.has(to.chapter)) {
+      openedChaptersRef.current.add(to.chapter);
+      track({
+        kind: 'report_chapter_opened',
+        props: { report_id: reportId, chapter: to.chapter, last_chapter: names.length - 1 },
+      });
+    }
 
     // 긴 장의 아래쪽에서 넘기면 새 장의 첫머리가 화면 위로 벗어나 있다
     if (bookRef.current && bookRef.current.getBoundingClientRect().top < 0) bookRef.current.scrollIntoView();

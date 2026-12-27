@@ -33,7 +33,7 @@ export function SiteFooter() {
       <div className='mx-auto w-full max-w-6xl'>
         <div className='flex flex-col justify-between gap-10 sm:flex-row'>
           <div>
-            <SectionLink sectionId='top' className='font-serif-kr text-xl font-bold text-stone-900'>
+            <SectionLink sectionId='top' place='footer' className='font-serif-kr text-xl font-bold text-stone-900'>
               다음 한 수
             </SectionLink>
             <p className='mt-2 leading-6'>1:1 온라인 바둑 과외</p>
@@ -48,6 +48,7 @@ export function SiteFooter() {
                     <li key={sectionId}>
                       <SectionLink
                         sectionId={sectionId}
+                        place='footer'
                         className='inline-block py-1.5 hover:text-stone-900 hover:underline'
                       >
                         {label}

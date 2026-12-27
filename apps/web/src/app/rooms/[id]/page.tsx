@@ -10,6 +10,7 @@ import { RoomShell } from '@/app/rooms/[id]/_components/RoomShell';
 import { RoomSidebar } from '@/app/rooms/[id]/_components/RoomSidebar';
 import { TruncateDialog } from '@/app/rooms/[id]/_components/TruncateDialog';
 import { UploadApprovalDialog } from '@/app/rooms/[id]/_components/UploadApprovalDialog';
+import { TrackOnMount } from '@/features/analytics/components/TrackOnMount';
 import { getRoomOps } from '@/features/rooms/api/board-queries';
 import {
   getBoardPreferences,
@@ -82,6 +83,16 @@ export default async function RoomPage({ params }: RoomPageProps) {
                   />
                 </BoardDisplayProvider>
 
+                <TrackOnMount
+                  event={{
+                    kind: 'room_entered',
+                    props: {
+                      role: isOwner ? 'owner' : myRole === 'viewer' ? 'viewer' : 'editor',
+                      member_count: members.length,
+                      board_size: room.board_size,
+                    },
+                  }}
+                />
                 <ConnectionBanner />
                 <OwnerChangeNotice members={members} />
                 <RoomActivity />

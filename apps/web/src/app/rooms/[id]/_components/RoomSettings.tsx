@@ -9,6 +9,7 @@ import { MemberIcon } from '@/app/rooms/[id]/_components/MemberIcon';
 import { MyNameField } from '@/app/rooms/[id]/_components/MyNameField';
 import { RoomExit } from '@/app/rooms/[id]/_components/RoomExit';
 import { RoomSettingsDialog } from '@/app/rooms/[id]/_components/RoomSettingsDialog';
+import { track } from '@/features/analytics/track';
 import { setRoomLocked } from '@/features/rooms/api/actions';
 import { useRoomState } from '@/features/rooms/realtime/RoomStateProvider';
 import { MAX_ROOM_MEMBERS, type RoomMemberWithProfile } from '@/features/rooms/types';
@@ -46,6 +47,7 @@ export function RoomSettings({ members, inviteToken }: RoomSettingsProps) {
     if (!inviteUrl) return;
 
     await navigator.clipboard.writeText(inviteUrl);
+    track({ kind: 'invite_link_copied', props: {} });
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
 

@@ -2,6 +2,7 @@
 
 import { ArrowRight, Plus } from 'lucide-react';
 
+import { track } from '@/features/analytics/track';
 import { createRoom } from '@/features/rooms/api/actions';
 import { BOARD_SIZES, DEFAULT_BOARD_SIZE } from '@/features/rooms/types';
 import { Button } from '@/shared/components/ui/button';
@@ -44,7 +45,16 @@ export function CreateRoomDialog({
       </DialogTrigger>
 
       <DialogContent className='sm:max-w-md'>
-        <form action={createRoom} className='flex flex-col gap-6'>
+        <form
+          action={createRoom}
+          onSubmit={(event) =>
+            track({
+              kind: 'room_create_submitted',
+              props: { board_size: Number(new FormData(event.currentTarget).get('boardSize')) },
+            })
+          }
+          className='flex flex-col gap-6'
+        >
           <DialogHeader>
             <DialogTitle>새 복기실</DialogTitle>
             <DialogDescription>방을 만들면 바로 입장합니다. 초대 링크는 방 안에서 복사하세요.</DialogDescription>

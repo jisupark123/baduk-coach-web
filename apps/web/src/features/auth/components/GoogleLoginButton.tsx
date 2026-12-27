@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 
+import { trackLoginAttempt, trackLoginStartFailure } from '@/features/analytics/login';
 import { signInWith } from '@/features/auth/api/sign-in';
 import { Button } from '@/shared/components/ui/button';
 
@@ -30,11 +31,15 @@ export function GoogleLoginButton({ next = '/' }: { next?: string }) {
 
   const handleClick = async () => {
     setLoading(true);
+    trackLoginAttempt();
 
     const { error } = await signInWith('google', next);
 
     // 성공 시에는 구글로 리다이렉트되므로 여기로 돌아오지 않는다
-    if (error) setLoading(false);
+    if (error) {
+      trackLoginStartFailure();
+      setLoading(false);
+    }
   };
 
   return (

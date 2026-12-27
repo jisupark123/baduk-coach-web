@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { ReportBook } from '@/app/reports/[id]/_components/ReportBook';
+import { TrackOnMount } from '@/features/analytics/components/TrackOnMount';
 import { hasRole } from '@/features/auth/api/roles';
 import { getReport } from '@/features/reports/api/queries';
 import { reportInfoLine } from '@/features/reports/content';
@@ -28,6 +29,7 @@ export default async function ReportPage({ params }: ReportPageProps) {
 
   return (
     <div data-theme='light' className='min-h-screen bg-stone-200 font-sans-kr break-keep text-stone-900'>
+      <TrackOnMount event={{ kind: 'report_opened', props: { report_id: id } }} />
       <header className='px-4 py-5 sm:px-6'>
         <div className='mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4'>
           <Link href='/' className='font-serif-kr text-2xl font-bold'>
@@ -46,6 +48,7 @@ export default async function ReportPage({ params }: ReportPageProps) {
 
       <main className='px-3 pb-6 sm:px-6 xl:px-1'>
         <ReportBook
+          reportId={id}
           title={title}
           info={reportInfoLine({ playerBlack, playerWhite, result })}
           sgf={sgf}

@@ -1,11 +1,12 @@
 'use client';
 
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 
 import { useLessonChoice } from '@/app/_components/home/LessonChoiceProvider';
 import { LESSON_CHOICES } from '@/app/_components/home/lessonPlans';
+import { track } from '@/features/analytics/track';
 import { type ConsultError, submitConsult } from '@/features/consults/api/actions';
 import { CONSULT_LIMITS } from '@/features/consults/consult';
 import { Button } from '@/shared/components/ui/button';
@@ -25,10 +26,18 @@ const focusOnMount = (element: HTMLElement | null) => element?.focus();
 
 /** 과외 상담 신청 양식. 받은 신청은 관리 화면(/admin/consults)에서 본다 */
 export function ConsultForm() {
+  const isStartedRef = useRef(false);
   const [isSubmitted, setSubmitted] = useState(false);
   const [isPending, setPending] = useState(false);
   const [error, setError] = useState<ConsultError | null>(null);
   const { choice, setChoice } = useLessonChoice();
+
+  const handleFirstChange = () => {
+    if (isStartedRef.current) return;
+
+    isStartedRef.current = true;
+    track({ kind: 'consult_form_started', props: {} });
+  };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -36,6 +45,9 @@ export function ConsultForm() {
     const form = event.currentTarget;
     const data = new FormData(form);
     const read = (name: string) => String(data.get(name) ?? '');
+
+    const trackResult = (outcome: 'submitted' | ConsultError) =>
+      track({ kind: 'consult_submit_result', props: { result: outcome } });
 
     setError(null);
     setPending(true);
@@ -49,6 +61,7 @@ export function ConsultForm() {
         wish: read('wish'),
       });
 
+      trackResult(result.ok ? 'submitted' : result.error);
       if (result.ok) {
         setSubmitted(true);
       } else {
@@ -56,6 +69,7 @@ export function ConsultForm() {
         if (result.error === 'phone') form.querySelector<HTMLInputElement>('[name="phone"]')?.focus();
       }
     } catch {
+      trackResult('failed');
       setError('failed');
     } finally {
       setPending(false);
@@ -79,6 +93,7 @@ export function ConsultForm() {
   return (
     <form
       className='flex flex-col gap-5 rounded-2xl border border-stone-200 bg-white p-6 sm:p-9'
+      onChange={handleFirstChange}
       onSubmit={(event) => void handleSubmit(event)}
     >
       <h3 className='font-serif-kr text-2xl font-bold text-stone-900'>무료 상담 신청</h3>

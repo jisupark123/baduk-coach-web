@@ -4,8 +4,10 @@ import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { after } from 'next/server';
 
+import { isInternalRequest } from '@/features/auth/api/internal-request';
 import { notifyConsult } from '@/features/consults/api/notify';
 import { type ConsultInput, parseConsult } from '@/features/consults/consult';
+import { notifySaveFailure } from '@/shared/lib/slack/notify';
 import { createClient } from '@/shared/lib/supabase/server';
 
 export type ConsultError = 'phone' | 'invalid' | 'failed';
@@ -23,8 +25,7 @@ export async function submitConsult(input: ConsultInput): Promise<{ ok: true } |
     .insert({ name, phone, lesson, rank, available_time: availableTime, wish });
 
   if (error) {
-    // 신청 내용이 섞일 수 있는 메시지 대신 코드만 남긴다
-    console.error(`상담 신청을 저장하지 못했습니다: ${error.code}`);
+    after(async () => notifySaveFailure('상담 신청', error.code, await isInternalRequest()));
 
     return { ok: false, error: 'failed' };
   }
@@ -32,7 +33,7 @@ export async function submitConsult(input: ConsultInput): Promise<{ ok: true } |
   const origin = (await headers()).get('origin');
 
   // 신청한 사람이 알림을 기다리지 않게 응답한 뒤에 보낸다
-  after(() => notifyConsult({ lesson, rank, availableTime, wish }, origin));
+  after(async () => notifyConsult({ lesson, rank, availableTime, wish }, origin, await isInternalRequest()));
 
   return { ok: true };
 }

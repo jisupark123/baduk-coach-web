@@ -1,5 +1,7 @@
 /** 트랙과 상품, 금액. 정한 이유는 docs/marketing/POSITIONING.md "제품"에 있다 */
 
+import type { PlanProps } from '@/features/analytics/events/home.type';
+
 export type PlanOption = {
   /** 카드 위쪽 선택 버튼에 적는 말 */
   label: string;
@@ -114,6 +116,13 @@ export function describePrice(option: PlanOption) {
 /** 신청 양식에서 고르는 값 */
 export const planChoice = (plan: Plan, option: PlanOption) =>
   plan.options.length === 1 ? plan.name : `${plan.name} · ${option.label}`;
+
+/** 방문 기록에서 상품을 가리키는 값 */
+export const planEventProps = ({ id }: Plan, { lessons, reports }: PlanOption): PlanProps => ({
+  plan_id: id,
+  lessons,
+  reports,
+});
 
 /** 상담 신청 양식의 선택지. 기보 리포트는 상담을 거치지 않아 넣지 않는다 */
 export const LESSON_CHOICES = LESSON_PLANS.flatMap((plan) => plan.options.map((option) => planChoice(plan, option)));

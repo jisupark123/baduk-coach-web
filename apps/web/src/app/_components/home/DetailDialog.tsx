@@ -22,13 +22,22 @@ type DetailDialogProps = {
   description: string;
   /** 영상처럼 넓은 내용을 담을 때 */
   wide?: boolean;
+  onOpen?: () => void;
   children: ReactNode;
 };
 
 /** 홈에서 자세한 내용을 여는 버튼과 그 내용. 내용은 서버 컴포넌트 그대로 넘겨받는다 */
-export function DetailDialog({ buttonText, subject, title, description, wide = false, children }: DetailDialogProps) {
+export function DetailDialog({
+  buttonText,
+  subject,
+  title,
+  description,
+  wide = false,
+  onOpen,
+  children,
+}: DetailDialogProps) {
   return (
-    <Dialog>
+    <Dialog onOpenChange={(isOpen) => isOpen && onOpen?.()}>
       <DialogTrigger asChild>
         <Button
           variant='ghost'

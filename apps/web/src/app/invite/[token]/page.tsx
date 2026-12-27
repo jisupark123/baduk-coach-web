@@ -3,8 +3,9 @@ import { redirect } from 'next/navigation';
 
 import { InviteGate } from '@/app/invite/[token]/_components/InviteGate';
 import { JoinWaiting } from '@/app/invite/[token]/_components/JoinWaiting';
+import { TrackOnMount } from '@/features/analytics/components/TrackOnMount';
 import { requestJoin } from '@/features/rooms/api/join-actions';
-import { joinRequestErrorMessage } from '@/features/rooms/api/join-errors';
+import { joinRequestErrorMessage, joinRequestFailReason } from '@/features/rooms/api/join-errors';
 import { Alert, AlertDescription } from '@/shared/components/ui/alert';
 import { Button } from '@/shared/components/ui/button';
 import { getCurrentUser } from '@/shared/lib/supabase/server';
@@ -37,6 +38,7 @@ export default async function InvitePage({ params }: InvitePageProps) {
 
   return (
     <div className='flex min-h-svh flex-col items-center justify-center gap-6 bg-background px-4 text-foreground'>
+      <TrackOnMount event={{ kind: 'room_join_failed', props: { reason: joinRequestFailReason(result.error) } }} />
       <Alert variant='destructive' className='max-w-sm'>
         <AlertDescription>{joinRequestErrorMessage(result.error)}</AlertDescription>
       </Alert>

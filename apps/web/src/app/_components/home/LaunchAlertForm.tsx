@@ -3,34 +3,36 @@
 import { type FormEvent, useState } from 'react';
 import Link from 'next/link';
 
-import { normalizePhone, requestLaunchAlert } from '@/features/reports/launch-alert';
+import { submitLaunchAlert } from '@/features/reports/api/launch-alert-actions';
 import { Button } from '@/shared/components/ui/button';
 import { DialogClose } from '@/shared/components/ui/dialog';
 import { Input } from '@/shared/components/ui/input';
 
-type LaunchAlertFormProps = { planId: string; reports: number; onDone: () => void };
+type LaunchAlertFormProps = {
+  planId: string;
+  reports: number;
+  /** 신청 창에서 올린 기보의 원문 */
+  sgf: string;
+  onDone: () => void;
+};
 
-/** 기보 리포트가 출시되면 문자를 받을 전화번호를 남기는 양식. 남기지 않고 닫아도 된다 */
-export function LaunchAlertForm({ planId, reports, onDone }: LaunchAlertFormProps) {
+/** 기보 리포트가 출시되면 문자를 받을 전화번호를 남기는 양식. 올린 기보는 이때 함께 저장한다. 남기지 않고 닫아도 된다 */
+export function LaunchAlertForm({ planId, reports, sgf, onDone }: LaunchAlertFormProps) {
   const [error, setError] = useState<'phone' | 'failed' | null>(null);
   const [isPending, setPending] = useState(false);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    const phone = normalizePhone(String(new FormData(event.currentTarget).get('phone')));
-
-    if (!phone) {
-      setError('phone');
-
-      return;
-    }
+    const phone = String(new FormData(event.currentTarget).get('phone'));
 
     setError(null);
     setPending(true);
     try {
-      await requestLaunchAlert(phone, planId, reports);
-      onDone();
+      const result = await submitLaunchAlert({ phone, planId, reports, sgf });
+
+      if (result.ok) onDone();
+      else setError(result.error);
     } catch {
       setError('failed');
     } finally {
@@ -47,6 +49,7 @@ export function LaunchAlertForm({ planId, reports, onDone }: LaunchAlertFormProp
         <Input
           id='launch-alert-phone'
           name='phone'
+          data-testid='launch-alert-phone'
           type='tel'
           required
           autoComplete='tel'
@@ -69,12 +72,14 @@ export function LaunchAlertForm({ planId, reports, onDone }: LaunchAlertFormProp
           <input
             type='checkbox'
             required
+            data-testid='launch-alert-agree'
             aria-describedby='launch-alert-privacy'
             className='mt-0.5 size-5 shrink-0 cursor-pointer accent-emerald-800'
           />
-          출시 안내를 위한 전화번호 수집과 문자 수신에 동의해요
+          출시 안내를 위한 전화번호·기보 수집과 문자 수신에 동의해요
         </label>
         <p id='launch-alert-privacy' className='pl-8 text-sm leading-6 text-stone-600'>
+          올린 기보를 전화번호와 함께 저장하고, 늦어도 6개월 안에 지워요.{' '}
           <Link href='/privacy' target='_blank' className='underline underline-offset-4'>
             개인정보 처리방침
           </Link>
@@ -82,7 +87,13 @@ export function LaunchAlertForm({ planId, reports, onDone }: LaunchAlertFormProp
       </div>
 
       <div className='flex flex-col gap-2'>
-        <Button type='submit' size='lg' disabled={isPending} className='h-12 text-base font-bold'>
+        <Button
+          type='submit'
+          size='lg'
+          data-testid='launch-alert-submit'
+          disabled={isPending}
+          className='h-12 text-base font-bold'
+        >
           출시 알림 받기
         </Button>
         <DialogClose asChild>

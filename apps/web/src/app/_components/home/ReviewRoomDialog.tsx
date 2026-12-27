@@ -1,5 +1,9 @@
+'use client';
+
 import { DetailDialog } from '@/app/_components/home/DetailDialog';
 import { ReviewRoomVideo } from '@/app/_components/home/ReviewRoomVideo';
+import type { HomeEventProps } from '@/features/analytics/events/home.type';
+import { track } from '@/features/analytics/track';
 
 const REVIEW_ROOM_POINTS: readonly { title: string; body: string }[] = [
   { title: '서로의 커서가 보여요', body: '사범님이 어디를 보고 있는지 판 위에서 바로 알 수 있어요.' },
@@ -10,10 +14,23 @@ const REVIEW_ROOM_POINTS: readonly { title: string; body: string }[] = [
   },
 ];
 
+type ReviewRoomDialogProps = {
+  buttonText: string;
+  /** 버튼이 놓인 자리. 연 것을 이 이름으로 기록한다 */
+  place: HomeEventProps['review_room_opened']['place'];
+};
+
 /** 실제 복기실을 녹화한 영상을 여는 버튼 */
-export function ReviewRoomDialog({ buttonText }: { buttonText: string }) {
+export function ReviewRoomDialog({ buttonText, place }: ReviewRoomDialogProps) {
   return (
-    <DetailDialog wide buttonText={buttonText} subject='복기실' title='실제 복기실이에요' description=''>
+    <DetailDialog
+      wide
+      buttonText={buttonText}
+      subject='복기실'
+      title='실제 복기실이에요'
+      description=''
+      onOpen={() => track({ kind: 'review_room_opened', props: { place } })}
+    >
       <ReviewRoomVideo />
       <ul className='grid gap-5 md:grid-cols-3'>
         {REVIEW_ROOM_POINTS.map(({ title, body }) => (

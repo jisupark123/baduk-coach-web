@@ -4,9 +4,10 @@ import { useState } from 'react';
 import { Check } from 'lucide-react';
 
 import { useLessonChoice } from '@/app/_components/home/LessonChoiceProvider';
-import { describePrice, type Plan, planChoice } from '@/app/_components/home/lessonPlans';
+import { describePrice, type Plan, planChoice, planEventProps } from '@/app/_components/home/lessonPlans';
 import { ReportApplyDialog } from '@/app/_components/home/ReportApplyDialog';
 import { SectionLink } from '@/app/_components/home/SectionLink';
+import { track } from '@/features/analytics/track';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/utils/css';
 
@@ -52,7 +53,10 @@ export function LessonPlanCard({ plan }: { plan: Plan }) {
                 name={`${id}-option`}
                 value={option.label}
                 checked={selected === option}
-                onChange={() => setSelectedLabel(option.label)}
+                onChange={() => {
+                  setSelectedLabel(option.label);
+                  track({ kind: 'plan_option_selected', props: planEventProps(plan, option) });
+                }}
                 className='peer sr-only'
               />
               <span className='flex h-12 items-center justify-center rounded-lg font-bold text-stone-600 peer-checked:bg-white peer-checked:text-emerald-800 peer-checked:shadow-sm peer-focus-visible:ring-3 peer-focus-visible:ring-ring'>
@@ -92,7 +96,13 @@ export function LessonPlanCard({ plan }: { plan: Plan }) {
           <ReportApplyDialog plan={plan} option={selected} />
         ) : (
           <Button asChild size='lg' className='h-12 px-5 text-base font-bold'>
-            <SectionLink sectionId='apply' onClick={() => setChoice(planChoice(plan, selected))}>
+            <SectionLink
+              sectionId='apply'
+              onClick={() => {
+                setChoice(planChoice(plan, selected));
+                track({ kind: 'plan_apply_clicked', props: planEventProps(plan, selected) });
+              }}
+            >
               <span className='sr-only'>{name} </span>
               상담 신청하기
             </SectionLink>

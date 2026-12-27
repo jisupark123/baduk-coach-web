@@ -10,9 +10,7 @@
 
 ## 알림
 
-`CONSULT_SLACK_WEBHOOK_URL`에 Slack Incoming Webhook 주소를 넣는다. 서버에서만 읽는 비밀값이므로 `NEXT_PUBLIC_`을 붙이거나 커밋하지 않는다. 개발 서버(`pnpm dev`)와 e2e 에서는 값이 있어도 보내지 않는다. 배포용 빌드(`pnpm build` 후 `pnpm start`, Vercel Preview)는 값이 있으면 보내므로, Vercel 에는 Production 에만 넣는다.
-
-값이 없거나 전송에 실패해도 신청은 저장되고, 서버 로그에만 남는다.
+채널과 환경변수는 [Slack 알림](../../shared/lib/slack/README.md)에 있다. 저장하지 못하면 오류 채널로 알린다.
 
 ## 보관
 
@@ -27,5 +25,5 @@ delete from public.consult_requests where created_at < now() - interval '6 month
 ## 운영에 처음 올릴 때
 
 1. 마이그레이션(`20261226150000_consult_requests.sql`)을 운영에 적용한다 (레포 루트의 `docs/LOCAL_DEV.md` §8).
-2. Vercel 의 Production 환경변수에 `CONSULT_SLACK_WEBHOOK_URL`을 넣는다.
+2. Vercel 의 Production 환경변수에 Slack 웹훅 주소를 넣는다([Slack 알림](../../shared/lib/slack/README.md)).
 3. 웹을 배포한다.
