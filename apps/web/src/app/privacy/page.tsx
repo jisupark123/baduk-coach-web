@@ -10,6 +10,7 @@ const OPERATOR = {
 export const metadata: Metadata = {
   title: '개인정보 처리방침 | 다음 한 수',
   description: '다음 한 수가 어떤 개인정보를 왜 모으고 언제 지우는지 알려 드려요.',
+  alternates: { canonical: '/privacy' },
 };
 
 type CollectedItem = {

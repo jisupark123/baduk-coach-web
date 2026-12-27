@@ -8,6 +8,7 @@ const EFFECTIVE_DATE = '2026년 12월 27일';
 export const metadata: Metadata = {
   title: '수업 변경·취소·환불 안내 | 다음 한 수',
   description: '다음 한 수의 수업 일정 변경, 결석, 취소, 환불 기준이에요.',
+  alternates: { canonical: '/lesson-policy' },
 };
 
 // 정한 내용은 docs/marketing/POSITIONING.md "일정 변경, 결석, 환불"이 소유한다

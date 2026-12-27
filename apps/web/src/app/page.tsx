@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Image from 'next/image';
 
 import { ConsultForm } from '@/app/_components/home/ConsultForm';
@@ -15,12 +16,20 @@ import { ReviewRoomDialog } from '@/app/_components/home/ReviewRoomDialog';
 import { IS_REVIEWS_ENABLED, REVIEWS } from '@/app/_components/home/reviews';
 import { SectionLink } from '@/app/_components/home/SectionLink';
 import { SiteFooter } from '@/app/_components/home/SiteFooter';
+import { SiteJsonLd } from '@/app/_components/home/SiteJsonLd';
 import { TEACHERS } from '@/app/_components/home/teachers';
 import { Logo } from '@/app/_components/Logo';
 import { SectionViews } from '@/features/analytics/components/SectionViews';
 import type { SectionLinkPlace } from '@/features/analytics/events/home.type';
 import { AuthStatus } from '@/features/auth/components/AuthStatus';
 import { Button } from '@/shared/components/ui/button';
+
+// 제목과 설명은 layout.tsx 의 것을 쓴다
+export const metadata: Metadata = {
+  alternates: { canonical: '/' },
+  // 네이버 서치어드바이저의 소유 확인. 지우면 확인이 풀릴 수 있다
+  verification: { other: { 'naver-site-verification': '18ba62985d2581935ed675cfd02c150e1db21588' } },
+};
 
 const PLAN_TRACKS = [
   {
@@ -71,6 +80,7 @@ export default function Home() {
       data-smooth-scroll
       className='relative min-h-screen bg-stone-50 font-sans-kr break-keep text-stone-900'
     >
+      <SiteJsonLd />
       <SectionViews />
 
       <header className='absolute inset-x-0 top-0 px-6 py-5'>

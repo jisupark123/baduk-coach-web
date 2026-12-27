@@ -39,7 +39,7 @@
 | `/reports`                       | 내보내지 않는다 | 홈에서 여는 견본이다. 서비스를 소개하는 글이 아니다. |
 | `/admin`                | 내보내지 않는다 | 관리자만 들어간다.                       |
 
-과외 소개, 사범님 소개, 수업료처럼 검색을 받을 페이지는 아직 없다. 만들 때 이 표에 더한다.
+과외 소개, 사범님 소개, 수업료처럼 검색을 받을 페이지는 아직 없다. 만들 때 이 표와 `apps/web/src/app/sitemap.ts`에 더하고, 그 페이지에 canonical 을 넣는다.
 
 ## 지금 상태 (2026-12-27, 배포된 페이지 확인)
 
@@ -47,7 +47,7 @@
 - 첫 화면은 과외를 소개한다. 레슨이 진행되는 순서, 기보 리포트 소개, 사범님 소개, 수업을 받고 나면 달라지는 것, 수업료(레슨·기보 리포트 두 트랙), 상담 신청 양식, 자주 묻는 질문이 있다.
 - 사범님 카드는 한 명이 있다.
 - 신청 양식으로 상담 신청을 받는다([consults](../../../apps/web/src/features/consults/README.md)).
-- `sitemap`, `robots`, 구조화 데이터가 없다. 공유 이미지(Open Graph)는 코드에 있고 아직 배포하지 않았다([changes.md](./changes.md)). 내보내지 않는 페이지에는 모두 `noindex`가 있다. 같은 사이트가 열리는 `pages.dev` 주소도 응답 헤더로 뺀다(`apps/web/public/_headers`).
+- `sitemap`, `robots`, canonical, 구조화 데이터(WebSite·Organization), 공유 이미지(Open Graph)는 코드에 있고 아직 배포하지 않았다([changes.md](./changes.md)). 내보내지 않는 페이지에는 모두 `noindex`가 있다. 같은 사이트가 열리는 `pages.dev` 주소도 응답 헤더로 뺀다(`apps/web/public/_headers`).
 - 운영 도메인은 `hansu.app`이다. 구글 서치 콘솔과 네이버 서치어드바이저에는 아직 등록하지 않았다.
 - 방문 기록은 사이트가 직접 남긴다. 무엇을 남기고 어떻게 보는지는 [analytics](../../../apps/web/src/features/analytics/README.md)에 있다.
 

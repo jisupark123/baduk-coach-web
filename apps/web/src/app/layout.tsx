@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { Geist, Geist_Mono, Manrope, Inter, Noto_Sans_KR, Noto_Serif_KR } from 'next/font/google';
 
 import { Providers } from '@/app/providers';
+import { SITE_NAME, SITE_URL } from '@/shared/utils/site';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -38,13 +39,13 @@ const notoSansKr = Noto_Sans_KR({
 });
 
 export const metadata: Metadata = {
-  // 공유 이미지(opengraph-image.png)의 주소는 https 로 시작하는 전체 주소여야 한다. 운영 도메인을 바꾸면 함께 고친다
-  metadataBase: new URL('https://hansu.app'),
+  // 공유 이미지(opengraph-image.png)의 주소는 https 로 시작하는 전체 주소여야 한다
+  metadataBase: new URL(SITE_URL),
   title: '다음 한 수 | 온라인 바둑 과외',
-  description:
-    '성인을 위한 온라인 바둑 과외예요. 사범님이 바로 앞에 앉아 있는 것처럼, 같은 판에서 함께 놓아 보며 배워요.',
+  description: '온라인 바둑 과외예요. 사범님이 바로 앞에 앉아 있는 것처럼, 같은 판에서 함께 놓아 보며 배워요.',
   // 제목과 설명은 적지 않는다. 비워 두면 페이지마다 자기 제목과 설명이 들어간다
-  openGraph: { type: 'website', siteName: '다음 한 수', locale: 'ko_KR' },
+  // canonical 과 og:url 도 여기 두지 않는다. 초대·리포트처럼 쿼리로 여는 링크가 값이 빠진 주소로 합쳐질 수 있다
+  openGraph: { type: 'website', siteName: SITE_NAME, locale: 'ko_KR' },
 };
 
 export default function RootLayout({
