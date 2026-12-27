@@ -1,11 +1,11 @@
 -- 방문 기록의 하루 요약 (analytics_daily_summary)
---   판정: 그날의 운영 손님만 세는가. 넣은 값이 Slack 의 명령으로 읽히지 않는가. 웹훅 주소가 있을 때만 보내는가.
+--   판정: 그날의 운영 손님만 세는가. 들어온 곳을 가르고 곳마다 신청 수를 붙이는가. 넣은 값이 Slack 의 명령으로 읽히지 않는가. 웹훅 주소가 있을 때만 보내는가.
 --   실행: pnpm test:db (트랜잭션 안에서 돌고 끝나면 롤백된다 — 보내기로 한 요청도 나가지 않는다)
 begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(10);
+select plan(14);
 
 create function pg_temp.visit(source text, env text, internal boolean, at timestamptz) returns void language sql as $$
   insert into private.analytics_events (id, visit_id, kind, path, props, client_at, app_env, device, is_internal, received_at)
@@ -38,6 +38,33 @@ select doesnt_match(body, 'src-admin', '도중에 관리자로 밝혀진 방문�
 select matches(body, '출시 알림 1\M', '관리자의 출시 알림 신청은 세지 않는다') from summary;
 select matches(body, '&lt;!channel&gt; &amp; 1', '넣은 값의 특수 문자를 막고 한 줄로 만든다') from summary;
 select isnt(private.analytics_daily_summary('2001-02-10'), null, '방문이 없는 날도 본문이 있다');
+
+-- 들어온 곳. 다른 방문과 상위 5곳을 다투지 않게 다른 날에 둔다
+create function pg_temp.visit_from(visit uuid, source jsonb) returns void language sql as $$
+  insert into private.analytics_events (id, visit_id, kind, path, props, client_at, app_env, device, is_internal, received_at)
+  values (gen_random_uuid(), visit, 'visit_started', '/', source, now(), 'production', 'desktop', false, '2001-03-03T00:00:00Z');
+$$;
+
+select pg_temp.visit_from('00000000-0000-4000-8000-000000000011', '{"utm_source": "naver", "utm_medium": "cpc", "referrer_host": "search.naver.com"}');
+select pg_temp.visit_from('00000000-0000-4000-8000-000000000012', '{"utm_source": "naver", "utm_medium": "cpc"}');
+select pg_temp.visit_from('00000000-0000-4000-8000-000000000013', '{"utm_source": "naver", "utm_medium": "post"}');
+select pg_temp.visit_from('00000000-0000-4000-8000-000000000014', '{"referrer_host": "hansu.app"}');
+select pg_temp.visit_from('00000000-0000-4000-8000-000000000015', '{"referrer_host": "www.hansu.app"}');
+select pg_temp.visit_from('00000000-0000-4000-8000-000000000016', '{"referrer_host": null}');
+
+-- 한 방문이 두 번 신청했고, 다른 방문은 실패했다
+insert into private.analytics_events (id, visit_id, kind, path, props, client_at, app_env, device, is_internal, received_at)
+select gen_random_uuid(), visit::uuid, 'consult_submit_result', '/', jsonb_build_object('result', result), now(), 'production', 'desktop',
+       false, '2001-03-03T00:01:00Z'
+from (values ('00000000-0000-4000-8000-000000000011', 'submitted'), ('00000000-0000-4000-8000-000000000011', 'submitted'),
+             ('00000000-0000-4000-8000-000000000013', 'failed')) as t (visit, result);
+
+create temp table source_summary as select private.analytics_daily_summary('2001-03-03') as body;
+
+select matches(body, 'naver/cpc 2 \(신청 1\)', '들어온 곳마다 신청까지 간 방문을 한 번씩 센다') from source_summary;
+select matches(body, 'naver/post 1(,|\n)', '같은 사이트라도 utm_medium 으로 가르고, 실패한 신청은 세지 않는다') from source_summary;
+select matches(body, '사이트 내 이동 2(,|\n)', '우리 사이트에서 새 탭으로 연 방문은 따로 모은다') from source_summary;
+select matches(body, '직접 방문 1(,|\n)', '이전 사이트를 모르면 직접 방문이다') from source_summary;
 
 set local role authenticated;
 select throws_ok($$select private.analytics_daily_summary('2001-02-03')$$, '42501', null, '회원은 요약을 볼 수 없다');

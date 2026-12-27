@@ -83,6 +83,12 @@ order by visits desc;
 
 매일 아침 9시(한국 시간)에 전날의 방문 수, 들어온 곳, 신청 단계를 event-logs 채널로 보낸다. DB 의 cron 이 `private.send_analytics_daily_summary()`를 부르고, 손님의 기록만 센다(위의 뷰를 읽는다). 웹훅 주소는 Vault 에 넣는다([Slack 알림](../../shared/lib/slack/README.md)). 이벤트의 이름이나 값을 바꾸면 요약 함수도 새 마이그레이션으로 고친다.
 
+들어온 곳은 방문이 많은 5곳을 `naver/cpc 12 (신청 2)`처럼 적는다. 괄호는 그날 상담 신청까지 간 방문의 수이고 없으면 적지 않는다.
+
+- 홍보 링크는 `utm_source/utm_medium`으로, 표시가 없으면 이전 사이트의 도메인으로 적는다.
+- "사이트 내 이동"은 우리 사이트의 링크를 새 탭으로 연 방문이다. 처음 어디서 왔는지는 이어지지 않는다.
+- "직접 방문"은 이전 사이트를 모르는 방문이다. 카카오톡이나 문자에서 누른 링크도 여기에 섞이므로 `utm_source`를 붙여 보낸다.
+
 보내지 않고 본문만 볼 때:
 
 ```sql
@@ -95,4 +101,4 @@ select private.analytics_daily_summary('2026-12-27');
 
 ## 운영에 처음 올릴 때
 
-마이그레이션(`20261227180000_analytics_events.sql`, `20261228110000_analytics_daily_summary.sql`, `20261228120000_exclude_internal_activity.sql`)을 운영에 적용한 뒤(레포 루트의 `docs/LOCAL_DEV.md` §8) 웹을 배포한다. 순서가 바뀌면 그동안의 기록은 버려진다. 화면은 그대로 동작한다.
+마이그레이션(`20261227180000_analytics_events.sql`, `20261228110000_analytics_daily_summary.sql`, `20261228120000_exclude_internal_activity.sql`, `20261228130000_slack_notices.sql`, `20261228140000_analytics_summary_sources.sql`)을 운영에 적용한 뒤(레포 루트의 `docs/LOCAL_DEV.md` §8) 웹을 배포한다. 순서가 바뀌면 그동안의 기록은 버려진다. 화면은 그대로 동작한다.
