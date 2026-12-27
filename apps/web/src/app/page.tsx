@@ -16,6 +16,7 @@ import { IS_REVIEWS_ENABLED, REVIEWS } from '@/app/_components/home/reviews';
 import { SectionLink } from '@/app/_components/home/SectionLink';
 import { SiteFooter } from '@/app/_components/home/SiteFooter';
 import { TEACHERS } from '@/app/_components/home/teachers';
+import { Logo } from '@/app/_components/Logo';
 import { SectionViews } from '@/features/analytics/components/SectionViews';
 import type { SectionLinkPlace } from '@/features/analytics/events/home.type';
 import { AuthStatus } from '@/features/auth/components/AuthStatus';
@@ -74,8 +75,8 @@ export default function Home() {
 
       <header className='absolute inset-x-0 top-0 px-6 py-5'>
         <div className={`${CONTAINER} flex flex-wrap items-center justify-between gap-4`}>
-          <SectionLink sectionId='top' place='header' className='font-serif-kr text-2xl font-bold text-stone-900'>
-            다음 한 수
+          <SectionLink sectionId='top' place='header'>
+            <Logo className='text-2xl' />
           </SectionLink>
 
           <nav className='flex flex-wrap items-center gap-x-6 gap-y-2 text-sm'>

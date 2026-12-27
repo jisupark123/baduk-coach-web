@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 
+import { Logo } from '@/app/_components/Logo';
 import NotFound from '@/app/not-found';
 import { ReportBook } from '@/app/reports/_components/ReportBook';
 import { TrackOnMount } from '@/features/analytics/components/TrackOnMount';
@@ -40,8 +41,8 @@ export function ReportScreen() {
       <TrackOnMount event={{ kind: 'report_opened', props: { report_id: id } }} />
       <header className='px-4 py-5 sm:px-6'>
         <div className='mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4'>
-          <Link href='/' className='font-serif-kr text-2xl font-bold'>
-            다음 한 수
+          <Link href='/'>
+            <Logo className='text-2xl' />
           </Link>
           {account?.roles.includes('admin') && (
             <div className='flex items-center gap-3 text-sm text-stone-600'>

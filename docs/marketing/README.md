@@ -11,6 +11,7 @@
 | 제품이 누구를 위한 것이고 무엇을 약속하는가           | [POSITIONING.md](./POSITIONING.md)                     |
 | 포지셔닝 문서를 쓰거나 고칠 때 묻는 질문              | [POSITIONING_QUESTIONS.md](./POSITIONING_QUESTIONS.md) |
 | 웹페이지가 어떤 분위기로 보여야 하는가 (색·배경·사진) | [DESIGN_DIRECTION.md](./DESIGN_DIRECTION.md)           |
+| 쓰지 않은 로고 후보와 유사 상표 조사 결과             | [logo/](./logo/README.md)                              |
 | 검색 노출(SEO) — 원칙, 키워드, 변경 기록              | [seo/](./seo/README.md)                                |
 
 이 폴더 밖에 있는 것:

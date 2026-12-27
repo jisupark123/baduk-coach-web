@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 
+import { Logo } from '@/app/_components/Logo';
+
 type PolicyPageProps = {
   title: string;
   description: string;
@@ -13,8 +15,8 @@ export function PolicyPage({ title, description, children }: PolicyPageProps) {
     <div data-theme='light' className='min-h-screen bg-stone-50 font-sans-kr break-keep text-stone-900'>
       <div className='mx-auto w-full max-w-3xl px-6 py-5'>
         <header>
-          <Link href='/' className='font-serif-kr text-2xl font-bold'>
-            다음 한 수
+          <Link href='/'>
+            <Logo className='text-2xl' />
           </Link>
         </header>
 

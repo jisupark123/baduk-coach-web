@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 import { SectionLink } from '@/app/_components/home/SectionLink';
+import { Logo } from '@/app/_components/Logo';
 
 const FOOTER_MENUS = [
   {
@@ -33,8 +34,8 @@ export function SiteFooter() {
       <div className='mx-auto w-full max-w-6xl'>
         <div className='flex flex-col justify-between gap-10 sm:flex-row'>
           <div>
-            <SectionLink sectionId='top' place='footer' className='font-serif-kr text-xl font-bold text-stone-900'>
-              다음 한 수
+            <SectionLink sectionId='top' place='footer'>
+              <Logo className='text-xl' />
             </SectionLink>
             <p className='mt-2 leading-6'>1:1 온라인 바둑 과외</p>
           </div>
