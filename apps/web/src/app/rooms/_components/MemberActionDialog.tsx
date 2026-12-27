@@ -40,9 +40,9 @@ export function MemberActionDialog({ action, onClose }: MemberActionDialogProps)
 
     startTransition(async () => {
       if (type === 'transfer') {
-        await runAction(() => transferOwnership(roomId, member.userId), '방장을 넘기지 못했습니다.');
+        await runAction(() => transferOwnership(roomId, member.userId), '방장을 넘기지 못했어요.');
       } else {
-        await runAction(() => kickMember(roomId, member.userId), '참가자를 내보내지 못했습니다.');
+        await runAction(() => kickMember(roomId, member.userId), '참가자를 내보내지 못했어요.');
       }
 
       onClose();
@@ -60,8 +60,8 @@ export function MemberActionDialog({ action, onClose }: MemberActionDialogProps)
           </DialogTitle>
           <DialogDescription>
             {action?.type === 'transfer'
-              ? '방장 권한(초대 · 참가자 관리 · 잠금)이 넘어가며, 상대가 다시 넘겨주기 전에는 되찾을 수 없습니다.'
-              : '내보낸 참가자는 초대 링크로 입장을 다시 요청하고 승인받아야 돌아올 수 있습니다.'}
+              ? '방장 권한(초대 · 참가자 관리 · 잠금)이 넘어가며, 상대가 다시 넘겨주기 전에는 되찾을 수 없어요.'
+              : '내보낸 참가자는 초대 링크로 입장을 다시 요청하고 승인받아야 돌아올 수 있어요.'}
           </DialogDescription>
         </DialogHeader>
 

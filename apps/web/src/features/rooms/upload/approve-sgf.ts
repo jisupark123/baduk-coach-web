@@ -26,7 +26,7 @@ export async function approveSgfUpload({
   track({ kind: 'sgf_load_result', props: { result: loaded.ok ? 'ok' : loaded.error } });
 
   if (loaded.ok) {
-    toast.success(`${fileName} 을 불러왔습니다. (${loaded.total}수)`);
+    toast.success(`${fileName} 을 불러왔어요. (${loaded.total}수)`);
 
     return;
   }

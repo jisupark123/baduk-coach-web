@@ -243,9 +243,9 @@ export function VariationProvider({ members, children }: { members: RoomMemberWi
 
       // 동시 착수로 밀린 경우는 알리지 않는다 — 반상이 먼저 둔 사람의 수로 바로 바뀌는 것으로 충분하다
       if (message.includes('stale_variation_index')) return;
-      if (message.includes('variation_closed')) toast.error('참고도가 종료되었습니다.');
-      else if (message.includes('forbidden')) toast.error('지금은 판을 조작할 수 없습니다.');
-      else toast.error('참고도에 두지 못했습니다.');
+      if (message.includes('variation_closed')) toast.error('참고도가 종료되었어요.');
+      else if (message.includes('forbidden')) toast.error('지금은 판을 조작할 수 없어요.');
+      else toast.error('참고도에 두지 못했어요.');
     },
     [sessionId, canPlay, meId, roomId, commitBranch, commitOps, writeRoom, playStone, fetchOps, syncRoom],
   );
@@ -265,7 +265,7 @@ export function VariationProvider({ members, children }: { members: RoomMemberWi
         if (!error) return;
 
         void syncRoom();
-        toast.error('참고도 수순을 옮기지 못했습니다.');
+        toast.error('참고도 수순을 옮기지 못했어요.');
       });
     },
     [sessionId, canPlay, branch, writeRoom, roomId, syncRoom],
@@ -301,7 +301,7 @@ export function VariationProvider({ members, children }: { members: RoomMemberWi
 
       if (error || !data) {
         await syncRoom();
-        toast.error('놓아보기를 시작하지 못했습니다.');
+        toast.error('놓아보기를 시작하지 못했어요.');
 
         return;
       }
@@ -325,7 +325,7 @@ export function VariationProvider({ members, children }: { members: RoomMemberWi
 
     if (error) {
       await syncRoom();
-      toast.error('놓아보기를 끝내지 못했습니다.');
+      toast.error('놓아보기를 끝내지 못했어요.');
 
       return;
     }

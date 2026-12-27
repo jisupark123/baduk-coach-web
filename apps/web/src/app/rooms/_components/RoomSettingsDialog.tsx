@@ -63,17 +63,17 @@ export function RoomSettingsDialog({ open, onOpenChange, onExit }: RoomSettingsD
   const display = useBoardDisplay();
 
   const uploadDescription = !canUpload
-    ? '지금은 기보를 올릴 수 없습니다.'
+    ? '지금은 기보를 올릴 수 없어요.'
     : isOwner
-      ? 'SGF 기보를 불러와 이 방의 기보로 설정합니다. 판 위에 파일을 끌어다 놓아도 됩니다.'
-      : 'SGF 기보를 올립니다. 방장이 승인하면 이 방의 기보로 설정됩니다.';
+      ? 'SGF 기보를 불러와 이 방의 기보로 설정해요. 판 위에 파일을 끌어다 놓아도 돼요.'
+      : 'SGF 기보를 올려요. 방장이 승인하면 이 방의 기보로 설정돼요.';
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className='sm:max-w-sm'>
         <DialogHeader>
           <DialogTitle>방 설정</DialogTitle>
-          <DialogDescription>내 화면에만 적용됩니다.</DialogDescription>
+          <DialogDescription>내 화면에만 적용돼요.</DialogDescription>
         </DialogHeader>
 
         {/* 원본 · 놓아보기 표시를 따로 켜고 끈다 */}

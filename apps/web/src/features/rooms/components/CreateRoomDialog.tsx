@@ -1,7 +1,7 @@
 'use client';
 
 import { type FormEvent, useTransition } from 'react';
-import { ArrowRight, Plus } from 'lucide-react';
+import { ArrowRight, ChevronDown, Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 
@@ -51,8 +51,8 @@ export function CreateRoomDialog({
       track({ kind: 'room_create_failed', props: { reason: result.error } });
       toast.error(
         result.error === 'guest'
-          ? '게스트는 복기실을 만들 수 없습니다. 로그인 후 다시 시도해 주세요.'
-          : '복기실을 만들지 못했습니다. 다시 시도해 주세요.',
+          ? '게스트는 복기실을 만들 수 없어요. 로그인 후 다시 시도해 주세요.'
+          : '복기실을 만들지 못했어요. 다시 시도해 주세요.',
       );
     });
   };
@@ -79,7 +79,7 @@ export function CreateRoomDialog({
         <form onSubmit={handleSubmit} className='flex flex-col gap-6'>
           <DialogHeader>
             <DialogTitle>새 복기실</DialogTitle>
-            <DialogDescription>방을 만들면 바로 입장합니다. 초대 링크는 방 안에서 복사하세요.</DialogDescription>
+            <DialogDescription>방을 만들면 바로 입장해요. 초대 링크는 방 안에서 복사하세요.</DialogDescription>
           </DialogHeader>
 
           <div className='flex flex-col gap-4'>
@@ -87,19 +87,26 @@ export function CreateRoomDialog({
               <label htmlFor='boardSize' className='text-xs tracking-tight text-muted-foreground uppercase'>
                 판 크기
               </label>
-              <select
-                id='boardSize'
-                data-testid='create-room-size'
-                name='boardSize'
-                defaultValue={String(DEFAULT_BOARD_SIZE)}
-                className='h-9 rounded-md border border-border bg-background px-3 text-sm outline-none focus-visible:border-sky-500'
-              >
-                {BOARD_SIZES.map((size) => (
-                  <option key={size} value={String(size)}>
-                    {size}줄
-                  </option>
-                ))}
-              </select>
+              {/* 브라우저 기본 화살표는 오른쪽 끝에 붙고 여백을 줄 수 없어, 숨기고 직접 그린다 */}
+              <div className='relative'>
+                <select
+                  id='boardSize'
+                  data-testid='create-room-size'
+                  name='boardSize'
+                  defaultValue={String(DEFAULT_BOARD_SIZE)}
+                  className='h-9 w-full appearance-none rounded-md border border-border bg-background pr-10 pl-3 text-sm outline-none focus-visible:border-sky-500'
+                >
+                  {BOARD_SIZES.map((size) => (
+                    <option key={size} value={String(size)}>
+                      {size}줄
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  aria-hidden
+                  className='pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground'
+                />
+              </div>
             </div>
           </div>
 

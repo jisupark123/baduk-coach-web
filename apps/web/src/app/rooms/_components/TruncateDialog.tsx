@@ -33,13 +33,13 @@ export function TruncateDialog() {
         <DialogHeader>
           <DialogTitle>{pendingTruncate.fromIndex}수 이후의 수순을 지울까요?</DialogTitle>
           <DialogDescription>
-            여기에 두면 뒤에 이어져 있던 {pendingTruncate.count}수가 삭제되고 새 수로 대체됩니다. 되돌릴 수 없습니다.
+            여기에 두면 뒤에 이어져 있던 {pendingTruncate.count}수가 삭제되고 새 수로 대체돼요. 되돌릴 수 없어요.
           </DialogDescription>
         </DialogHeader>
 
         <p className='text-sm text-muted-foreground'>
           지금 수순을 남겨두고 싶다면 <span className='text-foreground'>놓아보기로 두기</span>를 고르세요. 누른 자리가
-          참고도의 첫 수가 됩니다.
+          참고도의 첫 수가 돼요.
         </p>
 
         <DialogFooter>

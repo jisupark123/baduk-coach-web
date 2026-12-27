@@ -46,17 +46,17 @@ export function RoomExit({ open, onOpenChange, members }: RoomExitProps) {
   const successor = members.find((member) => member.userId === successorId);
 
   const leaveDescription = !isOwner
-    ? '다시 들어오려면 초대 링크로 입장을 다시 요청해야 합니다.'
+    ? '다시 들어오려면 초대 링크로 입장을 다시 요청해야 해요.'
     : successor
-      ? `방장은 ${successor.nickname}님에게 넘어갑니다.`
-      : '혼자 남은 방이라 나가면 복기실과 기보가 모두 삭제됩니다.';
+      ? `방장은 ${successor.nickname}님에게 넘어가요.`
+      : '혼자 남은 방이라 나가면 복기실과 기보가 모두 삭제돼요.';
 
   const confirm = () =>
     startTransition(async () => {
       // 나가는 동안 들어오는 members 이벤트가 "방이 사라졌다"로 해석돼 안내 화면이 먼저 뜨지 않게 한다
       setExiting(true);
 
-      const ok = await runAction(() => leaveRoom(roomId, successorId ?? undefined), '방에서 나가지 못했습니다.');
+      const ok = await runAction(() => leaveRoom(roomId, successorId ?? undefined), '방에서 나가지 못했어요.');
 
       if (ok) router.push('/');
       else setExiting(false);

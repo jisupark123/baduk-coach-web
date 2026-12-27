@@ -6,8 +6,8 @@ import type { RoomJoinFailReason } from '@/features/analytics/events/room.type';
  */
 export function joinRequestErrorMessage(error: string): string {
   return error.includes('invalid_invite')
-    ? '잘못된 초대 링크입니다. 방장에게 링크를 다시 받아 주세요.'
-    : '입장을 요청하지 못했습니다. 잠시 후 다시 시도해 주세요.';
+    ? '잘못된 초대 링크예요. 방장에게 링크를 다시 받아 주세요.'
+    : '입장을 요청하지 못했어요. 잠시 후 다시 시도해 주세요.';
 }
 
 /** 방문 기록에 남기는 실패 이유 */

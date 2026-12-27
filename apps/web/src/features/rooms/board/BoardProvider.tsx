@@ -144,7 +144,7 @@ export function BoardProvider({
     if (arrival.kind === 'apply' || arrival.kind === 'truncate') {
       // 절단은 남의 수순을 말없이 지운다. 지운 사람 말고 나머지에게 알린다
       if (arrival.kind === 'truncate' && payload.actor_id !== meId) {
-        toast.warning(`${op.seq - 1}수 이후의 수순이 새 착수로 대체되었습니다.`);
+        toast.warning(`${op.seq - 1}수 이후의 수순이 새 착수로 대체되었어요.`);
       }
 
       commitLine(arrival.line);
@@ -159,7 +159,7 @@ export function BoardProvider({
   useRoomBroadcast<{ actor_id: string }>('board_reset', (payload) => {
     void Promise.all([syncFromDb(), syncRoom()]);
 
-    if (payload.actor_id !== meId) toast.info('새 기보를 불러왔습니다.');
+    if (payload.actor_id !== meId) toast.info('새 기보를 불러왔어요.');
   });
 
   // ── 착수 ──────────────────────────────────────────────
@@ -199,9 +199,9 @@ export function BoardProvider({
 
       // 동시 착수로 밀린 경우는 알리지 않는다 — 반상이 먼저 둔 사람의 수로 바로 바뀌는 것으로 충분하다
       if (message.includes('stale_index')) return;
-      if (message.includes('edit_mode_off')) toast.error('보기 전용으로 바뀌어 둘 수 없습니다.');
-      else if (message.includes('forbidden')) toast.error('지금은 판을 조작할 수 없습니다.');
-      else toast.error('착수에 실패했습니다.');
+      if (message.includes('edit_mode_off')) toast.error('보기 전용으로 바뀌어 둘 수 없어요.');
+      else if (message.includes('forbidden')) toast.error('지금은 판을 조작할 수 없어요.');
+      else toast.error('착수에 실패했어요.');
     },
     [meId, roomId, commitLine, writeRoom, playStone, syncFromDb, syncRoom],
   );
@@ -227,7 +227,7 @@ export function BoardProvider({
         if (!error) return;
 
         void syncRoom();
-        toast.error('재생 위치를 옮기지 못했습니다.');
+        toast.error('재생 위치를 옮기지 못했어요.');
       });
     },
     [canPlay, room.variationSessionId, line, writeRoom, roomId, syncRoom],
@@ -278,7 +278,7 @@ export function BoardProvider({
     const { current } = lineRef;
 
     if (current.viewIndex !== pendingTruncate.fromIndex || current.movesAhead !== pendingTruncate.count) {
-      toast.error('그사이 수순이 바뀌어 착수를 취소했습니다.');
+      toast.error('그사이 수순이 바뀌어 착수를 취소했어요.');
 
       return;
     }

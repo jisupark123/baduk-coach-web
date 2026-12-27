@@ -9,10 +9,10 @@ export function exceedsMaxSgfBytes(content: string): boolean {
 export type SgfValidationError = 'extension' | 'too_large' | 'empty' | 'malformed';
 
 export const SGF_ERROR_MESSAGE: Record<SgfValidationError, string> = {
-  extension: '.sgf 파일만 올릴 수 있습니다.',
-  too_large: '파일이 너무 큽니다. 1MB 이하만 올릴 수 있습니다.',
-  empty: '빈 파일입니다.',
-  malformed: 'SGF 형식이 아닌 것 같습니다. 파일을 확인해 주세요.',
+  extension: '.sgf 파일만 올릴 수 있어요.',
+  too_large: '파일이 너무 커요. 1MB 이하만 올릴 수 있어요.',
+  empty: '빈 파일이에요.',
+  malformed: 'SGF 형식이 아닌 것 같아요. 파일을 확인해 주세요.',
 };
 
 /**

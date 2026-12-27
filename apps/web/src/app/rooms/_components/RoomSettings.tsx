@@ -51,7 +51,7 @@ export function RoomSettings({ members, inviteToken }: RoomSettingsProps) {
     setTimeout(() => setCopied(false), 1500);
 
     // 복사는 그대로 하되, 정원이 찼으면 링크를 받은 사람이 들어올 수 없다는 것만 알린다
-    if (isFull) toast.warning(`정원(${MAX_ROOM_MEMBERS}명)이 찼습니다. 지금은 입장 요청을 승인할 수 없습니다.`);
+    if (isFull) toast.warning(`정원(${MAX_ROOM_MEMBERS}명)이 찼어요. 지금은 입장 요청을 승인할 수 없어요.`);
   };
 
   return (
@@ -84,7 +84,7 @@ export function RoomSettings({ members, inviteToken }: RoomSettingsProps) {
           data-testid='copy-invite'
           variant='outline'
           size='sm'
-          title='링크를 받은 사람은 입장을 요청하고, 방장이 승인하면 들어옵니다.'
+          title='링크를 받은 사람은 입장을 요청하고, 방장이 승인하면 들어와요.'
           onClick={handleCopy}
           disabled={!inviteUrl}
           className='w-full gap-1.5'
@@ -106,14 +106,12 @@ export function RoomSettings({ members, inviteToken }: RoomSettingsProps) {
               'border-sky-500 bg-sky-500 text-white hover:bg-sky-600 hover:text-white dark:border-sky-500 dark:bg-sky-500 dark:hover:bg-sky-600',
           )}
           title={
-            locked
-              ? '잠금을 풀면 모든 참가자가 다시 판을 조작할 수 있습니다.'
-              : '잠그면 방장만 판을 조작할 수 있습니다.'
+            locked ? '잠금을 풀면 모든 참가자가 다시 판을 조작할 수 있어요.' : '잠그면 방장만 판을 조작할 수 있어요.'
           }
           disabled={pending}
           onClick={() =>
             startTransition(async () => {
-              await runAction(() => setRoomLocked(roomId, !locked), '제어권 잠금을 바꾸지 못했습니다.');
+              await runAction(() => setRoomLocked(roomId, !locked), '제어권 잠금을 바꾸지 못했어요.');
             })
           }
         >

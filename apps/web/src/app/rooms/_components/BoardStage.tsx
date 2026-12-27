@@ -199,7 +199,7 @@ export function BoardStage({ members }: { members: RoomMemberWithProfile[] }) {
           </span>
           <div className='flex flex-col gap-1'>
             <h2 className='text-xl font-bold'>SGF 파일을 놓아주세요</h2>
-            <p className='text-sm text-muted-foreground'>파일을 놓으면 이 복기실의 기보로 설정됩니다</p>
+            <p className='text-sm text-muted-foreground'>파일을 놓으면 이 복기실의 기보로 설정돼요</p>
           </div>
         </div>
       )}

@@ -25,13 +25,13 @@ type SgfOp = OmitEach<BoardOp, 'seq' | 'actorId'>;
 export type SgfLoadError = 'not_found' | 'parse' | 'board_size' | 'setup_stones' | 'empty' | 'not_pending' | 'rpc';
 
 export const SGF_LOAD_ERROR_MESSAGE: Record<SgfLoadError, string> = {
-  not_found: '업로드 요청을 찾을 수 없습니다. 이미 처리된 요청일 수 있습니다.',
-  parse: 'SGF 를 읽지 못했습니다. 파일을 확인해 주세요.',
-  board_size: '이 복기실과 판 크기가 다른 기보입니다.',
-  setup_stones: '치석·초기 배치가 있는 기보는 아직 불러올 수 없습니다.',
-  empty: '수순이 없는 기보입니다.',
-  not_pending: '이미 처리된 요청입니다.',
-  rpc: '기보를 불러오지 못했습니다. 다시 시도해 주세요.',
+  not_found: '업로드 요청을 찾을 수 없어요. 이미 처리된 요청일 수 있어요.',
+  parse: 'SGF 를 읽지 못했어요. 파일을 확인해 주세요.',
+  board_size: '이 복기실과 판 크기가 다른 기보예요.',
+  setup_stones: '치석·초기 배치가 있는 기보는 아직 불러올 수 없어요.',
+  empty: '수순이 없는 기보예요.',
+  not_pending: '이미 처리된 요청이에요.',
+  rpc: '기보를 불러오지 못했어요. 다시 시도해 주세요.',
 };
 
 type ParseResult = { ok: true; ops: SgfOp[]; meta: Record<string, unknown> } | { ok: false; error: SgfLoadError };

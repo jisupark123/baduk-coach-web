@@ -55,7 +55,7 @@ function ModeButton({
         variant='secondary'
         disabled={disabled}
         aria-pressed={active}
-        aria-label={showDismiss ? `${label} 켜짐, 누르면 끕니다` : undefined}
+        aria-label={showDismiss ? `${label} 켜짐, 누르면 꺼져요` : undefined}
         onClick={onClick}
         className={cn(
           'group relative h-9 w-full rounded-xl',
@@ -107,7 +107,7 @@ export function BoardModeTools() {
       if (result.ok) return;
 
       await syncRoom();
-      toast.error('보기 전용을 바꾸지 못했습니다.');
+      toast.error('보기 전용을 바꾸지 못했어요.');
     });
   };
 
@@ -117,13 +117,13 @@ export function BoardModeTools() {
 
   // 비활성일 때는 왜 못 누르는지까지 알려 준다
   const viewOnlyTooltip = [
-    '판을 눌러도 착수하지 않고 수순만 넘깁니다.',
-    !isOwner && '방장만 바꿀 수 있습니다.',
-    isOwner && isActive && '놓아보기 중에는 바꿀 수 없습니다.',
+    '판을 눌러도 착수하지 않고 수순만 넘겨요.',
+    !isOwner && '방장만 바꿀 수 있어요.',
+    isOwner && isActive && '놓아보기 중에는 바꿀 수 없어요.',
   ]
     .filter(Boolean)
     .join(' ');
-  const variationTooltip = '원본 기보는 그대로 두고 모두 함께 참고도를 두어 봅니다. 끝내면 원본 수순으로 돌아옵니다.';
+  const variationTooltip = '원본 기보는 그대로 두고 모두 함께 참고도를 두어 봐요. 끝내면 원본 수순으로 돌아와요.';
 
   return (
     <div className='grid grid-cols-2 gap-2 border-b border-border p-4'>

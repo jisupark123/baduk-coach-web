@@ -47,7 +47,7 @@ export function ConnectionBanner() {
     return (
       <Banner>
         <WifiOff className='size-4 shrink-0 text-rose-400' />
-        <span>오프라인입니다. 연결되면 최신 상태로 맞춥니다.</span>
+        <span>오프라인이에요. 연결되면 최신 상태로 맞춰요.</span>
       </Banner>
     );
   }
@@ -57,7 +57,7 @@ export function ConnectionBanner() {
       <Delayed delay={RECONNECTING_DELAY_MS}>
         <Banner>
           <LoaderCircle className='size-4 shrink-0 animate-spin text-amber-500' />
-          <span>실시간 연결이 끊겼습니다. 다시 연결하는 중…</span>
+          <span>실시간 연결이 끊겼어요. 다시 연결하는 중…</span>
           <Button variant='outline' size='sm' onClick={reconnect} className='shrink-0'>
             다시 연결
           </Button>

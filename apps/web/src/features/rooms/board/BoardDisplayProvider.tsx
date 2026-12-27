@@ -49,7 +49,7 @@ export function BoardDisplayProvider({ initial, children }: { initial: BoardPref
 
         latestRef.current = previous;
         setPreferences(previous);
-        toast.error('표시 설정을 저장하지 못했습니다.');
+        toast.error('표시 설정을 저장하지 못했어요.');
       });
   }, []);
 

@@ -28,14 +28,14 @@ export function OwnerChangeNotice({ members }: { members: RoomMemberWithProfile[
     previousOwnerRef.current = ownerId;
 
     if (ownerId === meId) {
-      toast.info('방장이 되었습니다.');
+      toast.info('방장이 되었어요.');
 
       return;
     }
 
     const nickname = members.find((member) => member.userId === ownerId)?.nickname;
 
-    toast.info(nickname ? `${nickname}님이 방장이 되었습니다.` : '방장이 바뀌었습니다.');
+    toast.info(nickname ? `${nickname}님이 방장이 되었어요.` : '방장이 바뀌었어요.');
   }, [ownerId, meId, members]);
 
   return null;

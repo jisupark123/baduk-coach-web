@@ -35,7 +35,7 @@ export function JoinRequests({ roomId, requests }: JoinRequestsProps) {
         const result = await action(roomId, requestId);
 
         if (!result.ok) {
-          setError(result.error === 'room_full' ? '정원이 가득 차 더 받을 수 없습니다.' : '처리하지 못했습니다.');
+          setError(result.error === 'room_full' ? '정원이 가득 차 더 받을 수 없어요.' : '처리하지 못했어요.');
         }
       });
     },
@@ -56,7 +56,7 @@ export function JoinRequests({ roomId, requests }: JoinRequestsProps) {
       if (notified.has(request.id)) continue;
 
       notified.add(request.id);
-      toast.info(`${request.nickname}님이 입장을 요청했습니다.`, {
+      toast.info(`${request.nickname}님이 입장을 요청했어요.`, {
         // 토스트 id 를 요청 id 로 두어, 다른 경로(사이드바)에서 처리되면 아래에서 닫을 수 있게 한다
         id: `join-request-${request.id}`,
         duration: 15_000,

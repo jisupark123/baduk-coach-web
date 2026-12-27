@@ -38,7 +38,7 @@ export function MyNameField({ roomId, nickname, color }: MyNameFieldProps) {
     }
 
     startTransition(async () => {
-      const ok = await runAction(() => updateNickname(trimmed, roomId), '이름을 바꾸지 못했습니다.');
+      const ok = await runAction(() => updateNickname(trimmed, roomId), '이름을 바꾸지 못했어요.');
 
       // 실패하면 입력을 남겨 두고 편집 상태를 유지한다 — 다시 시도할 수 있어야 한다
       if (ok) setEditing(false);

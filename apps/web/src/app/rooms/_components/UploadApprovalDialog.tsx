@@ -41,7 +41,7 @@ export function UploadApprovalDialog({ roomId, boardSize, pending, hasExistingGa
 
   const reject = () =>
     startTransition(async () => {
-      await runAction(() => rejectSgfUpload(roomId, pending.id), '요청을 거부하지 못했습니다.');
+      await runAction(() => rejectSgfUpload(roomId, pending.id), '요청을 거부하지 못했어요.');
     });
 
   // 허용 = 승인 표시 + board_ops 적재. 둘이 갈라지면 "허용했는데 판이 그대로"가 된다
@@ -57,7 +57,7 @@ export function UploadApprovalDialog({ roomId, boardSize, pending, hasExistingGa
           <DialogTitle>새 파일 업로드 요청</DialogTitle>
           <DialogDescription>
             <span className='font-medium text-sky-500'>{pending.requesterNickname}</span>님이 새로운 SGF 파일을
-            업로드하려고 합니다.
+            업로드하려고 해요.
           </DialogDescription>
         </DialogHeader>
 
@@ -65,8 +65,8 @@ export function UploadApprovalDialog({ roomId, boardSize, pending, hasExistingGa
 
         <p className='text-sm text-muted-foreground'>
           {hasExistingGame
-            ? '허용하시면 현재 복기가 중단되고 새 파일로 대체됩니다.'
-            : '허용하시면 이 기보로 복기를 시작합니다.'}
+            ? '허용하면 현재 복기가 중단되고 새 파일로 대체돼요.'
+            : '허용하면 이 기보로 복기를 시작해요.'}
         </p>
 
         <DialogFooter>

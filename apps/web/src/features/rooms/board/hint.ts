@@ -28,7 +28,7 @@ export function pickBoardHint({
   // 오프라인은 연결 배너가 말한다
   if (isOffline) return null;
 
-  if (!canPlay && locked) return '방장이 제어권을 잠갔습니다. 지금은 보기만 할 수 있습니다.';
+  if (!canPlay && locked) return '방장이 제어권을 잠갔어요. 지금은 보기만 할 수 있어요.';
   if (!canPlay) return null;
 
   // 참고도 중에는 안내하지 않는다. 아래 원본 기보용 안내(빈 판 · 넘기기)도 맞지 않으므로 여기서 끝낸다
@@ -37,17 +37,17 @@ export function pickBoardHint({
   if (totalMoves === 0) {
     if (editMode) {
       return canHover
-        ? '빈 판입니다. 판을 눌러 첫 수를 두거나 SGF 파일을 판 위에 끌어다 놓으세요.'
-        : '빈 판입니다. 판을 눌러 첫 수를 두거나 SGF 기보를 불러오세요.';
+        ? '빈 판이에요. 판을 눌러 첫 수를 두거나 SGF 파일을 판 위에 끌어다 놓으세요.'
+        : '빈 판이에요. 판을 눌러 첫 수를 두거나 SGF 기보를 불러오세요.';
     }
 
     return isOwner
-      ? '기보가 없습니다. 보기 전용을 해제하거나 SGF 기보를 불러오세요.'
-      : '기보가 없습니다. SGF 기보를 불러오거나 방장이 보기 전용을 해제하면 시작합니다.';
+      ? '기보가 없어요. 보기 전용을 해제하거나 SGF 기보를 불러오세요.'
+      : '기보가 없어요. SGF 기보를 불러오거나 방장이 보기 전용을 해제하면 시작해요.';
   }
 
   if (viewIndex === 0 && !editMode) {
-    return canHover ? '판을 클릭하면 다음 수, 우클릭하면 이전 수로 이동합니다.' : '판을 누르면 다음 수로 이동합니다.';
+    return canHover ? '판을 클릭하면 다음 수, 우클릭하면 이전 수로 이동해요.' : '판을 누르면 다음 수로 이동해요.';
   }
 
   return null;

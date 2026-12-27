@@ -84,8 +84,8 @@ export function SgfUploadProvider({
         if (!result.ok) {
           toast.error(
             result.error === 'already_pending'
-              ? '이미 검토 중인 요청이 있습니다. 처리된 뒤에 다시 시도해 주세요.'
-              : '업로드에 실패했습니다. 다시 시도해 주세요.',
+              ? '이미 검토 중인 요청이 있어요. 처리된 뒤에 다시 시도해 주세요.'
+              : '업로드에 실패했어요. 다시 시도해 주세요.',
           );
           setPhase({ kind: 'idle' });
 
@@ -96,7 +96,7 @@ export function SgfUploadProvider({
           // 방장 본인 업로드 — 확인창을 이미 거쳤으므로 그대로 승인 · 적재한다
           await approveSgfUpload({ roomId, requestId: result.requestId, boardSize, fileName });
         } else {
-          toast.info('방장이 새 기보 승인 여부를 검토 중입니다…');
+          toast.info('방장이 새 기보 승인 여부를 검토 중이에요…');
         }
 
         setPhase({ kind: 'idle' });
@@ -109,7 +109,7 @@ export function SgfUploadProvider({
     (file: File) => {
       if (!canUpload) {
         toast.error(
-          isOffline ? '오프라인 상태에서는 올릴 수 없습니다.' : '방장이 제어권을 잠갔습니다. 지금은 올릴 수 없습니다.',
+          isOffline ? '오프라인 상태에서는 올릴 수 없어요.' : '방장이 제어권을 잠갔어요. 지금은 올릴 수 없어요.',
         );
 
         return;
@@ -169,13 +169,13 @@ export function SgfUploadProvider({
           <DialogContent showCloseButton={false} className='sm:max-w-lg'>
             <DialogHeader>
               <DialogTitle>새 기보를 불러올까요?</DialogTitle>
-              <DialogDescription>올린 파일로 이 복기실의 기보를 설정합니다.</DialogDescription>
+              <DialogDescription>올린 파일로 이 복기실의 기보를 설정해요.</DialogDescription>
             </DialogHeader>
 
             <SgfFileName fileName={phase.file.name} />
 
             {hasExistingGame && (
-              <p className='text-sm text-amber-500'>현재 복기가 중단되고 새 파일로 대체됩니다. 되돌릴 수 없습니다.</p>
+              <p className='text-sm text-amber-500'>현재 복기가 중단되고 새 파일로 대체돼요. 되돌릴 수 없어요.</p>
             )}
 
             <DialogFooter>
