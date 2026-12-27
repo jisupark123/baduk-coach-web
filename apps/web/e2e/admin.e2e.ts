@@ -3,6 +3,7 @@ import { qaLoginAsAdmin } from './support/auth';
 import { roomExists } from './support/db';
 import { expect, test } from './support/fixtures';
 import { statusScreen } from './support/room';
+import { roomPath } from '../src/shared/utils/paths';
 
 test('관리자가 아니면 관리 버튼이 없고 관리 화면도 열리지 않는다', async ({ page, newVisitor }) => {
   // 일반 회원(방장 QA 계정)
@@ -11,7 +12,8 @@ test('관리자가 아니면 관리 버튼이 없고 관리 화면도 열리지 
   await expect(page.locator('a[href="/admin"]')).toHaveCount(0);
 
   for (const path of ['/admin', '/admin/rooms', '/admin/consults', '/admin/lesson-requests', '/admin/reports']) {
-    expect((await page.goto(path))?.status()).toBe(404);
+    await page.goto(path);
+    await expect(statusScreen(page, 'page-not-found')).toBeVisible();
   }
 
   const visitor = await newVisitor();
@@ -32,8 +34,8 @@ test('관리자는 관리 메뉴에서 복기방을 보고 지운다', async ({ 
 
   await expect(row).toContainText('QA owner');
   // 멤버가 아닌 방에는 들어갈 수 없다
-  await expect(row.locator(`a[href="/rooms/${room.id}"]`)).toHaveCount(0);
-  await admin.goto(`/rooms/${room.id}`);
+  await expect(row.locator(`a[href="${roomPath(room.id)}"]`)).toHaveCount(0);
+  await admin.goto(roomPath(room.id));
   await expect(statusScreen(admin, 'room-unavailable')).toBeVisible();
 
   await admin.goto('/admin/rooms');

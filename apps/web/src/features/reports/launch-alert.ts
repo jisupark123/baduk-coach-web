@@ -14,7 +14,7 @@ export type LaunchAlertInput = { phone: string; planId: string; reports: number;
 
 type ParseResult = { ok: true; value: LaunchAlertInput } | { ok: false; error: 'phone' | 'invalid' };
 
-/** 신청 내용을 다듬고 확인한다. 서버 액션의 인자는 밖에서 온 값이라 타입을 믿지 않는다. 상품은 DB 의 CHECK 가 확인한다 */
+/** 신청 내용을 다듬고 확인한다. 상품은 DB 의 CHECK 가 확인한다 */
 export function parseLaunchAlert(input: unknown): ParseResult {
   if (typeof input !== 'object' || input === null) return { ok: false, error: 'invalid' };
 
@@ -30,7 +30,3 @@ export function parseLaunchAlert(input: unknown): ParseResult {
 
   return digits ? { ok: true, value: { phone: digits, planId, reports, sgf } } : { ok: false, error: 'phone' };
 }
-
-/** 새 신청 알림의 본문. 번호와 기보는 보내지 않는다 */
-export const buildLaunchAlertMessage = ({ planId, reports }: Pick<LaunchAlertInput, 'planId' | 'reports'>) =>
-  `기보 리포트 출시 알림 신청이 들어왔어요.\n\n• 고른 상품: ${planId === 'report-trial' ? '체험 ' : ''}${reports}판`;

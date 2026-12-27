@@ -32,7 +32,7 @@
     비교하지 않고, 늦게 도착한 패킷에 재생 시각이 끌려가지 않는다.
   - 좌표를 React state 가 아니라 ref 에 두고, rAF 루프에서 DOM 엘리먼트의 `transform` 을
     직접 갱신해 매 프레임 리렌더를 없앴다 (`src/features/rooms/realtime/useRoomCursors.ts`,
-    `src/app/rooms/[id]/_components/CursorOverlay.tsx`).
+    `src/app/rooms/_components/CursorOverlay.tsx`).
 
 ## 실시간 커서가 실제 멈춘 자리와 다른 곳에 멈춘다 — throttle 트레일링이 오래된 인자를 보낸다
 
@@ -46,19 +46,6 @@
   (`appendSample`, `useCursorBroadcast`). 마지막 값이 중요한 연속 입력(커서·드래그 등)에는
   이런 throttle 을 쓰지 않는다.
 
-## 오프라인에서 router.refresh() — 방 화면이 브라우저 오프라인 페이지로 바뀐다
-
-- **증상**: 네트워크가 끊긴 상태에서(또는 복구 직후) 방 화면이 통째로 사라지고 브라우저의
-  "인터넷에 연결되어 있지 않습니다" 페이지가 뜬다.
-- **원인**: `router.refresh()` 는 RSC 를 fetch 하는데, 이 요청이 실패하면 Next 가
-  (`router-reducer/fetch-server-response.js` 의 catch) 브라우저 하드 내비게이션으로 폴백한다.
-  실시간 핸들러 · 재동기화 · 방장 변경 effect 가 오프라인에서 refresh 를 부르면 그대로 폴백이 일어난다.
-  `online` 이벤트 직후에도 아직 네트워크가 불안정해 같은 일이 생길 수 있다.
-- **해결**: refresh 를 `useSafeRefresh`(`navigator.onLine` 일 때만 호출) 한 곳으로 모았다.
-  `online` 이벤트에서는 refresh 하지 않고 채널을 재생성하며, 구독이 성립(SUBSCRIBED)한 시점에
-  refresh 를 포함한 전체 재동기화를 한다 (`src/features/rooms/realtime/useSafeRefresh.ts`,
-  `RoomChannelProvider.tsx`).
-
 ## realtime-js 에서 같은 topic 채널을 다시 만들면 낡은 채널이 돌아온다
 
 - **증상**: 재연결 · StrictMode 이중 마운트 직후 새 채널이 구독되지 않거나, 이미 닫힌 채널에
@@ -70,17 +57,6 @@
 - **해결**: 정리할 때의 `removeChannel` Promise 를 모듈 레벨(`pendingRemoval`)에 보관해 다음 join 이
   기다리게 했다. 죽은 소켓에서 오래 막히지 않도록 대기에 상한을 두고, 그 뒤에도 같은 topic 채널이
   남아 있으면 `removeChannel` 로 마저 정리한다 (`RoomChannelProvider.tsx`).
-
-## loading.tsx 아래에서 router.refresh() 로는 notFound() 가 화면에 반영되지 않는다
-
-- **증상**: 방에서 추방되거나 방이 삭제된 뒤 `router.refresh()` 를 했는데 not-found 화면으로 바뀌지 않고
-  낡은 방 화면이 그대로 남는다. RSC 응답에는 not-found 마커가 들어 있다. 첫 진입(문서 요청)에서는
-  같은 `notFound()` 가 정상적으로 그려진다.
-- **원인**: `loading.tsx` 가 있으면 페이지가 Suspense 안에서 스트리밍된다. 그 안에서 던져진 `notFound()` 가
-  refresh(전환) 응답으로 도착하면 클라이언트가 not-found 경계로 넘기지 못한다. `loading.tsx` 를 빼면 재현되지 않는다.
-- **해결**: 방이 사라진 것을 감지하면(`syncRoom` 이 에러 없이 null) `router.refresh()` 대신
-  `window.location.reload()` 로 새 문서를 받는다. 오프라인에서는 호출하지 않는다 (위 오프라인 항목).
-  `members` broadcast 에서도 `syncRoom` 으로 감지한다 (`RoomStateProvider.tsx`).
 
 ## 연달아 착수하면 중간 위치 착수로 오판된다 — 앞선 쓰기의 room broadcast 가 낙관적 값을 되돌린다
 
@@ -124,8 +100,7 @@ chown .../supabase/snippets: permission denied` 로 스택 전체가 내려간�
   (`http://127.0.0.1:<포트>`)은 전부 `sb-127-auth-token` 이 된다. 쿠키는 포트로 격리되지 않아 localhost 의 모든 포트가 같은
   쿠키를 공유한다.
 - **해결**: `pnpm dev` 가 체크아웃별 `NEXT_PUBLIC_SUPABASE_COOKIE_NAME` 을 넘기고(`appEnv`, `scripts/dev/local-env.mjs`),
-  `src/shared/lib/supabase/cookie-options.ts` 의 `cookieOptions` 를 브라우저·서버·proxy 클라이언트가 `cookieOptions.name` 으로
-  쓴다 (`client.ts`, `server.ts`, `src/proxy.ts`). 값이 없으면(운영·`pnpm dev:remote`) 기본 이름을 그대로 쓴다. 새 Supabase
+  `src/shared/lib/supabase/cookie-options.ts` 의 `cookieOptions` 를 브라우저 클라이언트가 쓴다 (`client.ts`). 값이 없으면(운영·`pnpm dev:remote`) 기본 이름을 그대로 쓴다. 새 Supabase
   클라이언트를 만들 때 이 `cookieOptions` 를 빠뜨리면 그 클라이언트만 다른 쿠키를 본다.
 
 ## worktree 스택이 메인과 다른 이미지를 새로 받아 Docker 디스크가 가득 찬다 — 버전 고정 파일은 메인에만 있다
@@ -170,7 +145,7 @@ chown .../supabase/snippets: permission denied` 로 스택 전체가 내려간�
   - 판을 상태 테두리 두께(2px)만큼 안쪽에 두면서도 커서 좌표는 테두리를 포함한 바깥 상자 기준으로 정규화했다.
     판 크기가 다른 두 화면에서 테두리 비율이 달라 위치에 따라 최대 2px 가량 어긋난다.
 - **해결**: 커서 좌표의 기준을 테두리 안쪽 판 영역으로 바꿨다 — 보내는 쪽(`useCursorBroadcast`)과 그리는 쪽
-  (`CursorOverlay`)이 같은 영역을 쓴다 (`src/app/rooms/[id]/_components/BoardStage.tsx`). 화살표 끝 보정은
+  (`CursorOverlay`)이 같은 영역을 쓴다 (`src/app/rooms/_components/BoardStage.tsx`). 화살표 끝 보정은
   `POINTER_TIP` 하나로 모아 원격 커서의 당김 값과 내 커서의 CSS hotspot 이 같은 값을 쓴다
   (`src/features/rooms/realtime/cursor-icon.ts`). 커서 좌표계에 쓰는 상자를 바꿀 때는 양쪽을 함께 바꾼다.
 
@@ -202,3 +177,18 @@ chown .../supabase/snippets: permission denied` 로 스택 전체가 내려간�
 - **원인**: 실패한 시나리오가 있으면 HTML 리포트(`e2e/.results/report/`)에 trace 뷰어(압축된 JS 번들 수 MB)가 함께 담긴다. `e2e/.results`는
   gitignore 되어 있지만 ESLint 는 `.gitignore`를 읽지 않아 그 번들까지 검사했다.
 - **해결**: `eslint.config.mjs`의 무시 목록에 `e2e/.results/**`를 넣었다. 생성물 폴더를 새로 만들면 무시 목록에도 더한다.
+
+## 로그인은 됐는데 콜백이 실패로 끝난다 — Supabase 클라이언트가 주소의 code 를 이미 썼다
+
+- **증상**: Google 에서 돌아온 `/auth/callback?code=…`에서 `exchangeCodeForSession(code)` 를 부르면 실패한다. 세션은 만들어져 있기도 하다.
+- **원인**: 브라우저 클라이언트는 만들어질 때 주소의 `code` 를 스스로 세션으로 바꾼다(`detectSessionInUrl`). `code` 와 PKCE verifier 는
+  한 번만 쓸 수 있어 두 번째 교환이 실패한다.
+- **해결**: 교환을 직접 부르지 않는다. `auth.initialize()` 가 끝나기를 기다려 그 오류와 세션만 본다
+  (`src/app/auth/callback/_components/AuthCallback.tsx`).
+
+## 정적 빌드에서 `/rooms/<id>` 같은 주소를 쓸 수 없다 — 빌드할 때 모르는 경로는 파일이 없다
+
+- **증상**: `output: 'export'` 에서 `[id]` 라우트를 만들면 빌드가 실패하거나, 새로 생긴 값의 주소가 404 가 된다.
+- **원인**: 정적 빌드는 경로마다 파일을 만든다. 방 ID · 초대 토큰처럼 나중에 생기는 값은 빌드할 때 알 수 없다.
+- **해결**: 화면은 하나만 두고 값은 쿼리로 받는다. 주소는 `src/shared/utils/paths.ts` 의 함수로만 만든다. Cloudflare Pages 의
+  `_redirects` 로 `/rooms/:id` 를 넘기지 않는다 — Next 가 화면을 옮길 때 받는 `/rooms/__next….txt` 까지 걸릴 수 있다.

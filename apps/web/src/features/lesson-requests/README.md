@@ -2,8 +2,8 @@
 
 수업 안내 페이지(`/lesson-policy`)의 양식(`LessonRequestForm`)에서 요청을 받는다. 확인하고 다듬는 규칙은 [lesson-request.ts](./lesson-request.ts)에 있다.
 
-1. 서버 액션 `submitLessonRequest`([api/actions.ts](./api/actions.ts))가 `public.lesson_requests`에 저장한다.
-2. 응답한 뒤에 Slack 으로 알린다. 요청 종류, 어떤 수업인지, 희망 일시나 사유를 적었는지, 관리 화면 링크를 담는다([message.ts](./message.ts)). 이름과 전화번호, 사유의 내용은 보내지 않는다.
+1. 브라우저가 `submitLessonRequest`([api/actions.ts](./api/actions.ts))로 `public.lesson_requests`에 저장한다.
+2. 저장되면 DB 트리거(`private.notify_lesson_request`)가 Slack 으로 알린다. 요청 종류, 어떤 수업인지, 희망 일시나 사유를 적었는지, 관리 화면 링크를 담는다. 이름과 전화번호, 사유의 내용은 보내지 않는다.
 3. 관리자가 `/admin/lesson-requests`에서 보고 지운다.
 
 ## 처리할 때
@@ -24,4 +24,4 @@
 
 ## 운영에 처음 올릴 때
 
-마이그레이션(`20261227150000_lesson_requests.sql`)을 운영에 적용한 뒤(레포 루트의 `docs/LOCAL_DEV.md` §8) 웹을 배포한다. 순서가 바뀌면 요청을 저장하지 못한다.
+마이그레이션(`20261227150000_lesson_requests.sql`, `20261228130000_slack_notices.sql`)을 운영에 적용한 뒤(레포 루트의 `docs/LOCAL_DEV.md` §8) 웹을 배포한다. 순서가 바뀌면 요청을 저장하지 못한다.

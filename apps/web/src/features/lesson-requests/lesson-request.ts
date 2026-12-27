@@ -24,7 +24,7 @@ type ParseResult = { ok: true; value: LessonRequestInput } | { ok: false; error:
 
 export const kindLabel = (kind: string) => LESSON_REQUEST_KINDS.find(({ value }) => value === kind)?.label ?? kind;
 
-/** 요청 내용을 다듬고 확인한다. 서버 액션의 인자는 밖에서 온 값이라 타입을 믿지 않는다 */
+/** 요청 내용을 다듬고 확인한다. */
 export function parseLessonRequest(input: unknown): ParseResult {
   if (typeof input !== 'object' || input === null) return { ok: false, error: 'invalid' };
 

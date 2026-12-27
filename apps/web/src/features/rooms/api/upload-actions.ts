@@ -1,9 +1,7 @@
-'use server';
-
-import { revalidatePath } from 'next/cache';
-
+import { refreshRoom } from '@/features/rooms/api/room-query';
 import { exceedsMaxSgfBytes } from '@/features/rooms/sgf';
-import { createClient } from '@/shared/lib/supabase/server';
+import { getSupabase } from '@/shared/lib/supabase/client';
+import { getSessionUserId } from '@/shared/lib/supabase/user';
 
 /**
  * SGF 업로드 요청 등록.
@@ -13,12 +11,10 @@ import { createClient } from '@/shared/lib/supabase/server';
  * 방장 본인의 업로드는 곧바로 approveSgfUpload 로 이어진다 (확인창은 클라이언트가 띄운다).
  */
 export async function submitSgfUpload(roomId: string, fileName: string, sgfContent: string) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const supabase = getSupabase();
+  const userId = await getSessionUserId();
 
-  if (!user) return { ok: false as const, error: 'unauthenticated' };
+  if (!userId) return { ok: false as const, error: 'unauthenticated' };
 
   if (exceedsMaxSgfBytes(sgfContent)) {
     return { ok: false as const, error: 'too_large' };
@@ -28,7 +24,7 @@ export async function submitSgfUpload(roomId: string, fileName: string, sgfConte
     .from('room_upload_requests')
     .insert({
       room_id: roomId,
-      requester_id: user.id,
+      requester_id: userId,
       file_name: fileName,
       sgf_content: sgfContent,
       status: 'pending',
@@ -40,7 +36,7 @@ export async function submitSgfUpload(roomId: string, fileName: string, sgfConte
   if (error?.code === '23505') return { ok: false as const, error: 'already_pending' };
   if (error) return { ok: false as const, error: error.message };
 
-  revalidatePath(`/rooms/${roomId}`);
+  await refreshRoom(roomId);
 
   return { ok: true as const, requestId: data.id };
 }
@@ -48,12 +44,11 @@ export async function submitSgfUpload(roomId: string, fileName: string, sgfConte
 /**
  * 업로드 요청 거부. 방장만.
  *
- * 허용 쪽은 서버 액션이 아니라 `load_sgf_game` RPC 다 — 승인 표시와 board_ops 적재가
- * 반드시 한 트랜잭션이어야 하고, SGF 파싱이 클라이언트에서 일어나기 때문이다.
+ * 허용 쪽은 `load_sgf_game` RPC 다 — 승인 표시와 board_ops 적재가 반드시 한 트랜잭션이어야 하기 때문이다.
  * (`@/features/rooms/upload/load-sgf` 참고)
  */
 export async function rejectSgfUpload(roomId: string, requestId: string) {
-  const supabase = await createClient();
+  const supabase = getSupabase();
 
   const { error } = await supabase
     .from('room_upload_requests')
@@ -63,7 +58,7 @@ export async function rejectSgfUpload(roomId: string, requestId: string) {
 
   if (error) return { ok: false as const, error: error.message };
 
-  revalidatePath(`/rooms/${roomId}`);
+  await refreshRoom(roomId);
 
   return { ok: true as const };
 }

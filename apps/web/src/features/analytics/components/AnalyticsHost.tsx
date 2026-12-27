@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { markAdminVisit } from '@/features/analytics/admin-visit';
 import { trackLoginReturn } from '@/features/analytics/login';
 import { startPageView } from '@/features/analytics/page-view';
-import { isAdminPath, routePath } from '@/features/analytics/route-path';
+import { isAdminPath, isAuthPath, routePath } from '@/features/analytics/route-path';
 import { startAnalyticsSync } from '@/features/analytics/sync';
 import { track } from '@/features/analytics/track';
 import { claimVisitStart, readTrafficSource } from '@/features/analytics/visit';
@@ -26,7 +26,10 @@ export function AnalyticsHost() {
     trackLoginReturn().catch(() => undefined);
   }, []);
 
-  useEffect(() => (isAdminPath(pathname) ? undefined : startPageView(routePath(pathname))), [pathname]);
+  useEffect(
+    () => (isAdminPath(pathname) || isAuthPath(pathname) ? undefined : startPageView(routePath(pathname))),
+    [pathname],
+  );
 
   return null;
 }

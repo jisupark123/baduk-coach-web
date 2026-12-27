@@ -14,7 +14,7 @@
 ## 전체 구조
 
 ```
-    웹 앱 (Vercel)
+    웹 앱 (Cloudflare Pages)
        │ WSS /cursor
        ▼
   relay.example.com  (A → 인스턴스 퍼블릭 IP)

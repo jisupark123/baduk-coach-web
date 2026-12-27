@@ -1,8 +1,6 @@
-'use server';
-
-import { revalidatePath } from 'next/cache';
-
-import { createClient } from '@/shared/lib/supabase/server';
+import { refreshRoom } from '@/features/rooms/api/room-query';
+import { getSupabase } from '@/shared/lib/supabase/client';
+import { getSessionUserId } from '@/shared/lib/supabase/user';
 
 export type JoinRequestStatus = 'pending' | 'approved' | 'rejected';
 
@@ -11,7 +9,7 @@ export type JoinRequestStatus = 'pending' | 'approved' | 'rejected';
  * 이미 멤버면 승인 없이 바로 들어간다(`joined`). 아니면 대기열에 올라간다(`pending`).
  */
 export async function requestJoin(token: string) {
-  const supabase = await createClient();
+  const supabase = getSupabase();
 
   const { data, error } = await supabase.rpc('join_room_by_invite', { p_token: token });
 
@@ -27,7 +25,7 @@ export async function requestJoin(token: string) {
  * 초대 링크는 방장만 볼 수 있어, 내보내진 사람은 링크 없이 방 화면에서 바로 요청한다.
  */
 export async function requestRejoin(roomId: string) {
-  const supabase = await createClient();
+  const supabase = getSupabase();
 
   const { data, error } = await supabase.rpc('request_room_rejoin', { p_room_id: roomId });
 
@@ -43,18 +41,16 @@ export async function requestRejoin(roomId: string) {
  * 요청자는 아직 멤버가 아니라 방 채널을 구독할 수 없으므로 대기 화면이 이 값을 폴링한다.
  */
 export async function getMyJoinStatus(roomId: string): Promise<JoinRequestStatus | 'joined' | null> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const supabase = getSupabase();
+  const userId = await getSessionUserId();
 
-  if (!user) return null;
+  if (!userId) return null;
 
   const { data: member } = await supabase
     .from('room_members')
     .select('user_id')
     .eq('room_id', roomId)
-    .eq('user_id', user.id)
+    .eq('user_id', userId)
     .maybeSingle();
 
   if (member) return 'joined';
@@ -63,7 +59,7 @@ export async function getMyJoinStatus(roomId: string): Promise<JoinRequestStatus
     .from('room_join_requests')
     .select('status')
     .eq('room_id', roomId)
-    .eq('user_id', user.id)
+    .eq('user_id', userId)
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -82,7 +78,7 @@ export type PendingJoinRequest = {
 
 /** 입장 허용. 정원 검사는 RPC 안에서 이 시점에 이뤄진다. */
 export async function approveJoin(roomId: string, requestId: string) {
-  const supabase = await createClient();
+  const supabase = getSupabase();
 
   const { error } = await supabase.rpc('approve_join_request', { p_request_id: requestId });
 
@@ -93,20 +89,20 @@ export async function approveJoin(roomId: string, requestId: string) {
     };
   }
 
-  revalidatePath(`/rooms/${roomId}`);
+  await refreshRoom(roomId);
 
   return { ok: true as const };
 }
 
 /** 입장 거부. 거부당한 사람은 링크를 다시 눌러 재요청할 수 있다. */
 export async function rejectJoin(roomId: string, requestId: string) {
-  const supabase = await createClient();
+  const supabase = getSupabase();
 
   const { error } = await supabase.rpc('reject_join_request', { p_request_id: requestId });
 
   if (error) return { ok: false as const, error: error.message };
 
-  revalidatePath(`/rooms/${roomId}`);
+  await refreshRoom(roomId);
 
   return { ok: true as const };
 }

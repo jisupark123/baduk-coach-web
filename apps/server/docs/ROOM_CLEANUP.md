@@ -23,7 +23,7 @@
 | `private.cleanup_idle_rooms()` + pg_cron(10분마다) | 활동이 10분 넘게 없는 방을 지운다. 한 번에 200개, 잠긴 방은 건너뜀              |
 
 - 하위 데이터(멤버·수순·변화도·초대·요청·멤버 활동·만료 기록)는 `on delete cascade`로 함께 지워진다.
-- 클라이언트는 `RoomActivity`(`apps/web/src/app/rooms/[id]/_components/`)가 신호를 보낸다. 탭 복귀·네트워크 복구 시 즉시 한 번 더 보낸다.
+- 클라이언트는 `RoomActivity`(`apps/web/src/app/rooms/_components/`)가 신호를 보낸다. 탭 복귀·네트워크 복구 시 즉시 한 번 더 보낸다.
 - 방이 지워지면 열어 둔 탭과 다시 들어온 사람은 방 not-found 화면("종료된 복기실")을 본다.
 - 실제 삭제는 마지막 신호 후 약 10~20분 사이다. 모바일 백그라운드로 10분 넘게 멈추면 방이 지워질 수 있다(의도된 동작).
 

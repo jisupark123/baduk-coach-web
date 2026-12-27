@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildLaunchAlertMessage, normalizePhone, parseLaunchAlert } from '@/features/reports/launch-alert';
+import { normalizePhone, parseLaunchAlert } from '@/features/reports/launch-alert';
 
 describe('normalizePhone', () => {
   it.each(['01012345678', '010-1234-5678', ' 010 1234 5678 ', '010.1234.5678', '+82 10-1234-5678'])(
@@ -30,12 +30,5 @@ describe('parseLaunchAlert', () => {
     [null, 'invalid'],
   ])('틀린 값은 이유를 돌려준다 (%#)', (value, error) => {
     expect(parseLaunchAlert(value)).toEqual({ ok: false, error });
-  });
-
-  it('알림에 번호와 기보를 담지 않는다', () => {
-    const message = buildLaunchAlertMessage(input);
-
-    expect(message).not.toContain('5678');
-    expect(message).not.toContain(input.sgf);
   });
 });

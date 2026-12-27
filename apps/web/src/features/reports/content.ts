@@ -1,6 +1,6 @@
 /**
  * 리포트 본문의 모양과 검사. `reports.content`(jsonb)의 정본이다.
- * 서버 액션과 화면이 함께 쓰므로 `@dodagames/go` 를 가져오지 않는다 (서버 그래프에 들이면 렌더가 죽는다).
+ * 빌드 때 도는 서버 컴포넌트에서도 쓸 수 있게 `@dodagames/go` 를 가져오지 않는다 (서버 그래프에 들이면 렌더가 죽는다).
  */
 
 export type ReportStone = 'BLACK' | 'WHITE';

@@ -1,9 +1,12 @@
-import { notFound } from 'next/navigation';
+'use client';
+
+import { useQuery } from '@tanstack/react-query';
 
 import { RoomRow } from '@/app/admin/(menu)/rooms/_components/RoomRow';
-import { hasRole } from '@/features/auth/api/roles';
+import { ListLoading } from '@/app/admin/_components/ListLoading';
 import { getAllRooms } from '@/features/rooms/api/admin-queries';
 import { CreateRoomDialog } from '@/features/rooms/components/CreateRoomDialog';
+import { throwWithoutData } from '@/shared/lib/query-client';
 
 const formatTime = (value: string) =>
   new Intl.DateTimeFormat('ko-KR', {
@@ -14,11 +17,12 @@ const formatTime = (value: string) =>
     timeZone: 'Asia/Seoul',
   }).format(new Date(value));
 
-export default async function AdminRoomsPage() {
-  // layout 과 page 는 함께 렌더되므로 여기서도 확인한다
-  if (!(await hasRole('admin'))) notFound();
-
-  const rooms = await getAllRooms();
+export default function AdminRoomsPage() {
+  const { data: rooms } = useQuery({
+    queryKey: ['admin', 'rooms'],
+    queryFn: getAllRooms,
+    throwOnError: throwWithoutData,
+  });
 
   return (
     <>
@@ -30,7 +34,9 @@ export default async function AdminRoomsPage() {
         <CreateRoomDialog compact />
       </div>
 
-      {rooms.length === 0 ? (
+      {!rooms ? (
+        <ListLoading />
+      ) : rooms.length === 0 ? (
         <p className='rounded-xl border border-dashed border-stone-300 p-10 text-center text-stone-600'>
           열려 있는 복기방이 없어요.
         </p>

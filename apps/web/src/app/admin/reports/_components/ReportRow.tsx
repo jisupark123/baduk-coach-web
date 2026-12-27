@@ -9,6 +9,7 @@ import { deleteReport, setReportPublished } from '@/features/reports/api/actions
 import type { ReportSummary } from '@/features/reports/api/queries';
 import { Button } from '@/shared/components/ui/button';
 import { Switch } from '@/shared/components/ui/switch';
+import { reportEditPath, reportPath } from '@/shared/utils/paths';
 
 /** 목록의 한 줄 — 공개 여부를 바꾸고, 고치고, 지운다 */
 export function ReportRow({ report, updatedLabel }: { report: ReportSummary; updatedLabel: string }) {
@@ -27,7 +28,7 @@ export function ReportRow({ report, updatedLabel }: { report: ReportSummary; upd
       className='flex flex-wrap items-center gap-x-5 gap-y-3 rounded-xl border border-stone-200 bg-white p-5'
     >
       <div className='min-w-0 flex-1 basis-60'>
-        <Link href={`/admin/reports/${id}`} className='font-bold wrap-break-word hover:underline'>
+        <Link href={reportEditPath(id)} className='font-bold wrap-break-word hover:underline'>
           {title}
         </Link>
         <p className='mt-1 text-sm text-stone-600'>{updatedLabel} 수정</p>
@@ -46,10 +47,10 @@ export function ReportRow({ report, updatedLabel }: { report: ReportSummary; upd
 
       <div className='flex items-center gap-2'>
         <Button asChild variant='outline' size='sm'>
-          <Link href={`/reports/${id}`}>보기</Link>
+          <Link href={reportPath(id)}>보기</Link>
         </Button>
         <Button asChild variant='outline' size='sm'>
-          <Link href={`/admin/reports/${id}`}>수정</Link>
+          <Link href={reportEditPath(id)}>수정</Link>
         </Button>
 
         <DeleteDialog

@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useTransition } from 'react';
+import { useEffect } from 'react';
+import { useQueryErrorResetBoundary } from '@tanstack/react-query';
 import { TriangleAlert } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 
 import { StatusScreen } from '@/shared/components/StatusScreen';
 import { Button } from '@/shared/components/ui/button';
@@ -18,8 +18,7 @@ type ErrorScreenProps = {
 
 /** error.tsx 공용 화면. 라우트마다 다른 건 문구뿐이고, 재시도 · 홈으로 동작은 같다 */
 export function ErrorScreen({ error, reset, title, description }: ErrorScreenProps) {
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const queryErrors = useQueryErrorResetBoundary();
 
   useEffect(() => {
     // 원문은 화면에 노출하지 않고 콘솔에만 남긴다
@@ -34,14 +33,11 @@ export function ErrorScreen({ error, reset, title, description }: ErrorScreenPro
       actions={
         <div className='flex gap-2'>
           <Button
-            disabled={pending}
-            onClick={() =>
-              // 서버 컴포넌트 오류는 reset 만으로는 다시 fetch 하지 않는다. refresh 로 서버에서 다시 그린다
-              startTransition(() => {
-                router.refresh();
-                reset();
-              })
-            }
+            onClick={() => {
+              // 읽지 못한 조회는 reset 만으로는 다시 읽지 않는다. 실패를 지워야 다시 그릴 때 읽는다
+              queryErrors.reset();
+              reset();
+            }}
           >
             다시 시도
           </Button>

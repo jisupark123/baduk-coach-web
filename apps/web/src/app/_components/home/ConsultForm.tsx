@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { useLessonChoice } from '@/app/_components/home/LessonChoiceProvider';
 import { LESSON_CHOICES } from '@/app/_components/home/lessonPlans';
 import { track } from '@/features/analytics/track';
-import { type ConsultError, submitConsult } from '@/features/consults/api/actions';
+import type { ConsultError } from '@/features/consults/api/actions';
 import { CONSULT_LIMITS } from '@/features/consults/consult';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
@@ -52,6 +52,8 @@ export function ConsultForm() {
     setError(null);
     setPending(true);
     try {
+      // 홈의 첫 화면에 Supabase 클라이언트가 실리지 않게 보낼 때 불러온다
+      const { submitConsult } = await import('@/features/consults/api/actions');
       const result = await submitConsult({
         name: read('name'),
         phone: read('phone'),

@@ -3,6 +3,8 @@ import { qaLoginAsAdmin } from './support/auth';
 import { clickPoint, expectSequence, moveSequence } from './support/board';
 import { sql } from './support/db';
 import { expect, test } from './support/fixtures';
+import { statusScreen } from './support/room';
+import { reportPath } from '../src/shared/utils/paths';
 
 const SIZE = 9;
 // 원본 파일의 주석과 이름은 공개되면 안 된다 — 이름은 칸으로만 옮기고, 주석은 버린다
@@ -17,10 +19,10 @@ test('관리자가 만든 리포트는 공개한 동안에만 방문자에게 �
     await page
       .getByTestId('report-file')
       .setInputFiles({ name: `${title}.sgf`, mimeType: 'application/x-go-sgf', buffer: Buffer.from(SGF) });
-    await page.waitForURL(/\/admin\/reports\/[0-9a-f-]{36}$/);
+    await page.waitForURL(/\/admin\/reports\/edit\?id=[0-9a-f-]{36}$/);
 
-    const reportPath = new URL(page.url()).pathname.replace('/admin', '');
-    const reportId = reportPath.split('/').pop();
+    const reportId = new URL(page.url()).searchParams.get('id') ?? '';
+    const reportUrl = reportPath(reportId);
     const status = page.getByTestId('report-status');
 
     await expect(page.getByTestId('report-title')).toHaveValue(title);
@@ -92,7 +94,8 @@ test('관리자가 만든 리포트는 공개한 동안에만 방문자에게 �
     const visitor = await newVisitor();
     const sample = visitor.getByTestId(`report-sample-${reportId}`);
 
-    expect((await visitor.goto(reportPath))?.status()).toBe(404);
+    await visitor.goto(reportUrl);
+    await expect(statusScreen(visitor, 'page-not-found')).toBeVisible();
 
     await page.getByTestId('report-publish').click();
     await expect(status).toHaveAttribute('data-published', 'true');
@@ -102,8 +105,8 @@ test('관리자가 만든 리포트는 공개한 동안에만 방문자에게 �
     await sample.click();
     await expect(visitor.getByText('여기가 급했어요.')).toBeVisible();
     await expect(visitor.getByTestId('report-sample-variation')).toBeVisible();
-    await visitor.locator(`a[href="${reportPath}"]`).click();
-    await visitor.waitForURL(`**${reportPath}`);
+    await visitor.locator(`a[href="${reportUrl}"]`).click();
+    await visitor.waitForURL((url) => `${url.pathname}${url.search}` === reportUrl);
     await expect(visitor.getByText(title).first()).toBeVisible();
     expect(await visitor.content()).not.toContain('비공개 메모');
 
@@ -115,7 +118,8 @@ test('관리자가 만든 리포트는 공개한 동안에만 방문자에게 �
     await row.getByRole('switch').click();
     await expect(row.getByRole('switch')).not.toBeChecked();
     await expect(row.getByRole('switch')).toBeEnabled();
-    expect((await visitor.goto(reportPath))?.status()).toBe(404);
+    await visitor.goto(reportUrl);
+    await expect(statusScreen(visitor, 'page-not-found')).toBeVisible();
     await visitor.goto('/');
     await expect(sample).toHaveCount(0);
 

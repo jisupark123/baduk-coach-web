@@ -12,8 +12,8 @@ import {
 } from 'react';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
+import { refreshRoom } from '@/features/rooms/api/room-query';
 import { resolveConnection, type ChannelStatus, type ConnectionStatus } from '@/features/rooms/realtime/connection';
-import { useSafeRefresh } from '@/features/rooms/realtime/useSafeRefresh';
 import { roomTopic } from '@/features/rooms/types';
 import { getSupabase } from '@/shared/lib/supabase/client';
 
@@ -83,7 +83,6 @@ export function RoomChannelProvider({ roomId, meId, children }: { roomId: string
   const [channelStatus, setChannelStatus] = useState<ChannelStatus>('idle');
   const [everConnected, setEverConnected] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const safeRefresh = useSafeRefresh();
 
   const online = useSyncExternalStore(
     subscribeOnline,
@@ -94,9 +93,9 @@ export function RoomChannelProvider({ roomId, meId, children }: { roomId: string
   const requestResync = useCallback(() => {
     setResyncToken((token) => token + 1);
 
-    // 놓친 members · join broadcast 로 참가자 목록(서버 props)도 낡았을 수 있다
-    safeRefresh();
-  }, [safeRefresh]);
+    // 놓친 members · join broadcast 로 참가자 목록(방 조회 결과)도 낡았을 수 있다
+    void refreshRoom(roomId);
+  }, [roomId]);
 
   const reconnect = useCallback(() => setAttempt((count) => count + 1), []);
 
@@ -156,12 +155,12 @@ export function RoomChannelProvider({ roomId, meId, children }: { roomId: string
           setOnlineIds(new Set(Object.keys(next.presenceState())));
         })
         // 멤버 승인·퇴장·추방 → 서버에서 다시 읽어 참가자 목록을 갱신한다
-        .on('broadcast', { event: 'members' }, () => safeRefresh())
+        .on('broadcast', { event: 'members' }, () => void refreshRoom(roomId))
         // 새 입장 요청 · 요청 처리 → 방장 사이드바의 대기열을 다시 읽는다
-        .on('broadcast', { event: 'join' }, () => safeRefresh())
+        .on('broadcast', { event: 'join' }, () => void refreshRoom(roomId))
         // 새 업로드 요청 · 승인 · 거부 → 방장 승인 다이얼로그를 띄우거나 닫는다.
         // 이게 없으면 방장이 새로고침해야 요청이 보인다
-        .on('broadcast', { event: 'upload' }, () => safeRefresh())
+        .on('broadcast', { event: 'upload' }, () => void refreshRoom(roomId))
         .subscribe((status) => {
           // 정리된 채널이 뒤늦게 보내는 CLOSED 등이 새 채널의 상태를 덮어쓰면 안 된다
           if (disposed || !CHANNEL_STATUSES.includes(status)) return;
@@ -205,7 +204,7 @@ export function RoomChannelProvider({ roomId, meId, children }: { roomId: string
         pendingRemoval = Promise.all([pendingRemoval, removal]);
       }
     };
-  }, [roomId, meId, safeRefresh, requestResync, attempt]);
+  }, [roomId, meId, requestResync, attempt]);
 
   // 탭 복귀 · 네트워크 복구. 둘 다 그동안의 broadcast 를 놓쳤다고 봐야 한다
   useEffect(() => {
@@ -213,8 +212,7 @@ export function RoomChannelProvider({ roomId, meId, children }: { roomId: string
       if (document.visibilityState === 'visible') requestResync();
     };
 
-    // 복구 직후의 네트워크는 불안정하다. 여기서 refresh 하면 RSC fetch 실패 시 하드 내비게이션으로 폴백할 수
-    // 있다. HTTP 재동기화만 올리고 채널을 새로 만든다 — refresh 는 구독이 성립한 시점(SUBSCRIBED)에 한다
+    // 재동기화 신호를 올리고 채널을 새로 만든다. 방 조회는 구독이 성립한 시점(SUBSCRIBED)에 다시 한다
     const onOnline = () => {
       setResyncToken((token) => token + 1);
       reconnect();

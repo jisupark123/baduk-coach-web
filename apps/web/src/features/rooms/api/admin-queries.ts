@@ -1,4 +1,4 @@
-import { createClient } from '@/shared/lib/supabase/server';
+import { getSupabase } from '@/shared/lib/supabase/client';
 
 export type AdminRoom = {
   id: string;
@@ -13,7 +13,7 @@ export type AdminRoom = {
 
 /** 열려 있는 모든 복기방. 관리자가 아니면 RPC 가 거부한다 */
 export async function getAllRooms(): Promise<AdminRoom[]> {
-  const supabase = await createClient();
+  const supabase = getSupabase();
   const { data, error } = await supabase.rpc('admin_list_rooms');
 
   if (error) throw new Error(`복기방 목록을 읽지 못했습니다: ${error.message}`);

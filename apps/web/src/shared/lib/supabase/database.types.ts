@@ -513,8 +513,9 @@ export type Database = {
         Returns: string;
       };
       reject_join_request: { Args: { p_request_id: string }; Returns: boolean };
+      report_save_failure: { Args: { p_kind: string; p_code: string }; Returns: undefined };
       request_report_launch_alert: {
-        Args: { p_phone: string; p_plan_id: string; p_reports: number; p_sgf: string; p_is_internal: boolean };
+        Args: { p_phone: string; p_plan_id: string; p_reports: number; p_sgf: string; p_is_internal?: boolean };
         Returns: undefined;
       };
       request_room_rejoin: { Args: { p_room_id: string }; Returns: Json };

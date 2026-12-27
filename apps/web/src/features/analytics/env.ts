@@ -1,12 +1,13 @@
 import type { AppEnv } from '@/features/analytics/analytics.type';
 
-// 운영 배포가 열리는 주소. 도메인을 더하거나 바꾸면 함께 고친다 — 빠지면 손님의 기록과 Slack 알림이 모두 걸러진다
+// 운영 배포가 열리는 주소. 도메인을 더하거나 바꾸면 함께 고친다 — 빠지면 손님의 기록과 Slack 알림이 모두 걸러진다.
+// Slack 알림은 DB 가 거르므로 DB 의 private.is_production_origin 도 새 마이그레이션으로 같이 고친다
 const PRODUCTION_HOST = /^((www\.)?hansu\.app|baduk-coach-web\.vercel\.app)$/;
 const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])$/;
 const BOT = /bot\b|crawler|spider|yeti|lighthouse/i;
 
 /**
- * 어느 배포에서 온 기록인가. `pnpm dev:remote` 와 Vercel Preview 도 운영 DB 에 쓸 수 있어 이 값으로 시험 기록을 가른다.
+ * 어느 배포에서 온 기록인가. `pnpm dev:remote` 와 Cloudflare Pages 의 미리보기 배포도 운영 DB 에 쓸 수 있어 이 값으로 시험 기록을 가른다.
  * 빌드 환경변수는 로컬에서 띄운 배포용 빌드를 운영으로 잘못 볼 수 있어, 실제로 열린 주소로 정한다.
  */
 export function resolveAppEnv(hostname: string): AppEnv {

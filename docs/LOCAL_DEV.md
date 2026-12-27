@@ -98,7 +98,7 @@ pnpm dev
 | 명령                            | 동작                                                                                     |
 | ------------------------------- | ---------------------------------------------------------------------------------------- |
 | `pnpm dev:remote`               | 운영 Supabase(`.env.local`)를 보는 Next dev 서버(포트 3100). 레포 루트의 `pnpm dev:web`과 같다 |
-| `pnpm build` / `pnpm start`     | 프로덕션 빌드 / 빌드 결과 실행(포트 3100)                                                |
+| `pnpm build` / `pnpm start`     | 정적 빌드(`out/`) / 빌드 결과를 Cloudflare Pages 와 같은 방식으로 실행(포트 3100)        |
 | `pnpm check`                    | lint(`--fix`)·typecheck·test 동시 실행                                                   |
 | `pnpm lint` / `pnpm typecheck`  | ESLint(`--fix`) / `tsc --noEmit`                                                         |
 | `pnpm test` / `pnpm test:watch` | Vitest 1회 실행 / watch                                                                  |
@@ -149,8 +149,8 @@ worktree 는 slot N(1~99)마다 `30000 + N*10` 블록을 씁니다(30010~30995).
 - 세션 쿠키 이름을 체크아웃마다 다르게 둡니다(메인 `sb-next-hansu-local-auth-token`, worktree `sb-next-hansu-wt<slot>-auth-token`).
   기본 이름은 Supabase URL 호스트로 정해져 로컬 스택은 전부 `sb-127-auth-token`이 되는데, 쿠키는 포트로 격리되지 않아(localhost 전체가 공유)
   메인·worktree 를 동시에 띄우면 서로의 세션을 덮어쓰기 때문입니다.
-- `NEXT_PUBLIC_SUPABASE_COOKIE_NAME`이 없으면(운영·`pnpm dev:web`) 기본 이름을 그대로 씁니다. 브라우저·서버·proxy 클라이언트가 모두
-  `apps/web/src/shared/lib/supabase/cookie-options.ts`의 같은 값을 씁니다.
+- `NEXT_PUBLIC_SUPABASE_COOKIE_NAME`이 없으면(운영·`pnpm dev:web`) 기본 이름을 그대로 씁니다. 이름은
+  `apps/web/src/shared/lib/supabase/cookie-options.ts`에서 정합니다.
 
 ### 릴레이
 
@@ -341,6 +341,6 @@ gitignored 로컬 파일은 메인의 파일을 symlink 로 연결합니다. 대
     사람이 판단해 직접 합니다.
   - 메인 체크아웃에서만 됩니다(worktree 는 link 되어 있지 않다). `SUPABASE_ACCESS_TOKEN`은 셸 환경변수(direnv)를 쓰고, 없으면 레포 루트의
     `.envrc`에서 읽습니다.
-- **배포 순서**: 운영 DB 에 마이그레이션을 먼저 적용한 뒤 그 마이그레이션을 쓰는 코드를 `main`에 push 합니다(Vercel 이 `main` push 마다
-  Production 배포). 그 사이 운영에는 이전 코드가 돌므로, 이 순서로는 컬럼·테이블 추가 같은 추가형 변경만 합니다. 삭제·이름 변경은 새 코드가
+- **배포 순서**: 운영 DB 에 마이그레이션을 먼저 적용한 뒤 그 마이그레이션을 쓰는 코드를 `main`에 push 합니다(Cloudflare Pages 가 `main` push 마다
+  운영에 배포, [DEPLOY.md](../apps/web/docs/DEPLOY.md)). 그 사이 운영에는 이전 코드가 돌므로, 이 순서로는 컬럼·테이블 추가 같은 추가형 변경만 합니다. 삭제·이름 변경은 새 코드가
   배포된 뒤에 적용합니다.

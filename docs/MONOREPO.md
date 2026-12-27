@@ -14,7 +14,7 @@
 | `packages/prettier-config/` | 공통 Prettier 설정                                              | `@next-hansu/prettier-config` |
 
 - 각 프로젝트의 작업 규칙은 `apps/<프로젝트>/CLAUDE.md`에 있습니다. 그 문서의 경로 표현은 그 프로젝트 루트 기준입니다.
-- 웹의 Vercel 배포 설정은 `apps/web/vercel.json`이고, Vercel 프로젝트의 Root Directory 는 `apps/web`으로 둡니다.
+- 웹은 정적 파일로 빌드해 Cloudflare Pages 에 배포합니다. 설정과 순서는 [`apps/web/docs/DEPLOY.md`](../apps/web/docs/DEPLOY.md)에 있습니다.
 
 ## 2. 명령 실행
 

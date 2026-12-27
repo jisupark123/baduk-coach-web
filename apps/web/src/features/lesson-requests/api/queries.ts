@@ -1,6 +1,4 @@
-import 'server-only';
-
-import { createClient } from '@/shared/lib/supabase/server';
+import { getSupabase } from '@/shared/lib/supabase/client';
 
 export type LessonRequest = {
   id: string;
@@ -12,9 +10,9 @@ export type LessonRequest = {
   createdAt: string;
 };
 
-/** 받은 변경·취소·환불 요청. 새 요청이 위에 온다. 관리자인지는 부르는 쪽이 먼저 확인한다 */
+/** 받은 변경·취소·환불 요청. 새 요청이 위에 온다. 관리자가 아니면 RLS 가 막아 빈 목록이 온다 */
 export async function getAllLessonRequests(): Promise<LessonRequest[]> {
-  const supabase = await createClient();
+  const supabase = getSupabase();
   const { data, error } = await supabase
     .from('lesson_requests')
     .select('id, kind, name, phone, lesson, detail, created_at')

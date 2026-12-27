@@ -1,14 +1,25 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 
-import type { Profile } from '@/features/auth/api/profile';
-import { signOut } from '@/features/auth/api/sign-out';
+import type { Profile } from '@/features/auth/api/account';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
 import { Button } from '@/shared/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/components/ui/popover';
 
 export function UserMenu({ profile }: { profile: Profile }) {
+  const [isPending, setPending] = useState(false);
+
+  const handleSignOut = async () => {
+    setPending(true);
+
+    // 홈의 첫 화면에 Supabase 클라이언트가 실리지 않게 누를 때 불러온다
+    const { signOut } = await import('@/features/auth/api/sign-out');
+
+    await signOut();
+  };
+
   const initial = profile.nickname.trim().charAt(0) || '기';
 
   return (
@@ -42,11 +53,15 @@ export function UserMenu({ profile }: { profile: Profile }) {
             </Button>
           )}
 
-          <form action={signOut}>
-            <Button type='submit' variant='outline' size='sm' className='w-full'>
-              {profile.is_guest ? '나가기' : '로그아웃'}
-            </Button>
-          </form>
+          <Button
+            variant='outline'
+            size='sm'
+            className='w-full'
+            disabled={isPending}
+            onClick={() => void handleSignOut().catch(() => setPending(false))}
+          >
+            {profile.is_guest ? '나가기' : '로그아웃'}
+          </Button>
         </div>
       </PopoverContent>
     </Popover>

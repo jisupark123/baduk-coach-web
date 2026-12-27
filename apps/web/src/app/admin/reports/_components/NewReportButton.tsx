@@ -13,6 +13,7 @@ import { readSgfFile } from '@/features/reports/read-sgf-file';
 import { SGF_ERROR_MESSAGE, validateSgf } from '@/features/rooms/sgf';
 import { extractRootProperty } from '@/features/rooms/upload/load-sgf';
 import { Button } from '@/shared/components/ui/button';
+import { reportEditPath } from '@/shared/utils/paths';
 
 /** 기보 파일을 골라 초안을 만들고 편집 화면으로 간다 */
 export function NewReportButton() {
@@ -55,7 +56,7 @@ export function NewReportButton() {
       ),
     );
 
-    if (result.ok) router.push(`/admin/reports/${result.id}`);
+    if (result.ok) router.push(reportEditPath(result.id));
     else reportResult(result);
   };
 

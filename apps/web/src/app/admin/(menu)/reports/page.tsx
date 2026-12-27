@@ -1,18 +1,22 @@
-import { notFound } from 'next/navigation';
+'use client';
 
+import { useQuery } from '@tanstack/react-query';
+
+import { ListLoading } from '@/app/admin/_components/ListLoading';
 import { NewReportButton } from '@/app/admin/reports/_components/NewReportButton';
 import { ReportRow } from '@/app/admin/reports/_components/ReportRow';
-import { hasRole } from '@/features/auth/api/roles';
 import { getAllReports } from '@/features/reports/api/queries';
+import { throwWithoutData } from '@/shared/lib/query-client';
 
 const formatDate = (value: string) =>
   new Intl.DateTimeFormat('ko-KR', { dateStyle: 'long', timeZone: 'Asia/Seoul' }).format(new Date(value));
 
-export default async function ReportManagePage() {
-  // layout 과 page 는 함께 렌더되므로 여기서도 확인한다
-  if (!(await hasRole('admin'))) notFound();
-
-  const reports = await getAllReports();
+export default function ReportManagePage() {
+  const { data: reports } = useQuery({
+    queryKey: ['reports', 'list'],
+    queryFn: getAllReports,
+    throwOnError: throwWithoutData,
+  });
 
   return (
     <>
@@ -24,7 +28,9 @@ export default async function ReportManagePage() {
         <NewReportButton />
       </div>
 
-      {reports.length === 0 ? (
+      {!reports ? (
+        <ListLoading />
+      ) : reports.length === 0 ? (
         <p className='rounded-xl border border-dashed border-stone-300 p-10 text-center text-stone-600'>
           아직 견본이 없어요. 기보 파일(SGF)을 올려 시작하세요.
         </p>

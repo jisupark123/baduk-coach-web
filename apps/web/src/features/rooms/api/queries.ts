@@ -1,15 +1,9 @@
-import 'server-only';
-
-/**
- * 서버 페이지에서만 부르는 조회 함수 모음.
- * 'use server' 파일에 두면 클라이언트가 부를 수 있는 서버 액션 엔드포인트로 노출되므로 server-only 모듈에 모은다.
- * 클라이언트가 폴링하는 조회(getMyJoinStatus 등)는 서버 액션이어야 하므로 여기 두지 않는다.
- */
+/** 방 화면을 여는 데 쓰는 조회 함수 모음. `room-query.ts` 가 묶어서 부른다 */
 
 import type { BoardPreferences } from '@/features/rooms/api/board-preferences';
 import type { PendingJoinRequest } from '@/features/rooms/api/join-actions';
 import type { Room, RoomMemberWithProfile } from '@/features/rooms/types';
-import { createClient, getCurrentUser } from '@/shared/lib/supabase/server';
+import { getSupabase } from '@/shared/lib/supabase/client';
 
 export type RoomDetail = {
   room: Room;
@@ -27,12 +21,8 @@ const INVALID_UUID_CODE = '22P02';
  * 방 상세. 멤버가 아니면 RLS 가 방을 감추므로 null 이 된다.
  * 잘못된 uuid 도 null(not-found) 이지만, 그 밖의 쿼리 오류(네트워크 등)는 throw 해서 error.tsx 로 보낸다.
  */
-export async function getRoomDetail(roomId: string): Promise<RoomDetail | null> {
-  const user = await getCurrentUser();
-
-  if (!user) return null;
-
-  const supabase = await createClient();
+export async function getRoomDetail(roomId: string, meId: string): Promise<RoomDetail | null> {
+  const supabase = getSupabase();
 
   const { data: room, error: roomError } = await supabase.from('rooms').select('*').eq('id', roomId).maybeSingle();
 
@@ -70,8 +60,8 @@ export async function getRoomDetail(roomId: string): Promise<RoomDetail | null> 
     room,
     members,
     inviteToken: invite?.token ?? null,
-    meId: user.id,
-    isOwner: room.owner_id === user.id,
+    meId,
+    isOwner: room.owner_id === meId,
   };
 }
 
@@ -80,12 +70,8 @@ export async function getRoomDetail(roomId: string): Promise<RoomDetail | null> 
  * 신호가 멤버 유예 시간 이상 끊겨 내보내진 사람만 해당한다 (`private.expire_idle_members`).
  * `expired` = 재입장을 요청할 수 있다 · `pending` = 이미 요청해 방장 승인을 기다린다 · `null` = 해당 없음
  */
-export async function getRoomReentry(roomId: string): Promise<'expired' | 'pending' | null> {
-  const user = await getCurrentUser();
-
-  if (!user) return null;
-
-  const supabase = await createClient();
+export async function getRoomReentry(roomId: string, meId: string): Promise<'expired' | 'pending' | null> {
+  const supabase = getSupabase();
 
   const { data: expired, error } = await supabase.rpc('is_expired_room_member', { p_room_id: roomId });
 
@@ -96,7 +82,7 @@ export async function getRoomReentry(roomId: string): Promise<'expired' | 'pendi
     .from('room_join_requests')
     .select('id')
     .eq('room_id', roomId)
-    .eq('user_id', user.id)
+    .eq('user_id', meId)
     .eq('status', 'pending')
     .maybeSingle();
 
@@ -105,7 +91,7 @@ export async function getRoomReentry(roomId: string): Promise<'expired' | 'pendi
 
 /** 방장이 처리해야 할 대기 중인 입장 요청 목록 (오래된 순) */
 export async function getPendingJoinRequests(roomId: string): Promise<PendingJoinRequest[]> {
-  const supabase = await createClient();
+  const supabase = getSupabase();
 
   const { data } = await supabase
     .from('room_join_requests')
@@ -127,7 +113,7 @@ export async function getPendingJoinRequests(roomId: string): Promise<PendingJoi
 
 /** 대기 중인 요청 조회. 방장은 승인 다이얼로그, 나머지는 "검토 중" 안내에 쓴다. */
 export async function getPendingUpload(roomId: string) {
-  const supabase = await createClient();
+  const supabase = getSupabase();
 
   const { data } = await supabase
     .from('room_upload_requests')
@@ -155,17 +141,13 @@ const DEFAULT_PREFERENCES: BoardPreferences = {
 };
 
 /** 내 반상 표시 설정. 아직 바꾼 적이 없으면(행 없음) 기본값이다 */
-export async function getBoardPreferences(): Promise<BoardPreferences> {
-  const user = await getCurrentUser();
-
-  if (!user) return DEFAULT_PREFERENCES;
-
-  const supabase = await createClient();
+export async function getBoardPreferences(meId: string): Promise<BoardPreferences> {
+  const supabase = getSupabase();
 
   const { data } = await supabase
     .from('user_board_preferences')
     .select('main_sequence_numbers, variation_sequence_numbers, variation_actor_colors')
-    .eq('user_id', user.id)
+    .eq('user_id', meId)
     .maybeSingle();
 
   // 조회 실패는 기본값으로 보여 준다 — 보기 옵션 때문에 방 입장을 막을 이유가 없다

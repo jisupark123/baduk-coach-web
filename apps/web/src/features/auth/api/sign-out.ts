@@ -1,13 +1,8 @@
-'use server';
+import { getSupabase } from '@/shared/lib/supabase/client';
 
-import { redirect } from 'next/navigation';
-
-import { createClient } from '@/shared/lib/supabase/server';
-
+/** 로그아웃하고 홈으로 간다. 읽어 둔 내 정보가 남지 않게 문서를 새로 연다 */
 export async function signOut() {
-  const supabase = await createClient();
+  await getSupabase().auth.signOut();
 
-  await supabase.auth.signOut();
-
-  redirect('/');
+  window.location.assign('/');
 }

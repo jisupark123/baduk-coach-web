@@ -2,18 +2,11 @@
 
 import { type ReactNode } from 'react';
 import { SoundProvider } from '@dodagames/go';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 
 import { AnalyticsHost } from '@/features/analytics/components/AnalyticsHost';
 import { Toaster } from '@/shared/components/ui/sonner';
-
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: false,
-    },
-  },
-});
+import { queryClient } from '@/shared/lib/query-client';
 
 export function Providers({ children }: { children: ReactNode }) {
   return (

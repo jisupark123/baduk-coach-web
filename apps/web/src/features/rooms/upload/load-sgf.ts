@@ -9,7 +9,7 @@ import { getSupabase } from '@/shared/lib/supabase/client';
  * 승인된 SGF 를 메인 수순으로 적재한다.
  *
  * 파싱은 **방장 브라우저**에서 한다 — `@dodagames/go` 는 React UI 를 함께 내보내므로
- * 서버 액션 그래프에 들이면 렌더가 통째로 죽는다(`op-types.ts` 의 같은 이유).
+ * 서버 컴포넌트(빌드 때 실행된다)에서 부를 수 없다(`op-types.ts` 의 같은 이유).
  * 펼친 op 배열만 `load_sgf_game` RPC 로 넘기고, 승인·교체·초기화는 DB 가 한 트랜잭션으로 처리한다.
  */
 

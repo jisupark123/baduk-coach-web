@@ -26,11 +26,11 @@ on conflict do nothing;
 ## 권한을 막는 곳
 
 - **DB 가 막는다.** RLS 정책과 관리자용 함수가 `private.has_role('admin')`으로 판정한다.
-- **웹은 화면을 가릴 뿐이다.** `hasRole('admin')`([api/roles.ts](./api/roles.ts))으로 버튼을 감추고 `/admin`을 404 로 답한다.
+- **웹은 화면을 가릴 뿐이다.** 역할은 [useMyAccount.ts](./useMyAccount.ts)로 읽는다. 관리자가 아니면 버튼을 감추고, `/admin`은 [AdminGate.tsx](../../app/admin/_components/AdminGate.tsx)가 없는 페이지로 안내한다. 화면 파일은 누구나 받을 수 있으므로 비밀값이나 데이터를 코드에 넣지 않는다.
 - 관리자도 멤버가 아닌 복기방에는 들어갈 수 없다. 목록과 삭제만 `admin_list_rooms`·`admin_delete_room` 함수로 연다.
 
 ## 역할을 더할 때
 
 1. 새 마이그레이션에서 `alter type public.app_role add value '<역할>'`을 실행한다. 새 값은 같은 트랜잭션에서 쓸 수 없으므로, 그 값을 쓰는 정책은 다음 마이그레이션에 둔다.
 2. 그 역할에 열어 줄 정책과 함수에 `private.has_role('<역할>')`을 더한다.
-3. `database.types.ts`의 `app_role`을 맞추고, 화면에서 `hasRole('<역할>')`을 쓴다. `/admin`의 일부만 열 때는 `src/app/admin/layout.tsx`와 메뉴(`AdminNav.tsx`)도 역할별로 나눈다.
+3. `database.types.ts`의 `app_role`을 맞추고, 화면에서 `useMyAccount`의 `roles`를 본다. `/admin`의 일부만 열 때는 `AdminGate.tsx`와 메뉴(`AdminNav.tsx`)도 역할별로 나눈다.

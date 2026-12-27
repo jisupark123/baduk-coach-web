@@ -2,11 +2,11 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
+import { refreshRoom } from '@/features/rooms/api/room-query';
 import { canPlay as canPlayBoard } from '@/features/rooms/permissions';
 import { mergeServerState } from '@/features/rooms/realtime/optimistic';
 import { useRoomChannel } from '@/features/rooms/realtime/RoomChannelProvider';
 import { useRoomBroadcast } from '@/features/rooms/realtime/useRoomBroadcast';
-import { useSafeRefresh } from '@/features/rooms/realtime/useSafeRefresh';
 import type { Room } from '@/features/rooms/types';
 import { getSupabase } from '@/shared/lib/supabase/client';
 
@@ -45,8 +45,8 @@ type RoomStateValue = {
    */
   writeRoom: <T>(patch: Partial<LiveRoom>, write: () => PromiseLike<T>) => Promise<T>;
   /**
-   * 내가 방을 나가는 중임을 알린다. 나가는 중에 방이 사라진 것으로 감지돼도 새로고침하지 않는다 —
-   * 서버 액션의 redirect('/') 와 경합해 홈이 아니라 not-found 로 떨어진다
+   * 내가 방을 나가는 중임을 알린다. 나가는 중에는 방을 다시 읽지 않는다 —
+   * 홈으로 옮겨 가기 전에 "들어갈 수 없는 방" 안내가 먼저 보인다
    */
   setExiting: (exiting: boolean) => void;
   /** rooms 를 다시 읽어 로컬 상태를 서버에 맞춘다 */
@@ -87,22 +87,18 @@ const toLiveRoom = (row: LiveRoomRow): LiveRoom => ({
 export function RoomStateProvider({
   room: initialRoom,
   myRole,
+  setExiting,
   children,
 }: {
   room: Room;
   myRole: string;
+  setExiting: (exiting: boolean) => void;
   children: ReactNode;
 }) {
   const { meId, resyncToken, connection } = useRoomChannel();
-  const safeRefresh = useSafeRefresh();
   const [room, setRoom] = useState<LiveRoom>(() => toLiveRoom(initialRoom));
 
   const roomId = initialRoom.id;
-  const exitingRef = useRef(false);
-  const setExiting = useCallback((exiting: boolean) => {
-    exitingRef.current = exiting;
-  }, []);
-
   const patchRoom = useCallback((patch: Partial<LiveRoom>) => setRoom((prev) => ({ ...prev, ...patch })), []);
 
   // 진행 중인 내 쓰기(필드별 개수)와, 그동안 서버 값을 막아 둔 적이 있는지
@@ -127,11 +123,9 @@ export function RoomStateProvider({
     // 네트워크 오류는 다음 재동기화 신호에 맡긴다
     if (error) return;
 
-    // 에러 없이 행이 없다 = 방이 삭제됐거나 추방돼 RLS 가 방을 감췄다. not-found 화면으로 보내야 한다.
-    // router.refresh() 는 쓰지 않는다 — loading.tsx 의 Suspense 안에서 던져진 notFound() 는 refresh(전환)
-    // 로는 화면에 반영되지 않고 낡은 방 화면이 그대로 남는다. 새 문서로 다시 받으면 not-found 가 그려진다
+    // 에러 없이 행이 없다 = 방이 삭제됐거나 추방돼 RLS 가 방을 감췄다. 방을 다시 읽으면 RoomScreen 이 안내로 바꾼다
     if (!data) {
-      if (navigator.onLine && !exitingRef.current) window.location.reload();
+      void refreshRoom(roomId);
 
       return;
     }
@@ -168,12 +162,12 @@ export function RoomStateProvider({
     [patchRoom, syncRoom],
   );
 
-  // 방장이 바뀌면 서버 props 로 내려온 것들(초대 링크 · 입장 요청 · 왕관)이 낡는다. 서버에서 다시 읽는다
+  // 방장이 바뀌면 방 조회로 읽은 것들(초대 링크 · 입장 요청 · 왕관)이 낡는다. 서버에서 다시 읽는다
   useEffect(() => {
-    if (room.ownerId !== initialRoom.owner_id) safeRefresh();
-  }, [room.ownerId, initialRoom.owner_id, safeRefresh]);
+    if (room.ownerId !== initialRoom.owner_id) void refreshRoom(roomId);
+  }, [room.ownerId, initialRoom.owner_id, roomId]);
 
-  // 멤버 변경 — 내가 추방됐거나 방이 사라졌는지 확인한다 (그 경우 syncRoom 이 not-found 로 보낸다)
+  // 멤버 변경 — 내가 추방됐거나 방이 사라졌는지 확인한다 (그 경우 syncRoom 이 방을 다시 읽게 한다)
   useRoomBroadcast('members', () => void syncRoom());
 
   useRoomBroadcast<LiveRoomRow>('room', (payload) => applyServerRoom(toLiveRoom(payload)));

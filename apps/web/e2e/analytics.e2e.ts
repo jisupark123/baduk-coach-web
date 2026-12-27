@@ -20,7 +20,7 @@ test('방문자의 행동이 한 방문으로 남는다', async ({ newVisitor })
   await visitor.locator('footer a[href="/lesson-policy"]').click();
   await visitor.waitForURL('**/lesson-policy');
   // 문서를 새로 여는 이동 — 앞 문서에서 보내지 못한 기록도 잃지 않아야 한다
-  await visitor.goto('/invite/e2e-secret-token');
+  await visitor.goto('/invite?token=e2e-secret-token');
   await expect(visitor.getByTestId('join-as-guest')).toBeVisible();
 
   await expect

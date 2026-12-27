@@ -1,9 +1,6 @@
-'use server';
-
-import { revalidatePath } from 'next/cache';
-
 import { LIMITS, missingForPublish, parseReportContent, type ReportContent } from '@/features/reports/content';
-import { createClient } from '@/shared/lib/supabase/server';
+import { queryClient } from '@/shared/lib/query-client';
+import { getSupabase } from '@/shared/lib/supabase/client';
 
 /**
  * 리포트 쓰기. 누가 쓸 수 있는지는 RLS("관리자 리포트 관리")가 판정한다.
@@ -18,11 +15,9 @@ type Result = { ok: true } | Failure;
 
 const FAILED: Failure = { ok: false, error: 'failed' };
 
-/** DB 컬럼으로 바꾼다. 서버 액션의 인자는 밖에서 온 값이라 타입을 믿지 않는다. 틀리면 null */
+/** DB 컬럼으로 바꾼다. 받을 수 없는 값이면 null */
 function toInfoRow(info: ReportInfo) {
   const { title, playerBlack, playerWhite, result } = info;
-
-  if ([title, playerBlack, playerWhite, result].some((value) => typeof value !== 'string')) return null;
 
   const row = {
     title: title.trim(),
@@ -37,22 +32,19 @@ function toInfoRow(info: ReportInfo) {
   return row;
 }
 
-function revalidateReport(id: string) {
-  revalidatePath('/');
-  revalidatePath('/admin/reports');
-  revalidatePath(`/reports/${id}`);
-}
+/** 홈의 견본, 리포트 화면, 관리 목록을 다시 읽는다 */
+const refreshReports = () => queryClient.invalidateQueries({ queryKey: ['reports'] });
 
-/** 기보로 초안을 만든다. SGF 는 브라우저에서 수순만 남겨 보낸다 (`cleanSgf`) */
+/** 기보로 초안을 만든다. SGF 는 수순만 남긴 것을 받는다 (`cleanSgf`) */
 export async function createReport(
   info: ReportInfo,
   sgf: string,
 ): Promise<{ ok: true; id: string } | { ok: false; error: Failure['error'] }> {
   const row = toInfoRow(info);
 
-  if (!row || typeof sgf !== 'string') return { ok: false, error: 'invalid' };
+  if (!row) return { ok: false, error: 'invalid' };
 
-  const supabase = await createClient();
+  const supabase = getSupabase();
   const { data, error } = await supabase
     .from('reports')
     .insert({ ...row, sgf })
@@ -61,7 +53,7 @@ export async function createReport(
 
   if (error) return { ok: false, error: 'failed' };
 
-  revalidatePath('/admin/reports');
+  await refreshReports();
 
   return { ok: true, id: data.id };
 }
@@ -72,7 +64,7 @@ export async function saveReport(id: string, input: ReportInput): Promise<Result
 
   if (!row || !content) return { ok: false, error: 'invalid' };
 
-  const supabase = await createClient();
+  const supabase = getSupabase();
   const missing = missingForPublish(content);
 
   let query = supabase
@@ -88,13 +80,13 @@ export async function saveReport(id: string, input: ReportInput): Promise<Result
   if (error) return FAILED;
   if (!data) return missing.length > 0 ? { ok: false, error: 'incomplete', missing } : FAILED;
 
-  revalidateReport(id);
+  await refreshReports();
 
   return { ok: true };
 }
 
 export async function setReportPublished(id: string, isPublished: boolean): Promise<Result> {
-  const supabase = await createClient();
+  const supabase = getSupabase();
 
   if (isPublished) {
     const { data } = await supabase.from('reports').select('content').eq('id', id).maybeSingle();
@@ -116,18 +108,18 @@ export async function setReportPublished(id: string, isPublished: boolean): Prom
 
   if (error || !data) return FAILED;
 
-  revalidateReport(id);
+  await refreshReports();
 
   return { ok: true };
 }
 
 export async function deleteReport(id: string): Promise<Result> {
-  const supabase = await createClient();
+  const supabase = getSupabase();
   const { data, error } = await supabase.from('reports').delete().eq('id', id).select('id').maybeSingle();
 
   if (error || !data) return FAILED;
 
-  revalidateReport(id);
+  await refreshReports();
 
   return { ok: true };
 }

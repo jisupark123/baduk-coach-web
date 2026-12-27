@@ -1,6 +1,9 @@
 'use client';
 
+import { type FormEvent, useTransition } from 'react';
 import { ArrowRight, Plus } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
 
 import { track } from '@/features/analytics/track';
 import { createRoom } from '@/features/rooms/api/actions';
@@ -15,6 +18,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/shared/components/ui/dialog';
+import { roomPath } from '@/shared/utils/paths';
 
 /**
  * 복기실 생성.
@@ -26,6 +30,33 @@ export function CreateRoomDialog({
 }: {
   /** 머리글처럼 좁은 자리에 두는 작은 버튼 */ compact?: boolean;
 }) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    const boardSize = Number(new FormData(event.currentTarget).get('boardSize'));
+
+    track({ kind: 'room_create_submitted', props: { board_size: boardSize } });
+    startTransition(async () => {
+      const result = await createRoom(boardSize).catch(() => ({ ok: false as const, error: 'other' as const }));
+
+      if (result.ok) {
+        router.push(roomPath(result.roomId));
+
+        return;
+      }
+
+      track({ kind: 'room_create_failed', props: { reason: result.error } });
+      toast.error(
+        result.error === 'guest'
+          ? '게스트는 복기실을 만들 수 없습니다. 로그인 후 다시 시도해 주세요.'
+          : '복기실을 만들지 못했습니다. 다시 시도해 주세요.',
+      );
+    });
+  };
+
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -45,16 +76,7 @@ export function CreateRoomDialog({
       </DialogTrigger>
 
       <DialogContent className='sm:max-w-md'>
-        <form
-          action={createRoom}
-          onSubmit={(event) =>
-            track({
-              kind: 'room_create_submitted',
-              props: { board_size: Number(new FormData(event.currentTarget).get('boardSize')) },
-            })
-          }
-          className='flex flex-col gap-6'
-        >
+        <form onSubmit={handleSubmit} className='flex flex-col gap-6'>
           <DialogHeader>
             <DialogTitle>새 복기실</DialogTitle>
             <DialogDescription>방을 만들면 바로 입장합니다. 초대 링크는 방 안에서 복사하세요.</DialogDescription>
@@ -82,7 +104,7 @@ export function CreateRoomDialog({
           </div>
 
           <DialogFooter>
-            <Button data-testid='create-room-submit' type='submit' className='gap-2'>
+            <Button data-testid='create-room-submit' type='submit' disabled={isPending} className='gap-2'>
               <Plus className='size-4' />
               만들기
             </Button>

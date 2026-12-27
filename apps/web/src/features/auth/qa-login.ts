@@ -1,6 +1,6 @@
 /**
- * QA 로그인(`GET /auth/qa-login`) 판정 로직 — 차단 조건과 쿼리 정규화를 순수 함수로 둔다.
- * Route Handler(src/app/auth/qa-login/route.ts)는 이 결과대로 로그인·리다이렉트만 한다. 사용법은 docs/QA.md.
+ * QA 로그인(`/auth/qa-login`) 판정 로직 — 차단 조건과 쿼리 정규화를 순수 함수로 둔다.
+ * 페이지(src/app/auth/qa-login)는 이 결과대로 로그인·리다이렉트만 한다. 사용법은 docs/QA.md.
  */
 
 /** QA 계정 이름(`as`)을 비웠을 때 쓰는 기본값 — 방을 만드는 쪽 */
@@ -8,7 +8,7 @@ export const QA_DEFAULT_NAME = 'owner';
 
 /**
  * QA 계정 공용 비밀번호. 로컬 스택에서만 쓰이므로 비밀이 아니다 —
- * 운영에서는 route 가 열리지 않아(isQaLoginEnabled) 이 값으로 로그인할 길이 없다.
+ * 운영 빌드의 코드에도 담겨 누구나 볼 수 있으므로, 운영 Supabase 에 QA 계정을 만들지 않는다(페이지는 isQaLoginEnabled 가 막는다).
  */
 export const QA_PASSWORD = 'next-hansu-qa-login';
 
@@ -25,7 +25,7 @@ type QaLoginEnv = {
 
 /**
  * QA 로그인을 열어도 되는가 — 이중 차단. 둘 다 만족해야 연다.
- * 1. `QA_LOGIN=1`: 서버 전용 환경변수. scripts/dev/dev.mjs 가 로컬 스택용 `next dev`에만 넘긴다(`pnpm dev:remote`·운영에는 없다).
+ * 1. `QA_LOGIN=1`: 서버 전용 환경변수. scripts/dev/dev.mjs 가 로컬 스택용 `next dev`에만 넘긴다(`pnpm dev:remote`·운영 빌드에는 없다).
  * 2. Supabase URL 호스트가 127.0.0.1·localhost: 누가 실수로 1번을 켜도 운영 Supabase 에 QA 계정을 만들지 않는다.
  */
 export function isQaLoginEnabled(env: QaLoginEnv): boolean {
@@ -45,7 +45,7 @@ export type QaAccount = {
   nickname: string;
 };
 
-/** `as` → QA 계정. 비우면 기본 이름, 규칙에 맞지 않으면 null(400) */
+/** `as` → QA 계정. 비우면 기본 이름, 규칙에 맞지 않으면 null */
 export function qaAccount(as: string | null): QaAccount | null {
   const name = as === null || as === '' ? QA_DEFAULT_NAME : as;
 

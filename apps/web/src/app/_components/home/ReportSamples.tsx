@@ -9,6 +9,7 @@ import { ReportPaper } from '@/app/_components/home/ReportPaper';
 import { track } from '@/features/analytics/track';
 import type { ReportSample } from '@/features/reports/api/queries';
 import { cn } from '@/shared/utils/css';
+import { reportPath } from '@/shared/utils/paths';
 
 // 바둑 엔진은 여기서만 쓴다 — 홈을 여는 속도에 영향을 주지 않게 판만 나중에 불러온다
 const SampleBoard = dynamic(() => import('@/app/_components/home/SampleBoard').then((module) => module.SampleBoard), {
@@ -95,7 +96,7 @@ export function ReportSamples({ samples }: { samples: readonly ReportSample[] })
           <div className='mt-7 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-stone-200 pt-4'>
             <p className='text-stone-600'>이어서 총평과 공부 방향이 있어요.</p>
             <Link
-              href={`/reports/${id}`}
+              href={reportPath(id)}
               className='flex min-h-11 items-center gap-2 font-bold text-emerald-800 hover:underline'
             >
               <span className='sr-only'>{title} </span>

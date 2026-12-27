@@ -1,3 +1,4 @@
+import { isAuthPath } from '@/features/analytics/route-path';
 import { tabStore } from '@/features/analytics/storage';
 import { track } from '@/features/analytics/track';
 
@@ -17,7 +18,8 @@ export function trackLoginStartFailure() {
 
 /** 문서를 새로 열 때 부른다. 구글에 다녀온 참이면 결과를 남긴다 */
 export async function trackLoginReturn() {
-  if (!tabStore.get(PENDING_KEY)) return;
+  // 구글에서 돌아온 주소는 거쳐 가는 곳이라, 표시를 남겨 두고 다음 문서에서 결과를 본다
+  if (isAuthPath(window.location.pathname) || !tabStore.get(PENDING_KEY)) return;
 
   tabStore.remove(PENDING_KEY);
 

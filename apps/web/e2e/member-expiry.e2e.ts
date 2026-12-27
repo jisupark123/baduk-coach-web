@@ -5,6 +5,7 @@ import type { Page } from '@playwright/test';
 import { memberCount, runMemberExpiry } from './support/db';
 import { expect, test } from './support/fixtures';
 import { approveFirstJoinRequest, expectInRoom, expectJoinWaiting, statusScreen } from './support/room';
+import { roomPath } from '../src/shared/utils/paths';
 
 async function expectRejoinScreen(page: Page) {
   await expect(statusScreen(page, 'room-rejoin')).toBeVisible({ timeout: 15_000 });
@@ -22,7 +23,7 @@ test('탭을 닫은 참가자는 유예 안에서는 멤버로 남고, 승인 �
 
   const returned = await context.newPage();
 
-  await returned.goto(`/rooms/${room.id}`);
+  await returned.goto(roomPath(room.id));
   await expectInRoom(returned, room);
 });
 
@@ -40,7 +41,7 @@ test('유예가 지난 참가자는 방에서 빠지고, 재입장을 요청해 
   expect(memberCount(room.id)).toBe(1);
 
   // 방은 살아 있다 — 종료 안내가 아니라 재입장 안내가 나온다
-  await member.goto(`/rooms/${room.id}`);
+  await member.goto(roomPath(room.id));
   await expectRejoinScreen(member);
 
   await member.getByTestId('rejoin-request').click();
@@ -82,6 +83,6 @@ test('방장의 신호가 유예를 넘겨 끊기면 남은 참가자가 방장�
   await expect(member.getByTestId('copy-invite')).toBeVisible({ timeout: 15_000 });
   expect(memberCount(room.id)).toBe(1);
 
-  await page.goto(`/rooms/${room.id}`);
+  await page.goto(roomPath(room.id));
   await expectRejoinScreen(page);
 });

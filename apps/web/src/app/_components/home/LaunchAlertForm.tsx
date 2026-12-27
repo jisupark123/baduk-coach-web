@@ -3,7 +3,6 @@
 import { type FormEvent, useState } from 'react';
 import Link from 'next/link';
 
-import { submitLaunchAlert } from '@/features/reports/api/launch-alert-actions';
 import { Button } from '@/shared/components/ui/button';
 import { DialogClose } from '@/shared/components/ui/dialog';
 import { Input } from '@/shared/components/ui/input';
@@ -29,6 +28,8 @@ export function LaunchAlertForm({ planId, reports, sgf, onDone }: LaunchAlertFor
     setError(null);
     setPending(true);
     try {
+      // 홈의 첫 화면에 Supabase 클라이언트가 실리지 않게 보낼 때 불러온다
+      const { submitLaunchAlert } = await import('@/features/reports/api/launch-alert-actions');
       const result = await submitLaunchAlert({ phone, planId, reports, sgf });
 
       if (result.ok) onDone();

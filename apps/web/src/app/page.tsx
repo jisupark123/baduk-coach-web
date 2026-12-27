@@ -1,5 +1,4 @@
 import Image from 'next/image';
-import Link from 'next/link';
 
 import { ConsultForm } from '@/app/_components/home/ConsultForm';
 import { AI_BOARD, HERO_BOARD, SCREEN_SHARE_BOARD, TOGETHER_BOARD } from '@/app/_components/home/exampleGame';
@@ -18,17 +17,9 @@ import { SectionLink } from '@/app/_components/home/SectionLink';
 import { SiteFooter } from '@/app/_components/home/SiteFooter';
 import { TEACHERS } from '@/app/_components/home/teachers';
 import { SectionViews } from '@/features/analytics/components/SectionViews';
-import { TrackOnMount } from '@/features/analytics/components/TrackOnMount';
 import type { SectionLinkPlace } from '@/features/analytics/events/home.type';
-import { hasRole } from '@/features/auth/api/roles';
 import { AuthStatus } from '@/features/auth/components/AuthStatus';
-import { getPublishedReports } from '@/features/reports/api/queries';
-import { Alert, AlertDescription } from '@/shared/components/ui/alert';
 import { Button } from '@/shared/components/ui/button';
-
-type HomeProps = {
-  searchParams: Promise<{ error?: string }>;
-};
 
 const PLAN_TRACKS = [
   {
@@ -69,10 +60,7 @@ function ApplyButton({ text, place }: { text: string; place: SectionLinkPlace })
   );
 }
 
-export default async function Home({ searchParams }: HomeProps) {
-  const { error } = await searchParams;
-  const [sampleReports, isAdmin] = await Promise.all([getPublishedReports(), hasRole('admin')]);
-
+export default function Home() {
   return (
     // 홈은 밝은 화면이다. `data-theme='light'` 가 토큰을 라이트로 되돌리고 메인 컬러를 짙은 녹색으로 바꾼다 (globals.css)
     // (docs/marketing/DESIGN_DIRECTION.md)
@@ -83,11 +71,6 @@ export default async function Home({ searchParams }: HomeProps) {
       className='relative min-h-screen bg-stone-50 font-sans-kr break-keep text-stone-900'
     >
       <SectionViews />
-      {error && (
-        <TrackOnMount
-          event={{ kind: 'room_create_failed', props: { reason: error === 'guest' ? 'guest' : 'other' } }}
-        />
-      )}
 
       <header className='absolute inset-x-0 top-0 px-6 py-5'>
         <div className={`${CONTAINER} flex flex-wrap items-center justify-between gap-4`}>
@@ -96,11 +79,6 @@ export default async function Home({ searchParams }: HomeProps) {
           </SectionLink>
 
           <nav className='flex flex-wrap items-center gap-x-6 gap-y-2 text-sm'>
-            {isAdmin && (
-              <Button asChild variant='outline' size='sm'>
-                <Link href='/admin'>관리</Link>
-              </Button>
-            )}
             <AuthStatus />
           </nav>
         </div>
@@ -116,16 +94,6 @@ export default async function Home({ searchParams }: HomeProps) {
                 기력이 그대로인가요?
               </h1>
               <p className='text-lg leading-8 text-balance text-stone-600 sm:text-xl'>혁신적인 1:1 온라인 바둑 과외</p>
-
-              {error && (
-                <Alert variant='destructive' className='max-w-sm text-left'>
-                  <AlertDescription>
-                    {error === 'guest'
-                      ? '게스트는 복기실을 만들 수 없습니다. 로그인 후 다시 시도해 주세요.'
-                      : '복기실을 만들지 못했습니다. 다시 시도해 주세요.'}
-                  </AlertDescription>
-                </Alert>
-              )}
 
               <ApplyButton text='무료 상담 신청하기' place='hero' />
             </div>
@@ -237,7 +205,7 @@ export default async function Home({ searchParams }: HomeProps) {
               </Button>
             </div>
 
-            <ReportGuide samples={sampleReports} />
+            <ReportGuide />
           </div>
         </section>
 

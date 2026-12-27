@@ -7,6 +7,7 @@ import { DeleteDialog } from '@/app/admin/_components/DeleteDialog';
 import { deleteRoomAsAdmin } from '@/features/rooms/api/admin-actions';
 import type { AdminRoom } from '@/features/rooms/api/admin-queries';
 import { Button } from '@/shared/components/ui/button';
+import { roomPath } from '@/shared/utils/paths';
 
 type RoomRowProps = { room: AdminRoom; createdLabel: string; activeLabel: string };
 
@@ -37,7 +38,7 @@ export function RoomRow({ room, createdLabel, activeLabel }: RoomRowProps) {
       <div className='flex items-center gap-2'>
         {isMember && (
           <Button asChild variant='outline' size='sm'>
-            <Link href={`/rooms/${id}`}>들어가기</Link>
+            <Link href={roomPath(id)}>들어가기</Link>
           </Button>
         )}
         <DeleteDialog

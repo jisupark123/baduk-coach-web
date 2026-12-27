@@ -78,7 +78,9 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
       const member = await newVisitor();
 
       // 로그인한 회원은 초대 페이지를 열자마자 입장 요청이 나간다
-      await qaLogin(member, name, new URL(inviteUrl).pathname);
+      const { pathname, search } = new URL(inviteUrl);
+
+      await qaLogin(member, name, `${pathname}${search}`);
       await expectJoinWaiting(member);
       await approveFirstJoinRequest(page);
       await expectInRoom(member, room);

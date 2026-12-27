@@ -5,6 +5,7 @@ import type { Page } from '@playwright/test';
 import { ageRoom, roomExists, roomIdleSeconds, runCleanup } from './support/db';
 import { expect, test } from './support/fixtures';
 import { statusScreen } from './support/room';
+import { roomPath } from '../src/shared/utils/paths';
 
 /** 방 화면이 `touch_room` RPC 를 보내고 서버가 true(멤버)로 답하는 것을 기다린다 */
 async function waitForTouch(page: Page) {
@@ -62,7 +63,7 @@ test('참가자가 모두 탭을 닫고 신호가 끊기면 방이 정리되고,
   runCleanup({ roomId: room.id, ageMinutes: 11 });
   expect(roomExists(room.id)).toBe(false);
 
-  await page.goto(`/rooms/${room.id}`);
+  await page.goto(roomPath(room.id));
   await expectRoomEnded(page);
 });
 

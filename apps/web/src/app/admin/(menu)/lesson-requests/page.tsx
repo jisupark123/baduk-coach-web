@@ -1,15 +1,19 @@
-import { notFound } from 'next/navigation';
+'use client';
+
+import { useQuery } from '@tanstack/react-query';
 
 import { LessonRequestRow } from '@/app/admin/(menu)/lesson-requests/_components/LessonRequestRow';
 import { formatTime } from '@/app/admin/_components/format-time';
-import { hasRole } from '@/features/auth/api/roles';
+import { ListLoading } from '@/app/admin/_components/ListLoading';
 import { getAllLessonRequests } from '@/features/lesson-requests/api/queries';
+import { throwWithoutData } from '@/shared/lib/query-client';
 
-export default async function AdminLessonRequestsPage() {
-  // layout 과 page 는 함께 렌더되므로 여기서도 확인한다
-  if (!(await hasRole('admin'))) notFound();
-
-  const requests = await getAllLessonRequests();
+export default function AdminLessonRequestsPage() {
+  const { data: requests } = useQuery({
+    queryKey: ['admin', 'lesson-requests'],
+    queryFn: getAllLessonRequests,
+    throwOnError: throwWithoutData,
+  });
 
   return (
     <>
@@ -20,7 +24,9 @@ export default async function AdminLessonRequestsPage() {
         </p>
       </div>
 
-      {requests.length === 0 ? (
+      {!requests ? (
+        <ListLoading />
+      ) : requests.length === 0 ? (
         <p className='rounded-xl border border-dashed border-stone-300 p-10 text-center text-stone-600'>
           아직 받은 요청이 없어요.
         </p>

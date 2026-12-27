@@ -1,7 +1,5 @@
-import 'server-only';
-
 import { BOARD_OP_COLUMNS, parseBoardOps, type BoardOp } from '@/features/rooms/board/op-types';
-import { createClient } from '@/shared/lib/supabase/server';
+import { getSupabase } from '@/shared/lib/supabase/client';
 
 /**
  * 방의 메인 수순 전체.
@@ -11,7 +9,7 @@ import { createClient } from '@/shared/lib/supabase/server';
  * (`room_snapshots` 는 훨씬 긴 기보를 다루게 될 때를 위해 스키마만 열어 두었다)
  */
 export async function getRoomOps(roomId: string): Promise<BoardOp[]> {
-  const supabase = await createClient();
+  const supabase = getSupabase();
 
   const { data, error } = await supabase
     .from('board_ops')

@@ -7,6 +7,7 @@ Next.js 웹 앱입니다. 이 문서의 경로는 `apps/web` 기준입니다. �
 - 검사·빌드·패키지 설치는 이 폴더에서 실행하세요: `pnpm check`(lint·typecheck·test), `pnpm build`, `pnpm add <pkg>`.
 - 로컬 Supabase 스택을 보는 dev 서버는 레포 루트의 `pnpm dev`로 띄웁니다. 이 폴더의 `pnpm dev:remote`는 운영 Supabase(`.env.local`)를 봅니다.
 - 웹 env 는 이 폴더의 `.env.local`입니다.
+- 서버 없이 정적 파일로 배포합니다. 서버 액션·`[id]` 라우트·비밀값을 쓸 수 없으므로, 화면이나 데이터 흐름을 더하기 전에 [`docs/DEPLOY.md`](./docs/DEPLOY.md)를 확인하세요.
 
 ## 테스트 (Tests)
 

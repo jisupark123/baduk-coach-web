@@ -1,13 +1,11 @@
-import 'server-only';
-
 import type { ConsultInput } from '@/features/consults/consult';
-import { createClient } from '@/shared/lib/supabase/server';
+import { getSupabase } from '@/shared/lib/supabase/client';
 
 export type Consult = ConsultInput & { id: string; createdAt: string };
 
-/** 받은 상담 신청. 새 신청이 위에 온다. 관리자인지는 부르는 쪽이 먼저 확인한다 */
+/** 받은 상담 신청. 새 신청이 위에 온다. 관리자가 아니면 RLS 가 막아 빈 목록이 온다 */
 export async function getAllConsults(): Promise<Consult[]> {
-  const supabase = await createClient();
+  const supabase = getSupabase();
   const { data, error } = await supabase
     .from('consult_requests')
     .select('id, name, phone, lesson, rank, available_time, wish, created_at')

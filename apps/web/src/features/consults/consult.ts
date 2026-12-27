@@ -22,7 +22,7 @@ export function normalizeConsultPhone(input: string) {
 
 type ParseResult = { ok: true; value: ConsultInput } | { ok: false; error: 'phone' | 'invalid' };
 
-/** 신청 내용을 다듬고 확인한다. 서버 액션의 인자는 밖에서 온 값이라 타입을 믿지 않는다 */
+/** 신청 내용을 다듬고 확인한다. */
 export function parseConsult(input: unknown): ParseResult {
   if (typeof input !== 'object' || input === null) return { ok: false, error: 'invalid' };
 
