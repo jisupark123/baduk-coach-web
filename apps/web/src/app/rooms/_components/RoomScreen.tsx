@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { SoundProvider } from '@dodagames/go';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter, useSearchParams } from 'next/navigation';
 
@@ -48,6 +49,12 @@ function RoomEntrance({ roomId }: { roomId: string }) {
 export function RoomScreen() {
   const roomId = useSearchParams().get('id');
 
-  // 다른 방으로 옮기면 상태를 모두 새로 만든다
-  return roomId ? <RoomEntrance key={roomId} roomId={roomId} /> : <RoomUnavailable />;
+  if (!roomId) return <RoomUnavailable />;
+
+  return (
+    <SoundProvider>
+      {/* 다른 방으로 옮기면 상태를 모두 새로 만든다 */}
+      <RoomEntrance key={roomId} roomId={roomId} />
+    </SoundProvider>
+  );
 }

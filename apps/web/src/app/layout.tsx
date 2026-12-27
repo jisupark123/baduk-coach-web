@@ -1,7 +1,7 @@
 import '@/styles/globals.css';
 
 import type { Metadata } from 'next';
-import { Geist, Geist_Mono, Manrope, Inter, Noto_Sans_KR, Noto_Serif_KR } from 'next/font/google';
+import { Geist, Geist_Mono, Noto_Sans_KR, Noto_Serif_KR } from 'next/font/google';
 
 import { Providers } from '@/app/providers';
 import { SITE_NAME, SITE_URL } from '@/shared/utils/site';
@@ -14,16 +14,8 @@ const geistSans = Geist({
 const geistMono = Geist_Mono({
   variable: '--font-geist-mono',
   subsets: ['latin'],
-});
-
-const manrope = Manrope({
-  variable: '--font-manrope',
-  subsets: ['latin'],
-});
-
-const inter = Inter({
-  variable: '--font-inter',
-  subsets: ['latin'],
+  // 복기실의 파일 이름에만 쓴다. 모든 페이지가 미리 받지 않게 한다
+  preload: false,
 });
 
 // 홈(과외 소개)의 한글 글꼴 — 제목은 명조, 본문은 고딕 (docs/marketing/DESIGN_DIRECTION.md)
@@ -58,7 +50,7 @@ export default function RootLayout({
     // data-scroll-behavior — 홈의 부드러운 스크롤을 페이지를 옮길 때는 끄도록 Next.js 에 알린다
     <html lang='ko' className='dark' data-scroll-behavior='smooth'>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} ${manrope.variable} ${inter.variable} ${notoSerifKr.variable} ${notoSansKr.variable} overflow-x-hidden antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} ${notoSerifKr.variable} ${notoSansKr.variable} overflow-x-hidden antialiased`}
       >
         <Providers>{children}</Providers>
       </body>

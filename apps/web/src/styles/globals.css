@@ -9,8 +9,6 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  --font-manrope: var(--font-manrope);
-  --font-inter: var(--font-inter);
   --font-serif-kr: var(--font-noto-serif-kr);
   --font-sans-kr: var(--font-noto-sans-kr);
   --color-sidebar-ring: var(--sidebar-ring);
