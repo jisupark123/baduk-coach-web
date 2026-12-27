@@ -76,6 +76,36 @@ export type Database = {
         };
         Relationships: [];
       };
+      lesson_requests: {
+        Row: {
+          created_at: string;
+          detail: string;
+          id: string;
+          kind: string;
+          lesson: string;
+          name: string;
+          phone: string;
+        };
+        Insert: {
+          created_at?: string;
+          detail?: string;
+          id?: string;
+          kind: string;
+          lesson: string;
+          name: string;
+          phone: string;
+        };
+        Update: {
+          created_at?: string;
+          detail?: string;
+          id?: string;
+          kind?: string;
+          lesson?: string;
+          name?: string;
+          phone?: string;
+        };
+        Relationships: [];
+      };
       profiles: {
         Row: {
           avatar_url: string | null;

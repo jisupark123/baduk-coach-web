@@ -37,6 +37,13 @@ const COLLECTED_ITEMS: readonly CollectedItem[] = [
     retention: '수업이 끝날 때까지. 전자상거래법에 따라 계약·결제 기록은 5년, 불만·분쟁 처리 기록은 3년 보관해요.',
   },
   {
+    title: '수업 변경·취소·환불을 요청할 때',
+    items: '이름, 전화번호, 요청 종류, 어떤 수업인지, 요청한 시각',
+    optionalItems: '희망 일시나 사유',
+    purpose: '요청한 분이 맞는지 확인하고, 일정을 바꾸거나 수업료를 돌려드리는 데 써요.',
+    retention: '취소·환불 요청은 전자상거래법에 따라 5년, 일정 변경 요청은 수업이 끝날 때까지 보관해요.',
+  },
+  {
     title: '구글로 로그인할 때',
     items: '이메일, 이름, 프로필 사진, 구글 계정 식별값',
     purpose: '로그인하고, 복기실에서 참가자를 구분하는 데 써요. 구글에서 받아요.',
@@ -107,7 +114,7 @@ export default function PrivacyPage() {
       <PolicySection title='5. 안전하게 지키는 방법'>
         <ul className={LIST}>
           <li>사이트와 주고받는 정보는 암호화해서 보내요.</li>
-          <li>상담 신청 내용은 권한을 받은 관리자만 볼 수 있어요.</li>
+          <li>상담 신청과 수업 요청 내용은 권한을 받은 관리자만 볼 수 있어요.</li>
           <li>구글로 로그인하므로 비밀번호를 받거나 저장하지 않아요.</li>
         </ul>
       </PolicySection>
