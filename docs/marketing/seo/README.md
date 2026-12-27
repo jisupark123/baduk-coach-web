@@ -11,6 +11,7 @@
 | 검색 엔진의 규칙 (공식 문서로 확인한 것)    | [search-engine-rules.md](./search-engine-rules.md) | 문서          |
 | 무엇을 왜 바꿨고 결과가 어땠는가            | [changes.md](./changes.md)                         | 문서          |
 | 검색 결과에 보이는 제목·설명                | `apps/web/src/app/`의 `metadata`                   | 코드          |
+| 링크를 공유할 때 보이는 이미지              | `apps/web/src/app/opengraph-image.png`             | 코드          |
 | 페이지 본문 문구                            | `apps/web/src/app/`의 각 `page.tsx`                | 코드          |
 | 노출 수, 클릭 수, 유입 검색어               | 구글 서치 콘솔, 네이버 서치어드바이저              | 콘솔          |
 | 제품이 누구를 위한 것이고 무엇을 약속하는가 | [POSITIONING.md](../POSITIONING.md)                | 문서          |
@@ -46,7 +47,7 @@
 - 첫 화면은 과외를 소개한다. 레슨이 진행되는 순서, 기보 리포트 소개, 사범님 소개, 수업을 받고 나면 달라지는 것, 수업료(레슨·기보 리포트 두 트랙), 상담 신청 양식, 자주 묻는 질문이 있다.
 - 사범님 카드는 한 명이 있다.
 - 신청 양식으로 상담 신청을 받는다([consults](../../../apps/web/src/features/consults/README.md)).
-- `sitemap`, `robots`, 공유 이미지(Open Graph), 구조화 데이터가 없다. 내보내지 않는 페이지에는 모두 `noindex`가 있다. 같은 사이트가 열리는 `pages.dev` 주소도 응답 헤더로 뺀다(`apps/web/public/_headers`).
+- `sitemap`, `robots`, 구조화 데이터가 없다. 공유 이미지(Open Graph)는 코드에 있고 아직 배포하지 않았다([changes.md](./changes.md)). 내보내지 않는 페이지에는 모두 `noindex`가 있다. 같은 사이트가 열리는 `pages.dev` 주소도 응답 헤더로 뺀다(`apps/web/public/_headers`).
 - 운영 도메인은 `hansu.app`이다. 구글 서치 콘솔과 네이버 서치어드바이저에는 아직 등록하지 않았다.
 - 방문 기록은 사이트가 직접 남긴다. 무엇을 남기고 어떻게 보는지는 [analytics](../../../apps/web/src/features/analytics/README.md)에 있다.
 

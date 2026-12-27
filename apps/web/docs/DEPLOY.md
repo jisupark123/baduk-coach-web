@@ -59,6 +59,7 @@ Secret 과 환경변수는 빌드할 때만 쓰인다. 실행 중에 필요한 �
 | Supabase Auth 의 URL Configuration                       | Site URL `https://hansu.app`, Redirect URLs `https://hansu.app/**`   | Google 로그인 뒤 다른 주소로 간다    |
 | 릴레이의 `ALLOWED_ORIGINS`([운영](../../server/deploy/docs/operations.md)) | `https://hansu.app`                                | 커서가 늘 Supabase 로만 오간다       |
 | [env.ts](../src/features/analytics/env.ts)의 `PRODUCTION_HOST`와 DB 의 `private.is_production_origin` | 이미 `hansu.app`을 담고 있다 | 손님의 기록과 알림이 걸러진다 |
+| [layout.tsx](../src/app/layout.tsx)의 `metadataBase`      | `https://hansu.app`                                                  | 공유한 링크에 이미지가 나오지 않는다 |
 
 미리보기 주소에서 Google 로그인을 시험하려면 Redirect URLs 에 `https://<프로젝트>.pages.dev/**`도 더한다.
 

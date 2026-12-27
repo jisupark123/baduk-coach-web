@@ -38,9 +38,13 @@ const notoSansKr = Noto_Sans_KR({
 });
 
 export const metadata: Metadata = {
+  // 공유 이미지(opengraph-image.png)의 주소는 https 로 시작하는 전체 주소여야 한다. 운영 도메인을 바꾸면 함께 고친다
+  metadataBase: new URL('https://hansu.app'),
   title: '다음 한 수 | 온라인 바둑 과외',
   description:
     '성인을 위한 온라인 바둑 과외예요. 사범님이 바로 앞에 앉아 있는 것처럼, 같은 판에서 함께 놓아 보며 배워요.',
+  // 제목과 설명은 적지 않는다. 비워 두면 페이지마다 자기 제목과 설명이 들어간다
+  openGraph: { type: 'website', siteName: '다음 한 수', locale: 'ko_KR' },
 };
 
 export default function RootLayout({
