@@ -42,3 +42,23 @@ export function PolicySection({ title, children }: { title: string; children: Re
     </section>
   );
 }
+
+/** 이름표와 내용을 줄마다 보여 주는 카드. 제목과 줄 사이를 선으로 나눈다 */
+export function PolicyCard({ title, children }: { title?: string; children: ReactNode }) {
+  return (
+    <div className='rounded-2xl border border-stone-200 bg-white p-5 sm:p-7'>
+      {title && <h3 className='mb-4 border-b border-stone-200 pb-4 text-lg font-bold text-stone-900'>{title}</h3>}
+      <dl className='divide-y divide-stone-200'>{children}</dl>
+    </div>
+  );
+}
+
+/** 이름표와 내용 한 줄. 휴대폰에서는 위아래로 쌓는다 */
+export function PolicyRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className='py-4 first:pt-0 last:pb-0 sm:grid sm:grid-cols-4 sm:gap-4'>
+      <dt className='text-sm leading-7 font-bold text-stone-600'>{label}</dt>
+      <dd className='sm:col-span-3'>{children}</dd>
+    </div>
+  );
+}
