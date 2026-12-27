@@ -88,6 +88,10 @@ pnpm test:db                                   # supabase/tests/database/*.test.
 | `apps/server/supabase/tests/database/lesson_requests.test.sql`         | 수업 변경·취소·환불 요청 — 방문자는 넣기만 하고, 관리자만 읽고 지운다                                                                                               |
 | `apps/server/supabase/tests/database/analytics_events.test.sql`        | 방문 기록 — 방문자는 넣기만 하고 아무도 API 로 읽지 못한다, 다시 보낸 기록은 한 번만 남는다, 1년이 되면 지운다                                                      |
 | `apps/server/supabase/tests/database/analytics_daily_summary.test.sql` | 하루 요약 — 그날의 운영 손님만 센다(관리자와 시험 기록은 뺀다), 넣은 값이 Slack 의 명령으로 읽히지 않는다, 웹훅 주소가 있을 때만 보낸다                             |
+| `apps/server/supabase/tests/database/report_launch_alerts.test.sql` | 출시 알림 신청 — 방문자는 번호를 남기기만 하고 읽지 못한다, 신청마다 기보가 남는다, 기간이 지나면 지운다 |
+| `apps/server/supabase/tests/database/slack_notices.test.sql` | Slack 알림 — 손님의 신청만 알린다, 이름·전화번호·사유·기보가 나가지 않는다, 알림이 실패해도 신청은 남는다 |
+| `apps/server/supabase/tests/database/sgf_load.test.sql` | SGF 적재 — 수순이 통째로 바뀌고 재생 위치가 마지막 수에 놓인다, 방장만 적재한다, 같은 요청을 두 번 적재하지 않는다 |
+| `apps/server/supabase/tests/database/user_board_preferences.test.sql` | 반상 표시 설정 — 바꾸지 않은 항목은 꺼진 값이다, 본인 설정만 보고 쓴다 |
 
 ## 3. 시나리오
 

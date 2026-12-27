@@ -59,10 +59,13 @@ Secret 과 환경변수는 빌드할 때만 쓰인다. 실행 중에 필요한 �
 | Supabase Auth 의 URL Configuration                       | Site URL `https://hansu.app`, Redirect URLs `https://hansu.app/**`   | Google 로그인 뒤 다른 주소로 간다    |
 | 릴레이의 `ALLOWED_ORIGINS`([운영](../../server/deploy/docs/operations.md)) | `https://hansu.app`                                | 커서가 늘 Supabase 로만 오간다       |
 | [env.ts](../src/features/analytics/env.ts)의 `PRODUCTION_HOST`와 DB 의 `private.is_production_origin` | 이미 `hansu.app`을 담고 있다 | 손님의 기록과 알림이 걸러진다 |
-| [site.ts](../src/shared/utils/site.ts)의 `SITE_URL` | `https://hansu.app` | 공유 이미지·사이트맵·canonical 이 다른 주소를 가리킨다 |
+| [site.ts](../src/shared/utils/site.ts)의 `SITE_URL`       | `https://hansu.app`                                                  | 공유 이미지·사이트맵·canonical 이 다른 주소를 가리킨다 |
+| 구글 서치 콘솔과 네이버 서치어드바이저([검색 노출](../../../docs/marketing/seo/README.md)) | 새 주소를 등록하고 사이트맵을 제출한다 | 검색 상태와 유입 검색어를 볼 수 없다 |
+
+Cloudflare DNS 의 `google-site-verification` TXT 레코드와 [page.tsx](../src/app/page.tsx)의 `naver-site-verification`은 검색 콘솔의 소유 확인이다. 지우면 확인이 풀린다.
 
 미리보기 주소에서 Google 로그인을 시험하려면 Redirect URLs 에 `https://<프로젝트>.pages.dev/**`도 더한다.
 
 ## 되돌리기
 
-Pages 의 Deployments 에서 이전 배포를 골라 Rollback 한다. DB 는 함께 되돌아가지 않는다. 예전 Vercel 사이트(`baduk-coach-web.vercel.app`)는 Git 연결을 끊어 새 코드가 배포되지 않는다.
+Pages 의 Deployments 에서 이전 배포를 골라 Rollback 한다. DB 는 함께 되돌아가지 않는다. 예전 Vercel 사이트(`baduk-coach-web.vercel.app`)는 열리지 않는다(404).
