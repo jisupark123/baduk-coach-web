@@ -1,13 +1,9 @@
 import { notFound } from 'next/navigation';
 
 import { ConsultRow } from '@/app/admin/(menu)/consults/_components/ConsultRow';
+import { formatTime } from '@/app/admin/_components/format-time';
 import { hasRole } from '@/features/auth/api/roles';
 import { getAllConsults } from '@/features/consults/api/queries';
-
-const formatTime = (value: string) =>
-  new Intl.DateTimeFormat('ko-KR', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Asia/Seoul' }).format(
-    new Date(value),
-  );
 
 export default async function AdminConsultsPage() {
   // layout 과 page 는 함께 렌더되므로 여기서도 확인한다
