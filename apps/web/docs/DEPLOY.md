@@ -44,6 +44,8 @@ GitHub 저장소를 연결한다. `main`에 push 하면 운영에, 다른 브랜
 
 `QA_LOGIN`은 넣지 않는다.
 
+Secret 과 환경변수는 빌드할 때만 쓰인다. 실행 중에 필요한 비밀값(Slack 웹훅 주소)은 운영 DB 의 Vault 에 둔다.
+
 무료 플랜의 한도는 한 달 빌드 500회, 사이트 하나에 파일 20,000개, 파일 하나에 25MiB 다([공식 문서](https://developers.cloudflare.com/pages/platform/limits/), 2026-12-27 확인).
 
 ## 주소를 연결할 때 함께 바꾸는 곳
@@ -60,17 +62,6 @@ GitHub 저장소를 연결한다. `main`에 push 하면 운영에, 다른 브랜
 
 미리보기 주소에서 Google 로그인을 시험하려면 Redirect URLs 에 `https://<프로젝트>.pages.dev/**`도 더한다.
 
-## 처음 옮기는 순서
-
-방 화면과 초대 링크의 주소가 바뀌므로 수업이 없는 시간에 한다. 전에 복사해 둔 `/rooms/<id>`·`/invite/<token>` 링크는 열리지 않는다.
-
-1. 운영 DB 에 마이그레이션을 적용한다([LOCAL_DEV.md](../../../docs/LOCAL_DEV.md) §8). 먼저 하지 않으면 저장 실패 알림이 동작하지 않는다.
-2. `main`에 push 하고, 위 설정으로 Pages 프로젝트를 만들어 첫 배포를 한다.
-3. Vault 에 웹훅 주소를 넣는다([Slack 알림](../src/shared/lib/slack/README.md)). push 전에 넣으면 이전 웹과 DB 가 같은 신청을 두 번 알린다.
-4. `pages.dev` 주소에서 홈, 로그인, 복기실 만들기와 초대, 관리 화면을 확인한다.
-5. 위 표대로 `hansu.app`을 연결한다. `hansu.app`에서 Google 로그인과 상담 신청(Slack 도착까지)을 확인한다.
-6. Vercel 프로젝트의 Git 연결을 끊고 환경변수의 웹훅 주소를 지운다.
-
 ## 되돌리기
 
-Pages 의 Deployments 에서 이전 배포를 골라 Rollback 한다. DB 는 함께 되돌아가지 않는다.
+Pages 의 Deployments 에서 이전 배포를 골라 Rollback 한다. DB 는 함께 되돌아가지 않는다. 예전 Vercel 사이트(`baduk-coach-web.vercel.app`)는 Git 연결을 끊어 새 코드가 배포되지 않는다.
