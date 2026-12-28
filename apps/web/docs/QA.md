@@ -23,7 +23,7 @@ http://localhost:<웹 포트>/auth/qa-login?as=<이름>&next=<경로>
   `handle_new_user` 트리거가 닉네임으로 옮긴다), 있으면 로그인만 합니다. 비밀번호는 고정값입니다(`src/features/auth/qa-login.ts`).
 - 이미 다른 계정(게스트 포함)으로 로그인돼 있어도 그 브라우저의 세션을 QA 계정으로 바꿉니다.
 - 웹 포트는 `pnpm dev`의 주소 표에 `QA 로그인` 줄로 나옵니다(메인 3100, worktree 는 slot 별).
-- 로그인 페이지(`/login`)에도 아래 차단 조건을 만족할 때만 `테스트 계정으로 로그인 (QA)`(`as=owner`)과 `관리자로 로그인 (QA)`(`as=admin`) 버튼이 보입니다. 두 버튼 모두 로그인 페이지의 `next`를 그대로 넘깁니다. `admin` 계정도 로컬 DB 에 관리자 역할을 넣어야 관리자가 됩니다(아래).
+- 로그인 페이지(`/login`)에도 아래 차단 조건을 만족할 때만 `테스트 계정으로 로그인 (QA)`(`as=owner`)과 `관리자로 로그인 (QA)`(`as=admin`) 버튼이 보입니다. 두 버튼 모두 로그인 페이지의 `next`를 그대로 넘깁니다. `admin` 계정은 DB 를 새로 만들 때 관리자 역할까지 들어갑니다(아래).
 
 쓰는 방법:
 
@@ -33,7 +33,9 @@ http://localhost:<웹 포트>/auth/qa-login?as=<이름>&next=<경로>
 | 브라우저 자동화 에이전트 | 같은 주소로 이동한다. 초대 링크로 들어갈 참가자는 `?as=<이름>&next=/invite?token=<토큰>`으로 바로 입장 요청까지 간다                                                                                         |
 | Playwright               | `e2e/support/auth.ts`의 `qaLogin(page, name, next)` — 같은 주소를 연다                                                                                                                                       |
 
-관리자 역할은 화면으로 줄 수 없습니다. 한 번 로그인해 계정을 만든 뒤 로컬 DB(Supabase Studio 의 SQL Editor)에서 줍니다. e2e 는 `owner`를 일반 회원으로 보므로 `?as=admin`을 씁니다.
+관리자는 `?as=admin`으로 로그인합니다. 로컬 DB 를 새로 만들 때(첫 `pnpm db:start`, `pnpm db:reset`) `apps/server/supabase/seed.sql`이 이 계정과 관리자 역할을 넣습니다. e2e 는 `owner`를 일반 회원으로 보므로 `owner`에는 관리자 역할을 주지 않습니다.
+
+seed 가 생기기 전에 만든 DB 이거나 역할이 빠졌으면, `?as=admin`으로 한 번 로그인한 뒤 로컬 DB(Supabase Studio 의 SQL Editor)에서 줍니다. 관리자 역할은 화면으로 줄 수 없습니다.
 
 ```sql
 insert into public.user_roles (user_id, role)

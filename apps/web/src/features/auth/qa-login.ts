@@ -9,6 +9,7 @@ export const QA_DEFAULT_NAME = 'owner';
 /**
  * QA 계정 공용 비밀번호. 로컬 스택에서만 쓰이므로 비밀이 아니다 —
  * 운영 빌드의 코드에도 담겨 누구나 볼 수 있으므로, 운영 Supabase 에 QA 계정을 만들지 않는다(페이지는 isQaLoginEnabled 가 막는다).
+ * `qa-admin` 계정은 apps/server/supabase/seed.sql 이 같은 값으로 만든다 — 바꾸면 함께 바꾼다.
  */
 export const QA_PASSWORD = 'next-hansu-qa-login';
 
