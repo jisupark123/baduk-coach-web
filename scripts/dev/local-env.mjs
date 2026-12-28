@@ -98,28 +98,30 @@ function publishableKey(status) {
  * Next 앱이 이 체크아웃의 로컬 스택을 보게 하는 값.
  * 쿠키 이름을 체크아웃마다 다르게 둔다 — 쿠키는 포트로 격리되지 않아(localhost 전체가 공유) 기본 이름(`sb-127-auth-token`)을 쓰면
  * 메인·worktree 가 서로의 세션을 덮어쓴다(apps/web/src/shared/lib/supabase/cookie-options.ts).
+ * `tailscale`(tailscale.mjs 의 tailscaleUrls)을 주면 localhost 대신 tailnet 주소를 넣는다 — 폰에서 localhost 는 폰 자신이다.
  */
-export function appEnv(ctx, status) {
+export function appEnv(ctx, status, tailscale = null) {
   return {
-    NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${ctx.ports.api}`,
+    NEXT_PUBLIC_SUPABASE_URL: tailscale?.apiUrl ?? `http://127.0.0.1:${ctx.ports.api}`,
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: publishableKey(status),
     NEXT_PUBLIC_SUPABASE_COOKIE_NAME: ctx.isMain ? 'sb-next-hansu-local-auth-token' : `sb-next-hansu-wt${ctx.info.slot}-auth-token`,
     // 커서 릴레이(dev.mjs 가 함께 띄운다). 연결하지 못하면 웹은 Supabase Realtime 으로 커서를 보낸다
-    NEXT_PUBLIC_CURSOR_RELAY_URL: `ws://localhost:${ctx.ports.relay}/cursor`,
+    NEXT_PUBLIC_CURSOR_RELAY_URL: tailscale?.relayUrl ?? `ws://localhost:${ctx.ports.relay}/cursor`,
   };
 }
 
 /**
- * 커서 릴레이 서버가 이 체크아웃의 스택을 보게 하는 환경변수(apps/server/src/config.ts). Origin 은 이 체크아웃의 웹만 허용한다.
+ * 커서 릴레이 서버가 이 체크아웃의 스택을 보게 하는 환경변수(apps/server/src/config.ts). Origin 은 이 체크아웃의 웹만 허용한다
+ * (`tailscaleOrigin`을 주면 tailnet 에 연 웹 주소도).
  * 운영 VM 의 값은 apps/server/deploy/cloud-init.yaml 이 정한다.
  */
-export function relayEnv(ctx, status) {
+export function relayEnv(ctx, status, tailscaleOrigin) {
   return {
     HOST: '127.0.0.1',
     PORT: String(ctx.ports.relay),
     SUPABASE_URL: `http://127.0.0.1:${ctx.ports.api}`,
     SUPABASE_PUBLISHABLE_KEY: publishableKey(status),
-    ALLOWED_ORIGINS: `http://localhost:${ctx.ports.web}`,
+    ALLOWED_ORIGINS: [`http://localhost:${ctx.ports.web}`, tailscaleOrigin].filter(Boolean).join(','),
   };
 }
 

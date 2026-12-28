@@ -17,6 +17,8 @@ const NAME_PATTERN = /^[a-z0-9-]{1,32}$/;
 
 /** 로컬 Supabase 스택으로 보는 호스트 */
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost']);
+/** `pnpm dev -- --tailscale`이 로컬 스택을 여는 tailnet 주소. 운영 Supabase 는 이 도메인을 쓸 수 없다 */
+const TAILNET_SUFFIX = '.ts.net';
 
 type QaLoginEnv = {
   QA_LOGIN?: string | undefined;
@@ -26,13 +28,15 @@ type QaLoginEnv = {
 /**
  * QA 로그인을 열어도 되는가 — 이중 차단. 둘 다 만족해야 연다.
  * 1. `QA_LOGIN=1`: 서버 전용 환경변수. scripts/dev/dev.mjs 가 로컬 스택용 `next dev`에만 넘긴다(`pnpm dev:remote`·운영 빌드에는 없다).
- * 2. Supabase URL 호스트가 127.0.0.1·localhost: 누가 실수로 1번을 켜도 운영 Supabase 에 QA 계정을 만들지 않는다.
+ * 2. Supabase URL 호스트가 127.0.0.1·localhost·`*.ts.net`: 누가 실수로 1번을 켜도 운영 Supabase 에 QA 계정을 만들지 않는다.
  */
 export function isQaLoginEnabled(env: QaLoginEnv): boolean {
   if (env.QA_LOGIN !== '1') return false;
 
   try {
-    return LOCAL_HOSTS.has(new URL(env.NEXT_PUBLIC_SUPABASE_URL ?? '').hostname);
+    const { hostname } = new URL(env.NEXT_PUBLIC_SUPABASE_URL ?? '');
+
+    return LOCAL_HOSTS.has(hostname) || hostname.endsWith(TAILNET_SUFFIX);
   } catch {
     return false;
   }

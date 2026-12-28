@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: 'QA 로그인 | 다음 한 수', robo
  *
  * 이중 차단(src/features/auth/qa-login.ts 의 isQaLoginEnabled) — 하나라도 아니면 404 로 경로가 없는 것처럼 보인다.
  * 1. 서버 전용 환경변수 `QA_LOGIN=1`: scripts/dev/dev.mjs 가 로컬 스택용 `next dev`에만 넘긴다. `pnpm dev:remote`·운영 빌드에는 없다.
- * 2. `NEXT_PUBLIC_SUPABASE_URL` 호스트가 127.0.0.1·localhost: 1번이 잘못 켜져도 운영 Supabase 에 고정 비밀번호 계정을 만들지 않는다.
+ * 2. `NEXT_PUBLIC_SUPABASE_URL` 호스트가 127.0.0.1·localhost·`*.ts.net`(tailnet 에 연 로컬 스택): 1번이 잘못 켜져도 운영 Supabase 에 고정 비밀번호 계정을 만들지 않는다.
  */
 export default function QaLoginPage() {
   const isEnabled = isQaLoginEnabled({

@@ -46,7 +46,7 @@ on conflict do nothing;
 둘 다 만족할 때만 열리고, 아니면 404 입니다(`src/app/auth/qa-login/page.tsx`). 고정 비밀번호는 운영 빌드의 코드에도 담기므로, 운영 Supabase 에 QA 계정을 만들지 않습니다.
 
 1. 서버 환경변수 `QA_LOGIN=1` — 레포 루트의 `pnpm dev`(`scripts/dev/dev.mjs`)가 로컬 스택용 `next dev`에만 넘깁니다. `pnpm dev:remote`·운영에는 없습니다.
-2. `NEXT_PUBLIC_SUPABASE_URL` 호스트가 `127.0.0.1`·`localhost` — 1번이 잘못 켜져도 운영 Supabase 에 QA 계정을 만들지 않습니다.
+2. `NEXT_PUBLIC_SUPABASE_URL` 호스트가 `127.0.0.1`·`localhost`·`*.ts.net`(`pnpm dev -- --tailscale`이 tailnet 에 연 로컬 스택) — 1번이 잘못 켜져도 운영 Supabase 에 QA 계정을 만들지 않습니다.
 
 예전에 띄운 서버(QA 로그인을 넣기 전)나 `pnpm dev:remote`에서는 404 가 납니다. 레포 루트에서 `pnpm dev`로 다시 띄웁니다.
 

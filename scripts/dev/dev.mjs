@@ -7,6 +7,7 @@
  * 사용법 (레포 어디서든):
  *   pnpm -w dev                 # 로컬 Supabase 스택 + Next dev 서버 + 커서 릴레이 서버
  *   pnpm -w dev -- --turbo      # `--` 뒤는 `next dev`에 그대로 넘긴다
+ *   pnpm -w dev -- --tailscale  # 같은 tailnet 의 폰에서도 HTTPS 로 접속하게 연다(tailscale.mjs, docs/LOCAL_DEV.md §9)
  *   pnpm -w dev:web             # 스택 없이 `apps/web/.env.local`의 운영 Supabase 를 보는 Next dev 서버(이 스크립트를 거치지 않는다.
  *                               # apps/web 의 `pnpm dev:remote`와 같다)
  *
@@ -35,6 +36,7 @@ import { createInterface } from 'node:readline';
 
 import { appEnv, readStackStatus } from './local-env.mjs';
 import { isPortOpen } from './net.mjs';
+import { openTailscale } from './tailscale.mjs';
 import { requireContext, SERVER_DIR, WEB_DIR } from './worktree-info.mjs';
 
 function fail(message) {
@@ -165,6 +167,12 @@ function summary(ctx) {
     ['Studio', `http://127.0.0.1:${ports.studio}`],
     ['메일함', `http://127.0.0.1:${ports.mail}  (Mailpit — 로컬에서 보낸 메일)`],
     ['DB', `postgresql://postgres:postgres@127.0.0.1:${ports.db}/postgres`],
+    ...(tailscale
+      ? [
+          ['Tailscale', `${tailscale.webOrigin}  (폰·맥북 모두 이 주소로 접속)`],
+          ['폰 QA 로그인', `${tailscale.webOrigin}/auth/qa-login?as=owner`],
+        ]
+      : []),
     ['스택', `${ctx.projectId}  (내리기: apps/server 에서 pnpm db:stop)`],
   ];
   // 한글은 터미널에서 두 칸을 차지한다 — 글자 수가 아니라 표시 폭으로 맞춘다
@@ -209,10 +217,15 @@ async function clearPort(port, label) {
   return !(await isPortOpen(port));
 }
 
-const nextArgs = process.argv.slice(2).filter((arg) => arg !== '--');
+const TAILSCALE_FLAG = '--tailscale';
+const args = process.argv.slice(2).filter((arg) => arg !== '--');
+const nextArgs = args.filter((arg) => arg !== TAILSCALE_FLAG);
 const ctx = requireContext();
 const port = ctx.ports.web;
 const relayPort = ctx.ports.relay;
+/** `--tailscale`로 연 주소들(tailscaleUrls). 쓰지 않으면 null */
+let tailscale = null;
+let stopping = false;
 
 // 1. 포트 확인 — 이 체크아웃에서 남은 프로세스면 정리하고, 아니면 멈춘다(릴레이는 경고만 하고 건너뛴다)
 if (!(await clearPort(port, 'Next dev 서버')))
@@ -225,6 +238,17 @@ if (!relayEnabled)
     `[dev] ⚠️  릴레이 포트 ${relayPort}가 이미 사용 중이라 릴레이 없이 띄웁니다(웹은 커서를 Supabase 로 보낸다): ${portOwner(relayPort) || '사용 중'}`,
   );
 
+// `--tailscale`: 열 수 없으면 스택을 띄우기 전에 멈춘다. 이후 env 는 localhost 대신 여기서 받은 주소를 쓴다
+if (args.includes(TAILSCALE_FLAG)) {
+  try {
+    tailscale = await openTailscale(ctx, (name) => {
+      if (!stopping) console.warn(`[dev] ⚠️  Tailscale 연결(${name})이 끝났습니다. 폰에서 접속하려면 pnpm dev 를 다시 띄우세요.`);
+    });
+  } catch (error) {
+    fail(error.message);
+  }
+}
+
 // 2. 스택·DB — 서버 프로젝트가 소유한다
 const stack = spawnSync('pnpm', ['db:start'], { cwd: join(ctx.root, SERVER_DIR), stdio: 'inherit' });
 
@@ -236,7 +260,9 @@ const status = readStackStatus(ctx);
 if (!status) fail('스택 상태를 읽지 못했습니다. apps/server 에서 `pnpm db:status`로 확인하세요.');
 
 // QA_LOGIN: QA 로그인 경로(apps/web/src/app/auth/qa-login/route.ts)를 연다. 로컬 스택을 보는 여기서만 넘긴다(`pnpm dev:remote`에는 없다)
-const env = { ...process.env, ...appEnv(ctx, status), QA_LOGIN: '1' };
+// TAILSCALE_WEB_ORIGIN: next.config.ts 의 allowedDevOrigins 와 릴레이의 ALLOWED_ORIGINS(relay-dev.mjs)가 읽는다
+const tailscaleEnv = tailscale ? { TAILSCALE_WEB_ORIGIN: tailscale.webOrigin } : {};
+const env = { ...process.env, ...appEnv(ctx, status, tailscale), ...tailscaleEnv, QA_LOGIN: '1' };
 
 console.log(`\n${summary(ctx)}\n`);
 
@@ -250,8 +276,6 @@ const child = spawn(join(webRoot, 'node_modules/.bin/next'), ['dev', '-p', Strin
   stdio: ['ignore', 'inherit', 'inherit'],
   detached: true,
 });
-
-let stopping = false;
 
 /** 프로세스 그룹 전체에 신호를 보낸다. 이미 없으면 무시한다. */
 function signalGroup(pid, signal) {
@@ -281,6 +305,7 @@ async function endGroup(pid) {
 function startRelay() {
   const proc = spawn('pnpm', ['--silent', 'dev:relay'], {
     cwd: join(ctx.root, SERVER_DIR),
+    env: { ...process.env, ...tailscaleEnv },
     stdio: ['ignore', 'pipe', 'pipe'],
     detached: true,
   });

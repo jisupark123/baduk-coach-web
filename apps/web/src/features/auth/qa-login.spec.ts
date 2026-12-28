@@ -6,6 +6,9 @@ describe('isQaLoginEnabled', () => {
   it('QA_LOGIN=1 이고 Supabase 가 로컬이면 연다', () => {
     expect(isQaLoginEnabled({ QA_LOGIN: '1', NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:55321' })).toBe(true);
     expect(isQaLoginEnabled({ QA_LOGIN: '1', NEXT_PUBLIC_SUPABASE_URL: 'http://localhost:30011' })).toBe(true);
+    expect(isQaLoginEnabled({ QA_LOGIN: '1', NEXT_PUBLIC_SUPABASE_URL: 'https://mac.example.ts.net:65321' })).toBe(
+      true,
+    );
   });
 
   it('QA_LOGIN 이 1 이 아니면 닫는다', () => {
@@ -19,6 +22,7 @@ describe('isQaLoginEnabled', () => {
     // 호스트 앞부분만 같은 주소에 속지 않는다
     expect(isQaLoginEnabled({ QA_LOGIN: '1', NEXT_PUBLIC_SUPABASE_URL: 'https://127.0.0.1.example.com' })).toBe(false);
     expect(isQaLoginEnabled({ QA_LOGIN: '1', NEXT_PUBLIC_SUPABASE_URL: 'https://localhost.example.com' })).toBe(false);
+    expect(isQaLoginEnabled({ QA_LOGIN: '1', NEXT_PUBLIC_SUPABASE_URL: 'https://mac.ts.net.example.com' })).toBe(false);
   });
 
   it('Supabase URL 이 없거나 잘못됐으면 닫는다', () => {

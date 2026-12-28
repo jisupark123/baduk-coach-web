@@ -22,7 +22,8 @@ const status = readStackStatus(ctx);
 
 if (!status) fail('로컬 Supabase 스택이 내려가 있습니다. apps/server 에서 `pnpm db:start`로 먼저 띄우세요.');
 
-const env = relayEnv(ctx, status);
+// TAILSCALE_WEB_ORIGIN: 레포 루트의 `pnpm dev -- --tailscale`이 넘긴다
+const env = relayEnv(ctx, status, process.env.TAILSCALE_WEB_ORIGIN);
 const serverRoot = join(ctx.root, SERVER_DIR);
 
 // 레포 루트의 `pnpm dev`는 이 출력의 줄마다 `[relay]`를 붙이므로 여기서는 접두사를 달지 않는다
