@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   EMPTY_CONTENT,
+  isSameInput,
   isSceneIncomplete,
   LIMITS,
   missingForPublish,
@@ -97,5 +98,20 @@ describe('previewScene', () => {
 
   it('장면이 없으면 null 이다', () => {
     expect(previewScene(EMPTY_CONTENT)).toBeNull();
+  });
+});
+
+describe('isSameInput', () => {
+  const input = { title: '제목', playerBlack: '', playerWhite: '', result: '', content: FULL };
+
+  it('키 순서와 제목의 앞뒤 공백은 보지 않는다', () => {
+    const { studyPlan, summary, scenes } = FULL;
+
+    expect(isSameInput(input, { ...input, title: ' 제목 ', content: { studyPlan, summary, scenes } })).toBe(true);
+  });
+
+  it('제목이나 본문이 바뀌면 다르다', () => {
+    expect(isSameInput(input, { ...input, title: '다른 제목' })).toBe(false);
+    expect(isSameInput(input, { ...input, content: withScene({ comment: '고친 설명' }) })).toBe(false);
   });
 });

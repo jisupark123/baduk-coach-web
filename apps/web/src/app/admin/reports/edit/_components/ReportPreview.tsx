@@ -14,7 +14,7 @@ type ReportPreviewProps = {
   content: ReportContent;
 };
 
-/** 편집 중인 내용을 저장하지 않고 리포트 상세와 같은 책으로 화면 가득 보여 준다 */
+/** 편집 중인 내용을 게시하지 않고 리포트 상세와 같은 책으로 화면 가득 보여 준다 */
 export function ReportPreview({ title, sgf, content, ...players }: ReportPreviewProps) {
   return (
     <Dialog>
@@ -28,7 +28,7 @@ export function ReportPreview({ title, sgf, content, ...players }: ReportPreview
         data-theme='light'
         aria-describedby={undefined}
         showCloseButton={false}
-        // 책 안의 링크를 누르면 편집 화면을 떠나 저장하지 않은 내용이 사라진다
+        // 책 안의 링크를 누르면 편집 화면을 떠난다
         onClickCapture={(event) => {
           if (event.target instanceof Element && event.target.closest('a')) event.preventDefault();
         }}

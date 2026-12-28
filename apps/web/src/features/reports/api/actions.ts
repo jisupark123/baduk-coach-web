@@ -1,4 +1,12 @@
-import { LIMITS, missingForPublish, parseReportContent, type ReportContent } from '@/features/reports/content';
+import { getReportDraft, getReportForEdit } from '@/features/reports/api/queries';
+import {
+  isSameInput,
+  LIMITS,
+  missingForPublish,
+  parseReportContent,
+  type ReportInput,
+  toReportInput,
+} from '@/features/reports/content';
 import { queryClient } from '@/shared/lib/query-client';
 import { getSupabase } from '@/shared/lib/supabase/client';
 
@@ -7,15 +15,19 @@ import { getSupabase } from '@/shared/lib/supabase/client';
  * RLS 에 막힌 UPDATE · DELETE 는 오류 없이 0행이 되므로 바뀐 행을 돌려받아 확인한다.
  */
 
-type ReportInfo = { title: string; playerBlack: string; playerWhite: string; result: string };
-export type ReportInput = ReportInfo & { content: ReportContent };
+type ReportInfo = Omit<ReportInput, 'content'>;
 
-type Failure = { ok: false; error: 'invalid' | 'incomplete' | 'failed'; missing?: string[] };
+/** `conflict`는 다른 탭이나 다른 관리자가 먼저 저장한 것이다 */
+export type Failure = { ok: false; error: 'invalid' | 'incomplete' | 'conflict' | 'failed'; missing?: string[] };
 type Result = { ok: true } | Failure;
 
 const FAILED: Failure = { ok: false, error: 'failed' };
+/** PostgREST 오류 코드 — 임시저장을 처음 만드는 사이 다른 곳에서 먼저 만들었다 */
+const UNIQUE_VIOLATION = '23505';
 
-/** DB 컬럼으로 바꾼다. 받을 수 없는 값이면 null */
+const CONFLICT: Failure = { ok: false, error: 'conflict' };
+
+/** DB 컬럼으로 바꾼다. 받을 수 없는 값이면 null. 쓰는 중에는 제목이 비어 있을 수 있어, 필요한 곳에서 따로 본다 */
 function toInfoRow(info: ReportInfo) {
   const { title, playerBlack, playerWhite, result } = info;
 
@@ -26,7 +38,7 @@ function toInfoRow(info: ReportInfo) {
     result: result.trim(),
   };
 
-  if (!row.title || row.title.length > LIMITS.title) return null;
+  if (row.title.length > LIMITS.title) return null;
   if ([row.player_black, row.player_white, row.result].some((value) => value.length > LIMITS.player)) return null;
 
   return row;
@@ -42,7 +54,7 @@ export async function createReport(
 ): Promise<{ ok: true; id: string } | { ok: false; error: Failure['error'] }> {
   const row = toInfoRow(info);
 
-  if (!row) return { ok: false, error: 'invalid' };
+  if (!row?.title) return { ok: false, error: 'invalid' };
 
   const supabase = getSupabase();
   const { data, error } = await supabase
@@ -58,50 +70,87 @@ export async function createReport(
   return { ok: true, id: data.id };
 }
 
-export async function saveReport(id: string, input: ReportInput): Promise<Result> {
-  const row = toInfoRow(input);
+/**
+ * 임시저장. 공개본은 바꾸지 않는다. `expectedUpdatedAt`은 마지막으로 읽거나 저장한 임시저장의 시각이고, 없었으면 null 이다.
+ * 그 사이 다른 곳에서 저장했으면 덮어쓰지 않고 `conflict`를 돌려준다.
+ */
+export async function saveReportDraft(
+  id: string,
+  input: ReportInput,
+  expectedUpdatedAt: string | null,
+): Promise<{ ok: true; updatedAt: string } | Failure> {
+  const info = toInfoRow(input);
   const content = parseReportContent(input.content);
 
-  if (!row || !content) return { ok: false, error: 'invalid' };
+  if (!info || !content) return { ok: false, error: 'invalid' };
 
-  const supabase = getSupabase();
-  const missing = missingForPublish(content);
+  const drafts = getSupabase().from('report_drafts');
+  const row = { ...info, content, updated_at: new Date().toISOString() };
+  const { data, error } = await (
+    expectedUpdatedAt === null
+      ? drafts.insert({ ...row, report_id: id })
+      : drafts.update(row).eq('report_id', id).eq('updated_at', expectedUpdatedAt)
+  )
+    .select('updated_at')
+    .maybeSingle();
 
-  let query = supabase
-    .from('reports')
-    .update({ ...row, content, updated_at: new Date().toISOString() })
-    .eq('id', id);
+  if (error && error.code !== UNIQUE_VIOLATION) return FAILED;
 
-  // 덜 채운 본문은 초안일 때만 저장한다 — 방문자가 보는 리포트가 비지 않게
-  if (missing.length > 0) query = query.eq('is_published', false);
+  if (!data) {
+    const latest = await getReportDraft(id);
 
-  const { data, error } = await query.select('id').maybeSingle();
+    // 지워졌거나 권한이 없다
+    if (!latest) return FAILED;
+    // 저장은 됐는데 응답만 받지 못하고 다시 보낸 경우는 충돌이 아니다
+    if (!isSameInput(latest.input, input)) return CONFLICT;
 
-  if (error) return FAILED;
-  if (!data) return missing.length > 0 ? { ok: false, error: 'incomplete', missing } : FAILED;
+    return { ok: true, updatedAt: latest.updatedAt };
+  }
 
   await refreshReports();
 
-  return { ok: true };
+  return { ok: true, updatedAt: data.updated_at };
 }
 
-export async function setReportPublished(id: string, isPublished: boolean): Promise<Result> {
-  const supabase = getSupabase();
+/**
+ * 임시저장한 내용을 공개본으로 옮기고 홈에 공개한다. 게시한 내용을 돌려준다.
+ * 편집 화면은 자기가 아는 임시저장의 시각을 넘긴다 — 다른 곳에서 바꾼 내용을 보지 못한 채 게시하지 않게.
+ */
+export async function publishReport(
+  id: string,
+  expectedUpdatedAt?: string | null,
+): Promise<{ ok: true; published: ReportInput } | Failure> {
+  const current = await getReportForEdit(id);
 
-  if (isPublished) {
-    const { data } = await supabase.from('reports').select('content').eq('id', id).maybeSingle();
-    const content = parseReportContent(data?.content);
+  if (!current) return FAILED;
 
-    if (!content) return FAILED;
+  const updatedAt = current.draft?.updatedAt ?? null;
+  const input = current.draft?.input ?? toReportInput(current.report);
 
-    const missing = missingForPublish(content);
+  if (expectedUpdatedAt !== undefined && expectedUpdatedAt !== updatedAt) return CONFLICT;
 
-    if (missing.length > 0) return { ok: false, error: 'incomplete', missing };
-  }
+  const missing = [...(input.title.trim() ? [] : ['제목']), ...missingForPublish(input.content)];
 
-  const { data, error } = await supabase
+  if (missing.length > 0) return { ok: false, error: 'incomplete', missing };
+
+  const { data, error } = await getSupabase().rpc('publish_report', {
+    p_report_id: id,
+    ...(updatedAt !== null && { p_draft_updated_at: updatedAt }),
+  });
+
+  if (error) return FAILED;
+  if (!data) return CONFLICT;
+
+  await refreshReports();
+
+  return { ok: true, published: input };
+}
+
+/** 홈에서 내린다. 공개본과 임시저장은 그대로 남는다 */
+export async function unpublishReport(id: string): Promise<Result> {
+  const { data, error } = await getSupabase()
     .from('reports')
-    .update({ is_published: isPublished })
+    .update({ is_published: false })
     .eq('id', id)
     .select('id')
     .maybeSingle();

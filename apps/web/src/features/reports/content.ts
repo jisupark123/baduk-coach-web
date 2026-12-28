@@ -21,6 +21,23 @@ export type ReportContent = { scenes: ReportScene[]; summary: string; studyPlan:
 
 export const EMPTY_CONTENT: ReportContent = { scenes: [], summary: '', studyPlan: '' };
 
+/** 편집 화면에서 고칠 수 있는 것. 임시저장하고 게시하는 단위다 */
+export type ReportInput = {
+  title: string;
+  playerBlack: string;
+  playerWhite: string;
+  result: string;
+  content: ReportContent;
+};
+
+export const toReportInput = ({ title, playerBlack, playerWhite, result, content }: ReportInput): ReportInput => ({
+  title,
+  playerBlack,
+  playerWhite,
+  result,
+  content,
+});
+
 /** 대국자와 결과 한 줄. 비어 있는 것은 뺀다 */
 export function reportInfoLine(info: { playerBlack: string; playerWhite: string; result: string }): string {
   const { playerBlack, playerWhite, result } = info;
@@ -98,6 +115,16 @@ export function parseReportContent(value: unknown): ReportContent | null {
 
   return scenes && { scenes, summary: value.summary, studyPlan: value.studyPlan };
 }
+
+/** DB(jsonb)를 다녀오면 키 순서가 바뀐다. 같은 순서로 다시 만들어 견준다 */
+const inputKey = ({ title, playerBlack, playerWhite, result, content }: ReportInput) =>
+  JSON.stringify([
+    ...[title, playerBlack, playerWhite, result].map((value) => value.trim()),
+    parseReportContent(content),
+  ]);
+
+/** 두 내용이 같은가. 제목과 이름의 앞뒤 공백은 저장할 때 지우므로 보지 않는다 */
+export const isSameInput = (a: ReportInput, b: ReportInput) => inputKey(a) === inputKey(b);
 
 /** 홈에서 미리 보여 줄 장면 — 참고도가 있는 첫 장면, 없으면 첫 장면. 참고도는 하나만 남긴다 */
 export function previewScene({ scenes }: ReportContent): ReportScene | null {

@@ -130,6 +130,44 @@ export type Database = {
         };
         Relationships: [];
       };
+      report_drafts: {
+        Row: {
+          content: Json;
+          player_black: string;
+          player_white: string;
+          report_id: string;
+          result: string;
+          title: string;
+          updated_at: string;
+        };
+        Insert: {
+          content: Json;
+          player_black: string;
+          player_white: string;
+          report_id: string;
+          result: string;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          content?: Json;
+          player_black?: string;
+          player_white?: string;
+          report_id?: string;
+          result?: string;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'report_drafts_report_id_fkey';
+            columns: ['report_id'];
+            isOneToOne: true;
+            referencedRelation: 'reports';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       reports: {
         Row: {
           content: Json;
@@ -546,6 +584,10 @@ export type Database = {
           p_room_id: string;
         };
         Returns: Json;
+      };
+      publish_report: {
+        Args: { p_draft_updated_at?: string; p_report_id: string };
+        Returns: boolean;
       };
       record_room_snapshot: {
         Args: { p_board: Json; p_room_id: string; p_seq: number };

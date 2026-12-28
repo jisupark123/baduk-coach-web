@@ -1,4 +1,4 @@
-// 판정: 관리자가 기보로 견본 리포트를 만들어 공개하면 방문자가 홈에서 열어 볼 수 있는가, 초안은 다른 사람에게 막히는가 (docs/QA.md §3 시나리오 9)
+// 판정: 관리자가 기보로 견본 리포트를 만들어 게시하면 방문자가 홈에서 열어 볼 수 있는가, 초안과 임시저장은 다른 사람에게 막히는가 (docs/QA.md §3 시나리오 9)
 import { qaLoginAsAdmin } from './support/auth';
 import { clickPoint, expectSequence, moveSequence } from './support/board';
 import { sql } from './support/db';
@@ -78,17 +78,19 @@ test('관리자가 만든 리포트는 공개한 동안에만 방문자에게 �
     await page.getByTestId('report-summary').fill('총평이에요.');
     await page.getByTestId('report-study-plan').fill('사활을 풀어 보세요.');
 
-    // 미리보기는 저장하지 않은 내용을 보여 주고, 저장하지는 않는다
+    // 미리보기는 지금 편집 중인 내용을 보여 준다
     const preview = page.getByTestId('report-preview-view');
 
     await page.getByTestId('report-preview').click();
     await expect(preview.getByText('총평이에요.').first()).toBeVisible();
     await page.getByTestId('report-preview-close').click();
     await expect(preview).toHaveCount(0);
-    await expect(status).toHaveAttribute('data-dirty', 'true');
 
-    await page.getByTestId('report-save').click();
-    await expect(status).toHaveAttribute('data-dirty', 'false');
+    // 저장 버튼 없이 임시저장되고, 새로고침해도 남아 있다
+    await expect(status).toHaveAttribute('data-save', 'saved');
+    await page.reload();
+    await page.getByTestId('tab-closing').click();
+    await expect(page.getByTestId('report-summary')).toHaveValue('총평이에요.');
 
     // 초안은 방문자에게 없는 페이지다
     const visitor = await newVisitor();
@@ -109,6 +111,50 @@ test('관리자가 만든 리포트는 공개한 동안에만 방문자에게 �
     await visitor.waitForURL((url) => `${url.pathname}${url.search}` === reportUrl);
     await expect(visitor.getByText(title).first()).toBeVisible();
     expect(await visitor.content()).not.toContain('비공개 메모');
+
+    // 공개 중인 리포트를 고치면 임시저장만 되고, 방문자에게는 게시한 내용이 그대로 보인다
+    const summary = page.getByTestId('report-summary');
+
+    await summary.fill('고친 총평이에요.');
+    await expect(status).toHaveAttribute('data-changed', 'true');
+    await expect(status).toHaveAttribute('data-save', 'saved');
+    await visitor.reload();
+    await expect(visitor.getByText('총평이에요.', { exact: true }).first()).toBeAttached();
+    await expect(visitor.getByText('고친 총평이에요.')).toHaveCount(0);
+
+    // 다른 탭에서 먼저 저장하면 덮어쓰지 않고 멈춘다. 덮어쓰기를 고르면 저장된다
+    const otherTab = await page.context().newPage();
+
+    await otherTab.goto(page.url());
+    await otherTab.getByTestId('tab-closing').click();
+    await otherTab.getByTestId('report-summary').fill('다른 탭의 총평');
+    await expect(otherTab.getByTestId('report-status')).toHaveAttribute('data-save', 'saved');
+    await otherTab.close();
+    await summary.fill('다시 고친 총평이에요.');
+    await expect(status).toHaveAttribute('data-save', 'conflict');
+    page.once('dialog', (dialog) => void dialog.accept());
+    await page.getByTestId('report-overwrite').click();
+    await expect(status).toHaveAttribute('data-save', 'saved');
+
+    // 변경을 버리면 게시한 내용으로 돌아간다
+    page.once('dialog', (dialog) => void dialog.accept());
+    await page.getByTestId('report-revert').click();
+    await expect(summary).toHaveValue('총평이에요.');
+    await expect(status).toHaveAttribute('data-changed', 'false');
+
+    // 게시해야 방문자에게 보인다
+    await summary.fill('게시한 총평이에요.');
+    await page.getByTestId('report-publish').click();
+    await expect(status).toHaveAttribute('data-changed', 'false');
+    await visitor.reload();
+    await expect(visitor.getByText('게시한 총평이에요.').first()).toBeAttached();
+
+    // 임시저장을 기다리지 않고 나가도 저장된다
+    await summary.fill('나가기 직전의 총평');
+    await page.locator('a[href="/admin/reports"]').first().click();
+    await expect
+      .poll(() => sql(`select content->>'summary' from public.report_drafts where report_id = '${reportId}'`))
+      .toContain('나가기 직전의 총평');
 
     // 목록에서 초안으로 돌리면 홈에서도 사라진다
     await page.goto('/admin/reports');

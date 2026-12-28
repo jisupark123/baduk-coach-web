@@ -1,19 +1,26 @@
 'use client';
 
-import { type ReactNode, useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import { type ReactNode, useMemo, useRef, useState, useTransition } from 'react';
 import type { Coordinate } from '@dodagames/go';
 import { ArrowLeft, ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Plus, Undo2 } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 
-import { reportResult, settle } from '@/app/admin/reports/_components/errors';
+import { reportResult } from '@/app/admin/reports/_components/errors';
 import { ReportPreview } from '@/app/admin/reports/edit/_components/ReportPreview';
 import { SceneEditor } from '@/app/admin/reports/edit/_components/SceneEditor';
-import { saveReport, setReportPublished } from '@/features/reports/api/actions';
-import type { Report } from '@/features/reports/api/queries';
+import { type SaveState, useDraftAutosave } from '@/app/admin/reports/edit/_components/useDraftAutosave';
+import type { Report, ReportDraft } from '@/features/reports/api/queries';
 import { type BookTab, BookTabs } from '@/features/reports/components/BookTabs';
 import { ReportBoard } from '@/features/reports/components/ReportBoard';
-import { isSceneIncomplete, LIMITS, type ReportScene, type ReportVariation } from '@/features/reports/content';
+import {
+  isSameInput,
+  isSceneIncomplete,
+  LIMITS,
+  type ReportScene,
+  type ReportVariation,
+  toReportInput,
+} from '@/features/reports/content';
 import { nextVariationMove, parseReportGame, playVariation } from '@/features/reports/game';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
@@ -31,23 +38,31 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-const toInput = ({ title, playerBlack, playerWhite, result, content }: Report) => ({
-  title,
-  playerBlack,
-  playerWhite,
-  result,
-  content,
-});
+const SAVE_LABEL: Record<SaveState, string> = {
+  saved: '임시저장됨',
+  saving: '임시저장 중',
+  failed: '임시저장 실패, 다시 시도하고 있어요',
+  conflict: '다른 곳에서 먼저 저장해 임시저장을 멈췄어요',
+};
 
 /** 오른쪽에 펼친 것 — 기본 정보, 지금 판에 놓인 수의 해설, 총평과 공부 방향 */
 type Panel = 'info' | 'move' | 'closing';
 
-/** 리포트 편집 화면. 왼쪽 판에서 수를 넘기거나 책갈피를 누르면, 오른쪽에 그 수의 해설이나 리포트 정보가 열린다 */
-export function ReportEditor({ report }: { report: Report }) {
+type ReportEditorProps = {
+  /** 마지막으로 게시한 내용 */
+  report: Report;
+  draft: ReportDraft | null;
+};
+
+/**
+ * 리포트 편집 화면. 왼쪽 판에서 수를 넘기거나 책갈피를 누르면, 오른쪽에 그 수의 해설이나 리포트 정보가 열린다.
+ * 고친 내용은 자동으로 임시저장되고, 게시해야 방문자에게 보인다.
+ */
+export function ReportEditor({ report, draft: savedDraft }: ReportEditorProps) {
   const history = useMemo(() => parseReportGame(report.sgf), [report.sgf]);
   const canHover = useCanHover();
-  const [draft, setDraft] = useState(() => toInput(report));
-  const [savedJson, setSavedJson] = useState(() => JSON.stringify(toInput(report)));
+  const [draft, setDraft] = useState(() => savedDraft?.input ?? toReportInput(report));
+  const [published, setPublishedInput] = useState(() => toReportInput(report));
   const [isPublished, setPublished] = useState(report.isPublished);
   const [panel, setPanel] = useState<Panel>('info');
   const [viewIndex, setViewIndex] = useState(0);
@@ -57,17 +72,8 @@ export function ReportEditor({ report }: { report: Report }) {
   const boardRef = useRef<HTMLElement>(null);
 
   const { content } = draft;
-  const isDirty = JSON.stringify(draft) !== savedJson;
-
-  useEffect(() => {
-    if (!isDirty) return;
-
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-
-    window.addEventListener('beforeunload', warn);
-
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [isDirty]);
+  const { saveState, isDirty, overwrite, publish } = useDraftAutosave(report.id, draft, savedDraft?.updatedAt ?? null);
+  const hasChanges = !isSameInput(draft, published);
 
   if (!history) {
     return <p className='p-10 text-center'>이 리포트의 기보를 읽지 못했어요.</p>;
@@ -181,31 +187,38 @@ export function ReportEditor({ report }: { report: Report }) {
     if (activeVariation) updateVariation(activeVariation.id, { moves: activeVariation.moves.slice(0, -1) });
   };
 
-  const save = async (): Promise<boolean> => {
-    const saving = draft;
-
-    if (!reportResult(await settle(saveReport(report.id, saving)))) return false;
-
-    // 저장하는 동안 더 쓴 글이 있으면 그대로 "저장 안 됨"으로 남는다
-    setSavedJson(JSON.stringify(saving));
-
-    return true;
-  };
-
-  const handleSave = () =>
-    startTransition(async () => {
-      if (await save()) toast.success('저장했어요.');
-    });
-
   const handlePublish = () =>
     startTransition(async () => {
-      // 공개할 때는 지금 쓴 내용이 올라가야 한다
-      if (isDirty && !(await save())) return;
-      if (!reportResult(await settle(setReportPublished(report.id, true)))) return;
+      const result = await publish();
 
+      if (!result) return;
+
+      if (!result.ok) {
+        reportResult(result);
+
+        return;
+      }
+
+      // 게시하는 동안 더 쓴 글은 게시하지 않은 변경으로 남는다
+      setPublishedInput(result.published);
       setPublished(true);
-      toast.success('홈에 공개했어요.');
+      toast.success('게시했어요. 홈에서 볼 수 있어요.');
     });
+
+  const handleOverwrite = () => {
+    if (!window.confirm('다른 곳에서 저장한 내용을 지금 화면의 내용으로 덮어쓸까요?')) return;
+
+    startTransition(async () => {
+      if (await overwrite()) toast.success('지금 화면의 내용으로 저장했어요.');
+    });
+  };
+
+  const revertToPublished = () => {
+    if (!window.confirm('게시하지 않은 변경을 모두 버리고 게시된 내용으로 되돌릴까요?')) return;
+
+    setActiveVariationId(null);
+    setDraft(published);
+  };
 
   const textInput = (key: 'title' | 'playerBlack' | 'playerWhite' | 'result', maxLength: number) => (
     <Input
@@ -225,7 +238,10 @@ export function ReportEditor({ report }: { report: Report }) {
             <Link
               href='/admin/reports'
               onClick={(event) => {
-                if (isDirty && !window.confirm('저장하지 않은 내용이 있어요. 나갈까요?')) event.preventDefault();
+                // 나가면서 남은 변경을 저장한다(useDraftAutosave). 저장이 막혀 있을 때만 묻는다
+                const isBlocked = isDirty && (saveState === 'failed' || saveState === 'conflict');
+
+                if (isBlocked && !window.confirm('저장하지 못한 내용이 있어요. 나갈까요?')) event.preventDefault();
               }}
             >
               <ArrowLeft />
@@ -236,25 +252,43 @@ export function ReportEditor({ report }: { report: Report }) {
             role='status'
             data-testid='report-status'
             data-published={isPublished}
-            data-dirty={isDirty}
+            data-save={saveState}
+            data-changed={hasChanges}
             className='mr-auto text-sm text-stone-600'
           >
-            {isPublished ? '공개 중' : '초안'} · {isDirty ? '저장하지 않은 내용이 있어요' : '저장됨'}
+            {!isPublished ? '초안' : hasChanges ? '공개 중 · 게시하지 않은 변경이 있어요' : '공개 중'} ·{' '}
+            {SAVE_LABEL[saveState]}
           </p>
-          <ReportPreview {...draft} sgf={report.sgf} />
-          {!isPublished && (
+          {saveState === 'conflict' && (
             <Button
-              data-testid='report-publish'
+              data-testid='report-overwrite'
               variant='outline'
               size='sm'
               disabled={isPending}
-              onClick={handlePublish}
+              onClick={handleOverwrite}
             >
-              홈에 공개하기
+              덮어쓰기
             </Button>
           )}
-          <Button data-testid='report-save' size='sm' disabled={isPending || !isDirty} onClick={handleSave}>
-            저장
+          {isPublished && hasChanges && (
+            <Button
+              data-testid='report-revert'
+              variant='ghost'
+              size='sm'
+              disabled={isPending}
+              onClick={revertToPublished}
+            >
+              변경 버리기
+            </Button>
+          )}
+          <ReportPreview {...draft} sgf={report.sgf} />
+          <Button
+            data-testid='report-publish'
+            size='sm'
+            disabled={isPending || saveState === 'conflict' || (isPublished && !hasChanges)}
+            onClick={handlePublish}
+          >
+            게시
           </Button>
         </div>
       </header>

@@ -5,7 +5,7 @@ import Link from 'next/link';
 
 import { DeleteDialog } from '@/app/admin/_components/DeleteDialog';
 import { reportResult, settle } from '@/app/admin/reports/_components/errors';
-import { deleteReport, setReportPublished } from '@/features/reports/api/actions';
+import { deleteReport, publishReport, unpublishReport } from '@/features/reports/api/actions';
 import type { ReportSummary } from '@/features/reports/api/queries';
 import { Button } from '@/shared/components/ui/button';
 import { Switch } from '@/shared/components/ui/switch';
@@ -13,12 +13,12 @@ import { reportEditPath, reportPath } from '@/shared/utils/paths';
 
 /** 목록의 한 줄 — 공개 여부를 바꾸고, 고치고, 지운다 */
 export function ReportRow({ report, updatedLabel }: { report: ReportSummary; updatedLabel: string }) {
-  const { id, title, isPublished } = report;
+  const { id, title, isPublished, hasUnpublishedChanges } = report;
   const [isPending, startTransition] = useTransition();
 
   const togglePublished = (next: boolean) => {
     startTransition(async () => {
-      reportResult(await settle(setReportPublished(id, next)));
+      reportResult(next ? await settle(publishReport(id)) : await settle(unpublishReport(id)));
     });
   };
 
@@ -31,7 +31,10 @@ export function ReportRow({ report, updatedLabel }: { report: ReportSummary; upd
         <Link href={reportEditPath(id)} className='font-bold wrap-break-word hover:underline'>
           {title}
         </Link>
-        <p className='mt-1 text-sm text-stone-600'>{updatedLabel} 수정</p>
+        <p className='mt-1 text-sm text-stone-600'>
+          {updatedLabel} 수정
+          {hasUnpublishedChanges && ' · 게시하지 않은 변경이 있어요'}
+        </p>
       </div>
 
       <label className='flex items-center gap-2 text-sm font-medium'>
