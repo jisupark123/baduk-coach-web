@@ -169,7 +169,7 @@ function summary(ctx) {
     ['DB', `postgresql://postgres:postgres@127.0.0.1:${ports.db}/postgres`],
     ...(tailscale
       ? [
-          ['Tailscale', `${tailscale.webOrigin}  (폰·맥북 모두 이 주소로 접속)`],
+          ['Tailscale', `${tailscale.webOrigin}  (폰·PC 모두 이 주소로 접속)`],
           ['폰 QA 로그인', `${tailscale.webOrigin}/auth/qa-login?as=owner`],
         ]
       : []),
@@ -268,7 +268,9 @@ console.log(`\n${summary(ctx)}\n`);
 
 // 4. Next dev 서버 — next 는 웹 패키지의 의존성이고, 웹 앱 폴더에서 띄워야 `.env.local`·설정 파일을 읽는다
 const webRoot = join(ctx.root, WEB_DIR);
-const child = spawn(join(webRoot, 'node_modules/.bin/next'), ['dev', '-p', String(port), ...nextArgs], {
+// Next 는 기본으로 모든 인터페이스에 열린다. Tailscale 로 열 때는 같은 LAN 에 보이지 않게 루프백에만 연다(serve 가 127.0.0.1 로 연결한다)
+const hostArgs = tailscale ? ['-H', '127.0.0.1'] : [];
+const child = spawn(join(webRoot, 'node_modules/.bin/next'), ['dev', '-p', String(port), ...hostArgs, ...nextArgs], {
   cwd: webRoot,
   env,
   // stdin 은 이 프로세스가 키 입력을 받으려고 가진다(자식에게 넘기지 않는다).

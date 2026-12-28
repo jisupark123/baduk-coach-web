@@ -351,15 +351,16 @@ gitignored 로컬 파일은 메인의 파일을 symlink 로 연결합니다. 대
 pnpm dev -- --tailscale
 ```
 
-같은 tailnet 에 있는 폰에서 로컬 dev 서버를 HTTPS 로 엽니다. 폰과 맥북이 다른 네트워크에 있어도 됩니다. hot reload·DB·Realtime·커서 릴레이가
-맥북 브라우저와 같은 로컬 서버를 씁니다. 인터넷에는 공개되지 않지만, tailnet 접근 규칙이 허용하는 기기는 모두 접속할 수 있습니다.
+같은 tailnet 에 있는 폰에서 로컬 dev 서버를 HTTPS 로 엽니다. 폰과 개발 PC 가 다른 네트워크에 있어도 됩니다. hot reload·DB·Realtime·커서 릴레이가
+개발 PC 브라우저와 같은 로컬 서버를 씁니다. 인터넷에는 공개되지 않고 웹은 같은 LAN 에도 열리지 않지만, tailnet
+접근 규칙이 허용하는 기기는 모두 접속할 수 있습니다.
 
 준비(한 번만):
 
-1. 맥북과 폰에 Tailscale 을 설치하고 같은 tailnet 에 로그인합니다.
+1. 개발 PC 와 폰에 Tailscale 을 설치하고 같은 tailnet 에 로그인합니다.
 2. [Tailscale 관리 콘솔의 DNS](https://login.tailscale.com/admin/dns)에서 MagicDNS 와 HTTPS Certificates 를 켭니다. 인증서를 발급하면 기기 이름과
    tailnet 이름이 공개 인증서 로그에 남습니다. serve 를 켜라는 주소가 출력되면 그 주소에서 켭니다.
-3. [Access controls](https://login.tailscale.com/admin/acls/file)에서 폰 → 맥북 접속을 허용합니다. 허용 규칙이 없으면 맥북에서는 열리는데 폰에서만
+3. [Access controls](https://login.tailscale.com/admin/acls/file)에서 폰 → 개발 PC 접속을 허용합니다. 허용 규칙이 없으면 개발 PC 에서는 열리는데 폰에서만
    timeout 이 납니다. `acls` 배열에 아래 항목을 더하면 같은 사용자의 기기끼리 메인의 포트만 열립니다(worktree 는 그 포트도 더합니다).
    이 tailnet 의 정책은 doda 와 함께 쓰고 사본이 doda 레포의 `apps/server/deploy/tailscale-acl.hujson`에 있으므로, 고치면 사본도 같이 고칩니다.
 
@@ -373,10 +374,10 @@ pnpm dev -- --tailscale
 | Supabase API | 65321                              | 로컬 포트 + 10000                  |
 | 커서 릴레이  | 13101                              | 로컬 포트 + 10000                  |
 
-- 맥북에서도 표에 출력된 Tailscale 주소로 엽니다. localhost 와는 로그인 세션이 따로입니다.
+- 개발 PC 에서도 표에 출력된 Tailscale 주소로 엽니다. localhost 와는 로그인 세션이 따로입니다.
 - 회원 로그인은 QA 로그인(`/auth/qa-login?as=owner`)을 씁니다. **Google 로그인은 이 주소에서 되지 않습니다.** 로컬 GoTrue 의 콜백이
   `127.0.0.1`이라 폰으로 돌아오지 못합니다.
-- `pnpm dev`를 끄면 Tailscale 에 연 주소도 닫힙니다. 맥북이 잠자기에 들어가면 접속이 끊깁니다.
+- `pnpm dev`를 끄면 Tailscale 에 연 주소도 닫힙니다. 개발 PC 가 잠자기에 들어가면 접속이 끊깁니다.
 - 처음 실행할 때 주소를 열기 전에 HTTPS 인증서를 받습니다. `429 Too Many Requests`로 실패하면 이 주소를 연 탭을 모두 닫고 기다린 뒤 다시
   실행합니다. 계속 재시도하면 제한이 풀리지 않을 수 있습니다.
 - 구현은 `scripts/dev/tailscale.mjs`입니다.

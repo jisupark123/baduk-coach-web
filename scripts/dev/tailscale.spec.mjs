@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { hostFromStatus, tailscalePorts, tailscaleUrls } from './tailscale.mjs';
+import { certHint, hostFromStatus, tailscalePorts, tailscaleUrls } from './tailscale.mjs';
 import { MAX_SLOT, portsForSlot } from './worktree-info.mjs';
 
 const contexts = Array.from({ length: MAX_SLOT + 1 }, (_, slot) => ({ isMain: slot === 0, ports: portsForSlot(slot) }));
@@ -34,6 +34,15 @@ describe('tailscaleUrls', () => {
       apiUrl: 'https://mac.example.ts.net:65321',
       relayUrl: 'wss://mac.example.ts.net:13101/cursor',
     });
+  });
+});
+
+describe('certHint', () => {
+  it('발급 제한·권한 없음·그 밖의 오류를 다르게 안내한다', () => {
+    const hints = ['429 Too Many Requests', 'Access denied: cert access denied', 'connection refused'].map(certHint);
+
+    assert.equal(new Set(hints).size, hints.length);
+    assert.match(hints[1], /--operator/);
   });
 });
 

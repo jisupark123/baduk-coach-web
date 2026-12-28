@@ -51,6 +51,15 @@ function findCli() {
   }
 }
 
+/** `tailscale cert`의 오류 출력 → 사용자가 할 일 */
+export function certHint(detail) {
+  if (detail.includes('429')) return '발급 요청이 많아 잠시 막혔습니다. 이 주소를 연 탭을 모두 닫고 기다린 뒤 다시 실행하세요.';
+  // 리눅스에서는 root 나 operator 로 지정한 사용자만 인증서와 serve 를 쓸 수 있다
+  if (/access denied/i.test(detail)) return '권한이 없습니다. `sudo tailscale set --operator=$USER`를 한 번 실행하세요.';
+
+  return 'Tailscale 연결을 확인하고 다시 실행하세요.';
+}
+
 /**
  * HTTPS 인증서를 미리 받는다(이미 있으면 바로 끝난다). 받지 않고 주소를 열면 접속할 때마다 발급을 새로 요청하고,
  * 끝나기 전에 브라우저가 끊고 다시 붙는 일이 반복되면 Tailscale 이 429 로 막는다. 인증서는 Tailscale 이 보관하므로 출력(개인 키 포함)은 버린다.
@@ -66,11 +75,8 @@ function ensureCert(cli, host) {
     });
   } catch (error) {
     const detail = String(error.stderr ?? '').trim() || error.message;
-    const hint = detail.includes('429')
-      ? '발급 요청이 많아 잠시 막혔습니다. 이 주소를 연 탭을 모두 닫고 기다린 뒤 다시 실행하세요.'
-      : 'Tailscale 연결을 확인하고 다시 실행하세요.';
 
-    throw new Error(`Tailscale HTTPS 인증서를 받지 못했습니다. ${hint}\n${detail}`);
+    throw new Error(`Tailscale HTTPS 인증서를 받지 못했습니다. ${certHint(detail)}\n${detail}`);
   }
 }
 
