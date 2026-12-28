@@ -368,6 +368,8 @@ pnpm dev -- --tailscale
    { "action": "accept", "src": ["autogroup:member"], "dst": ["autogroup:self:443,13101,65321"] }
    ```
 
+   `autogroup:self`는 태그가 붙은 기기에는 적용되지 않습니다. 그런 서버에서 띄울 때는 §10 의 규칙을 씁니다.
+
 | 서비스       | 메인                               | worktree                           |
 | ------------ | ---------------------------------- | ---------------------------------- |
 | 웹           | `https://<기기>.<tailnet>.ts.net`  | 로컬 포트 + 10000                  |
@@ -381,3 +383,71 @@ pnpm dev -- --tailscale
 - 처음 실행할 때 주소를 열기 전에 HTTPS 인증서를 받습니다. `429 Too Many Requests`로 실패하면 이 주소를 연 탭을 모두 닫고 기다린 뒤 다시
   실행합니다. 계속 재시도하면 제한이 풀리지 않을 수 있습니다.
 - 구현은 `scripts/dev/tailscale.mjs`입니다.
+
+## 10. 운영 서비스와 함께 쓰는 리눅스 서버에서 띄우기
+
+katago-server 가 운영 중인 서버(`tag:doda-ai`)에서 개발 서버를 띄우고 폰으로 접속할 때의 절차입니다. **이 서버에서는 `pnpm dev`를 직접 부르지 않고
+`scripts/dev/shared-host.sh`로만 띄웁니다.** 직접 부르면 아래 상한이 걸리지 않습니다.
+
+운영 서비스를 지키는 방법:
+
+- **합계 상한**: Next·릴레이·Docker 데몬·컨테이너를 모두 `badukdev.slice` 하나에 넣어 메모리 4GB, CPU 6코어로 제한합니다. 넘치면 이 안의 프로세스만
+  죽습니다. 서버 메모리는 약 30GB 이고 katago-server 의 상한이 24GB 라서 4GB 로 정했습니다. 늘리려면 katago-server 의 상한과 함께 따집니다.
+- **스왑 0**: 개발 서버가 스왑을 채워 운영 서비스를 느리게 만들지 않게 합니다.
+- **먼저 물러나기**: 가용 메모리가 10GB 보다 적으면 띄우지 않습니다. 도는 중에 6GB 아래로 내려가거나 호스트 스왑이 512MB 넘게 늘면 전부 내립니다.
+- **rootless Docker**: 컨테이너가 root 권한 없이 돌고, 공개 포트를 127.0.0.1 에만 엽니다. 일반 Docker 는 컨테이너가 상한 밖에 생기므로 쓰지 않습니다.
+
+준비(한 번만):
+
+1. 상한과 Docker 설정 파일을 만듭니다. Docker 설치보다 먼저 합니다.
+
+   ```bash
+   scripts/dev/shared-host.sh setup
+   ```
+
+2. [Docker apt 저장소](https://docs.docker.com/engine/install/ubuntu/#install-using-the-repository)를 등록하고 설치합니다. root 로 도는 Docker 는 뜨지 않게 먼저
+   막습니다. `NEEDRESTART_MODE=l`은 apt 가 운영 서비스를 자동으로 재시작하지 않게 합니다.
+
+   ```bash
+   sudo systemctl mask docker.service docker.socket containerd.service
+   sudo NEEDRESTART_MODE=l apt-get install docker-ce docker-ce-cli containerd.io docker-ce-rootless-extras uidmap slirp4netns
+   export XDG_RUNTIME_DIR=/run/user/$(id -u)   # Tailscale SSH 접속에서는 비어 있을 수 있다
+   dockerd-rootless-setuptool.sh install
+   systemctl --user disable docker.service
+   ```
+
+   마지막 줄은 부팅할 때 Docker 가 저절로 뜨지 않게 합니다. `shared-host.sh start`가 필요할 때 띄웁니다.
+
+3. sudo 없이 `tailscale serve`를 쓰게 합니다.
+
+   ```bash
+   sudo tailscale set --operator=$USER
+   ```
+
+4. Tailscale Access controls 의 `acls`에 아래 항목을 더합니다(사본도 같이 고칩니다, §9). 같은 태그의 기기에 모두 적용됩니다.
+
+   ```json
+   { "action": "accept", "src": ["autogroup:member"], "dst": ["tag:doda-ai:443,13101,65321"] }
+   ```
+
+5. `.nvmrc`의 Node 를 설치하고, GitHub Packages 읽기 권한이 있는 `NPM_TOKEN`을 셸에 둔 뒤 의존성과 이미지를 받습니다.
+
+   ```bash
+   scripts/dev/shared-host.sh exec pnpm install
+   export XDG_RUNTIME_DIR=/run/user/$(id -u)
+   systemctl --user start docker.service
+   scripts/dev/shared-host.sh exec pnpm --filter next-hansu-server db:images:pull
+   ```
+
+실행:
+
+```bash
+scripts/dev/shared-host.sh start    # SSH 가 끊겨도 계속 돈다
+scripts/dev/shared-host.sh logs     # 폰으로 열 주소 확인
+scripts/dev/shared-host.sh status
+scripts/dev/shared-host.sh stop     # 다 쓰면 내린다. DB 볼륨은 남는다
+```
+
+- 이 서버에서는 worktree 스택·e2e·`next build`를 함께 돌리지 않습니다. 필요하면 `exec`로 상한 안에서 실행합니다.
+- 처음 띄운 뒤 `ss -ltn`으로 3100·3101·55321~55324 가 `127.0.0.1`에만 열렸는지 확인합니다. Supabase CLI 는 `0.0.0.0`에 열린다고 안내하지만
+  Docker 설정이 127.0.0.1 로 바꿉니다.
