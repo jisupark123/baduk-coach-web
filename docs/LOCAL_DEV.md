@@ -360,15 +360,19 @@ pnpm dev -- --tailscale
 1. 개발 PC 와 폰에 Tailscale 을 설치하고 같은 tailnet 에 로그인합니다.
 2. [Tailscale 관리 콘솔의 DNS](https://login.tailscale.com/admin/dns)에서 MagicDNS 와 HTTPS Certificates 를 켭니다. 인증서를 발급하면 기기 이름과
    tailnet 이름이 공개 인증서 로그에 남습니다. serve 를 켜라는 주소가 출력되면 그 주소에서 켭니다.
-3. [Access controls](https://login.tailscale.com/admin/acls/file)에서 폰 → 개발 PC 접속을 허용합니다. 허용 규칙이 없으면 개발 PC 에서는 열리는데 폰에서만
-   timeout 이 납니다. `acls` 배열에 아래 항목을 더하면 같은 사용자의 기기끼리 메인의 포트만 열립니다(worktree 는 그 포트도 더합니다).
-   이 tailnet 의 정책은 doda 와 함께 쓰고 사본이 doda 레포의 `apps/server/deploy/tailscale-acl.hujson`에 있으므로, 고치면 사본도 같이 고칩니다.
+3. [Access controls](https://login.tailscale.com/admin/acls/file)의 `tagOwners`에 `"tag:dev-phone": ["autogroup:admin"]`을 더하고,
+   [Machines](https://login.tailscale.com/admin/machines)에서 폰에 이 태그를 붙입니다(`Edit ACL tags`). 태그가 없는 폰은 관리자 기기로 취급되어 운영
+   서버의 모든 포트와 root SSH 까지 열리므로, 폰을 잃어버리거나 해킹당하면 서버를 통째로 빼앗길 수 있습니다. 개발 PC 에는 붙이지 않습니다.
+4. 같은 Access controls 에서 폰 → 개발 PC 접속을 허용합니다. 허용 규칙이 없으면 개발 PC 에서는 열리는데 폰에서만 timeout 이 납니다. `acls` 배열에 아래
+   항목을 더하면 메인의 포트만 열립니다(worktree 는 그 포트도 더합니다). 이 tailnet 의 정책은 doda 와 함께 쓰고 사본이 doda 레포의
+   `apps/server/deploy/tailscale-acl.hujson`에 있으므로, 고치면 사본도 같이 고칩니다.
 
    ```json
-   { "action": "accept", "src": ["autogroup:member"], "dst": ["autogroup:self:443,13101,65321"] }
+   { "action": "accept", "src": ["tag:dev-phone"], "dst": ["<개발 PC 의 Tailscale IP>:443,13101,65321"] }
    ```
 
-   `autogroup:self`는 태그가 붙은 기기에는 적용되지 않습니다. 그런 서버에서 띄울 때는 §10 의 규칙을 씁니다.
+   태그가 붙은 폰은 사용자 소유로 보지 않아 `autogroup:member`·`autogroup:self` 규칙이 적용되지 않습니다. `tag:doda-ai` 서버에서 띄울 때는 §10 의 규칙을
+   씁니다.
 
 | 서비스       | 메인                               | worktree                           |
 | ------------ | ---------------------------------- | ---------------------------------- |
@@ -424,10 +428,11 @@ katago-server 가 운영 중인 서버(`tag:doda-ai`)에서 개발 서버를 띄
    sudo tailscale set --operator=$USER
    ```
 
-4. Tailscale Access controls 의 `acls`에 아래 항목을 더합니다(사본도 같이 고칩니다, §9). 같은 태그의 기기에 모두 적용됩니다.
+4. 폰에 `tag:dev-phone`을 붙이고(§9), Tailscale Access controls 의 `acls`에 아래 항목을 더합니다(사본도 같이 고칩니다, §9). 같은 태그의 기기에 모두
+   적용됩니다. 2222 는 폰에서 터미널로 접속할 때만 필요합니다(아래).
 
    ```json
-   { "action": "accept", "src": ["autogroup:member"], "dst": ["tag:doda-ai:443,13101,65321"] }
+   { "action": "accept", "src": ["tag:dev-phone"], "dst": ["tag:doda-ai:443,2222,13101,65321"] }
    ```
 
 5. `.nvmrc`의 Node 를 설치하고, GitHub Packages 읽기 권한이 있는 `NPM_TOKEN`을 셸에 둔 뒤 의존성과 이미지를 받습니다.
@@ -451,3 +456,19 @@ scripts/dev/shared-host.sh stop     # 다 쓰면 내린다. DB 볼륨은 남는�
 - 이 서버에서는 worktree 스택·e2e·`next build`를 함께 돌리지 않습니다. 필요하면 `exec`로 상한 안에서 실행합니다.
 - 처음 띄운 뒤 `ss -ltn`으로 3100·3101·55321~55324 가 `127.0.0.1`에만 열렸는지 확인합니다. Supabase CLI 는 `0.0.0.0`에 열린다고 안내하지만
   Docker 설정이 127.0.0.1 로 바꿉니다.
+
+폰에서 터미널로 접속:
+
+- Tailscale SSH(22)가 아니라 일반 OpenSSH(2222)로 접속합니다. Tailscale SSH 는 기기만 확인하므로 정책의 `ssh`에 `tag:dev-phone`을 넣지 않습니다.
+- `/etc/ssh/sshd_config.d/`에 아래 설정을 두고 `sudo sshd -t && sudo systemctl daemon-reload && sudo systemctl restart ssh.socket ssh.service`로
+  적용합니다. 비밀번호 로그인은 꺼 둡니다(`PasswordAuthentication no`).
+
+  ```
+  ListenAddress 0.0.0.0:22
+  ListenAddress [::]:22
+  ListenAddress <서버의 Tailscale IP>:2222
+  PermitRootLogin no
+  ```
+
+- 폰의 SSH 앱에서 암호를 건 키를 만들고, 암호는 앱에 저장하지 않습니다. 공개키는 `~/.ssh/authorized_keys`에 `from="<폰의 Tailscale IP>"`를 앞에 붙여
+  넣습니다.
