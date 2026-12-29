@@ -15,7 +15,8 @@ const baseURL = `http://localhost:${ports.web}`;
  *
  * - 파일 이름은 `*.e2e.ts`다. `*.spec.ts`는 Vitest 가 가져간다.
  * - 워커는 하나다: 같은 머신에서 Docker 스택을 함께 쓰고, 로컬 GoTrue 의 로그인·익명 가입 리밋을 나눠 쓴다(docs/QA.md §5).
- * - 브라우저는 설치된 Chrome 을 쓴다 — Playwright 브라우저를 따로 내려받지 않는다.
+ * - 브라우저는 설치된 Chrome 을 쓴다 — Playwright 브라우저를 따로 내려받지 않는다. Chrome 이 없는 머신에서는 `E2E_BROWSER=chromium`으로
+ *   Playwright 의 창 없는 Chromium 을 쓴다(docs/QA.md §2).
  * - 서버는 저장소 루트의 `pnpm dev`다. 이미 떠 있으면 그대로 쓴다 — QA 로그인(`QA_LOGIN=1`)은 `pnpm dev`가 띄운 서버에만 열린다.
  */
 export default defineConfig({
@@ -43,7 +44,7 @@ export default defineConfig({
   },
   use: {
     baseURL,
-    channel: 'chrome',
+    ...(process.env.E2E_BROWSER === 'chromium' ? {} : { channel: 'chrome' }),
     viewport: { width: 1440, height: 900 },
     locale: 'ko-KR',
     trace: 'retain-on-failure',

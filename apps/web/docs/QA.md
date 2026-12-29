@@ -62,6 +62,8 @@ pnpm test:e2e --debug                          # 한 단계씩 실행(Inspector)
 ```
 
 - 준비물은 Docker(로컬 스택)와 **설치된 Chrome**입니다(`channel: 'chrome'`). Playwright 브라우저는 내려받지 않습니다.
+- Chrome 을 설치하지 않는 머신(창 없는 서버 등)에서는 `pnpm exec playwright install --only-shell chromium`으로 창 없는 Chromium 을 받고
+  `E2E_BROWSER=chromium pnpm test:e2e`로 돌립니다. Playwright 버전이 바뀌면 다시 받습니다. mp4(H.264) 영상은 재생되지 않을 수 있습니다.
 - 웹 서버는 레포 루트의 `pnpm dev`입니다. 이 체크아웃의 웹 포트에 서버가 떠 있으면 그대로 쓰고, 없으면 Playwright 가 레포 루트에서 `pnpm dev`를 띄웁니다
   (스택이 내려가 있으면 띄우는 데 몇 분 걸릴 수 있습니다). 주소는 레포 루트의 `scripts/dev/worktree-info.mjs`에서 얻으므로 worktree 에서도 그대로 돕니다.
 - 결과는 `e2e/.results/`(gitignore)에 남습니다 — `report/`(HTML, `pnpm exec playwright show-report e2e/.results/report`),
