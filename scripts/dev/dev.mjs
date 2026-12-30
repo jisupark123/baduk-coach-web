@@ -36,6 +36,7 @@ import { createInterface } from 'node:readline';
 
 import { appEnv, readStackStatus } from './local-env.mjs';
 import { isPortOpen } from './net.mjs';
+import { assertSharedHost } from './shared-host.mjs';
 import { openTailscale } from './tailscale.mjs';
 import { requireContext, SERVER_DIR, WEB_DIR } from './worktree-info.mjs';
 
@@ -216,6 +217,8 @@ async function clearPort(port, label) {
 
   return !(await isPortOpen(port));
 }
+
+assertSharedHost('dev');
 
 const TAILSCALE_FLAG = '--tailscale';
 const args = process.argv.slice(2).filter((arg) => arg !== '--');

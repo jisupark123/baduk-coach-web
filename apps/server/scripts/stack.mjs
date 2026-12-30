@@ -28,6 +28,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameS
 import { join } from 'node:path';
 
 import { stackEnv, supabaseBin, supabaseCwd } from '../../../scripts/dev/local-env.mjs';
+import { assertSharedHost } from '../../../scripts/dev/shared-host.mjs';
 import {
   dockerLines,
   requireContext,
@@ -212,6 +213,7 @@ function recordStackImages(before) {
  *   `pnpm db:images:pull`이 장부가 없을 때만 쓰는 내부 경로다.
  */
 function start({ skipImageCheck = false } = {}) {
+  assertSharedHost('stack');
   requireDocker();
   checkRunningLimit();
   syncPinnedVersions();
