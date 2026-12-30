@@ -8,6 +8,8 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 
+import { phoneAccessWarning } from './phone-access.mjs';
+
 /** macOS 앱에 든 CLI. PATH 에 `tailscale`이 없을 때 쓴다. */
 const MAC_APP_CLI = '/Applications/Tailscale.app/Contents/MacOS/Tailscale';
 const SERVE_TIMEOUT_MS = 30_000;
@@ -125,7 +127,7 @@ function startServe(cli, httpsPort, localPort) {
 
 /**
  * 웹·API·릴레이를 tailnet 에 열고 주소를 돌려준다. 열 수 없으면 사용자에게 보여 줄 메시지를 담은 Error 를 던진다.
- * `onClosed(이름)`은 열린 뒤에 serve 가 끝나면 부른다.
+ * `phoneWarning`은 폰이 닿지 못하는 포트가 있을 때의 안내다(없으면 null). `onClosed(이름)`은 열린 뒤에 serve 가 끝나면 부른다.
  */
 export async function openTailscale(ctx, onClosed) {
   const cli = findCli();
@@ -160,5 +162,5 @@ export async function openTailscale(ctx, onClosed) {
     proc.on('exit', () => onClosed(name));
   }
 
-  return tailscaleUrls(ctx, host);
+  return { ...tailscaleUrls(ctx, host), phoneWarning: phoneAccessWarning(cli, status, Object.values(ports)) };
 }

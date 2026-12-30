@@ -172,6 +172,7 @@ function summary(ctx) {
       ? [
           ['Tailscale', `${tailscale.webOrigin}  (폰·PC 모두 이 주소로 접속)`],
           ['폰 QA 로그인', `${tailscale.webOrigin}/auth/qa-login?as=owner`],
+          ...(tailscale.phoneWarning ? [['⚠️  폰 접속', tailscale.phoneWarning]] : []),
         ]
       : []),
     ['스택', `${ctx.projectId}  (내리기: apps/server 에서 pnpm db:stop)`],

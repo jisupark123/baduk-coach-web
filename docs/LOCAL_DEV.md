@@ -386,6 +386,8 @@ pnpm dev -- --tailscale
 - `pnpm dev`를 끄면 Tailscale 에 연 주소도 닫힙니다. 개발 PC 가 잠자기에 들어가면 접속이 끊깁니다.
 - 처음 실행할 때 주소를 열기 전에 HTTPS 인증서를 받습니다. `429 Too Many Requests`로 실패하면 이 주소를 연 탭을 모두 닫고 기다린 뒤 다시
   실행합니다. 계속 재시도하면 제한이 풀리지 않을 수 있습니다.
+- 연 포트가 Access controls 에서 폰에 막혀 있으면 주소 표에 `⚠️  폰 접속` 줄이 나옵니다(`scripts/dev/phone-access.mjs`, doda 와 같은 파일). worktree 의
+  포트는 규칙에 없으면 나옵니다.
 - 구현은 `scripts/dev/tailscale.mjs`입니다.
 
 ## 10. 운영 서비스와 함께 쓰는 리눅스 서버에서 띄우기
